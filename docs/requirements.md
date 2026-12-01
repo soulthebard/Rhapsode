@@ -239,6 +239,12 @@ Create a compact, desktop-first dashboard that works well on half a monitor besi
   - Scrolling, collapse, and responsive navigation are unchanged.
   - See the [measured result](phase-4.md#holding-allocation-decision).
 - **Discord announcement import design**, approved before Phase 4.1: [discord-announcement-import-design.md](discord-announcement-import-design.md). It supplements Handoff 01, Handoff 01.1, and the Holding supplement for the [importer](#12-discord-template-and-queue-importer), and its acceptance checks I-01 to I-20 are the Phase 4.1 contract. The [Phase 4.1 record](phase-4.1.md) lists their status, and the implementation received formal visual approval on 2026-12-01.
+- **Branding supplement: the full lyre**, approved 2026-12-01. It supplements the mark direction in [Handoff 01 section 2.1](ui-ux.md#21-brand-assets), which names two approved refinements of the geometric lyre: the balanced canonical Refinement A and the narrower compact Refinement B. Rhapsode uses **Refinement A** throughout from now on, in place of B.
+  - The approved artwork is used as it is, with the canonical path, stroke width, and round caps and joins from Handoff 01. No new mark was drawn.
+  - The header keeps its horizontal lockup of emblem and Marcellus wordmark, the existing colors from the theme tokens, and the dashboard navigation. Handoff 01 and its approved wording are unchanged.
+  - Only the emblem's box and spacing were adjusted. The drawing is cropped to its own extent so that it fills the same 2 rem box, and the gap to the wordmark is 0.625 rem. The header's height is unchanged at every size measured.
+  - Refinement B is retired from the interface. Favicon and other logo asset production are still deferred to [Phase 7](roadmap.md#phase-7--visual-identity-and-adaptive-themes), and use Refinement A.
+  - See the [measured result](branding-supplement.md).
 - Handoff 02 occurs before Phase 7 and consolidates the final visual specification.
 - Both coding agents follow approved design decisions and do not independently redesign the application.
 

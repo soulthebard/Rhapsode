@@ -158,6 +158,18 @@ describe("header and navigation", () => {
     expect(view.text).not.toContain("Catalog");
   });
 
+  test("keeps the horizontal lockup with the full, balanced lyre (Refinement A), hidden from assistive technology", () => {
+    const { html, text } = header("dashboard", false);
+    // The canonical geometry from the branding specification, written out so that a change to it is deliberate.
+    expect(html).toContain('d="M29 23 L23 48 Q23 77 60 95 Q97 77 97 48 L91 23 M26 40 H94 M46 41 V76 M60 41 V84 M74 41 V76"');
+    // The narrow compact outline (Refinement B) is no longer used.
+    expect(html).not.toContain("M40 21 L34 48");
+    expect(html).toMatch(/<svg class="lyre"[^>]*aria-hidden="true"/);
+    expect(text).toContain("Rhapsode");
+    // The mark comes before the wordmark inside the one button that returns to the dashboard.
+    expect(html).toMatch(/aria-label="Rhapsode, dashboard"[^>]*><svg class="lyre".*<\/svg><span class="brand__name">Rhapsode<\/span>/);
+  });
+
   test("shows a read-only readiness status only away from the dashboard while active", () => {
     expect(header("settings", true).html).toContain("Readiness Running, 01:30 remaining. Return to Now Playing.");
     expect(header("settings", false).html).not.toContain("timer-chip");
@@ -231,6 +243,15 @@ describe("singer entry", () => {
     const view = dialog(EMPTY_DRAFT);
     expect(view.html).toContain('role="combobox"');
     expect(view.text).toContain("Discord ID (optional)");
+  });
+
+  test("labels the two single-entry fields briefly, and keeps the Discord ID optional", () => {
+    const view = dialog(EMPTY_DRAFT);
+    expect(view.html).toMatch(/<label class="field">Username \(the @\)<input /);
+    expect(view.html).toMatch(/<label class="field"><span>Discord ID <span class="muted">\(optional\)<\/span><\/span><input /);
+    expect(view.text).not.toContain("Username or Discord ID");
+    // Neither field is required, so the form never blocks on a missing Discord ID.
+    expect(view.html).not.toMatch(/<input[^>]*\brequired\b/);
   });
 
   test("reviews a mixed list and counts only entries that can be added", () => {

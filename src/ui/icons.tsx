@@ -40,9 +40,16 @@ export function Icon({ name, size = "inline" }: { name: IconName; size?: "inline
   </svg>;
 }
 
-/** The geometric lyre, using the compact outline suited to header size. */
+/**
+ * The geometric lyre, in the approved full, balanced geometry (Refinement A). The path is the
+ * canonical reference in docs/ui-ux.md, section 2.1, and the stroke is set in CSS. The view box
+ * trims the empty margin of the 120-unit design square so the mark fills its box and the stroke
+ * stays legible at header size. It crops the drawing and does not change it.
+ */
+export const LYRE_PATH = "M29 23 L23 48 Q23 77 60 95 Q97 77 97 48 L91 23 M26 40 H94 M46 41 V76 M60 41 V84 M74 41 V76";
+
 export function LyreMark() {
-  return <svg className="lyre" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-    <path d="M40 21 L34 48 Q34 76 60 93 Q86 76 80 48 L74 21 M37 38 H77 M50 39 V73 M60 39 V81 M70 39 V73" />
+  return <svg className="lyre" viewBox="16 16 88 88" aria-hidden="true" focusable="false">
+    <path d={LYRE_PATH} />
   </svg>;
 }

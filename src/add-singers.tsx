@@ -277,7 +277,7 @@ export function AddSingersDialog({ snapshot, draft, setDraft, add, onClose, goTo
 
     <form id={form} onSubmit={(event) => { event.preventDefault(); if (single) submitSingle(); else submitSeveral(); }}>
       {single ? <>
-        <label className="field">Username or Discord ID
+        <label className="field">Username (the @)
           <input ref={input} data-autofocus value={draft.name} autoComplete="off" spellCheck={false} role="combobox"
             aria-expanded={expanded} aria-controls={listId} aria-autocomplete="list"
             aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}

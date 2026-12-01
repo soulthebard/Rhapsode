@@ -50,7 +50,7 @@ npx playwright install --only-shell chromium
 npm run test:browser
 ```
 
-The production build is written to `dist/`. Use `npm run preview` to serve it locally. The Vitest suite has 446 tests across 19 files, and 19 browser tests run separately. Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
+The production build is written to `dist/`. Use `npm run preview` to serve it locally. The Vitest suite has 448 tests across 19 files, and 19 browser tests run separately. Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
 
 ## Project documents
 
@@ -66,6 +66,7 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - [Discord announcement import design](docs/discord-announcement-import-design.md)
 - [Phase 4.1 importer decisions and verification](docs/phase-4.1.md)
 - [Phase 4.5 early preview deployment](docs/phase-4.5.md)
+- [Branding supplement: the full lyre](docs/branding-supplement.md)
 - [Discord identity and mention feasibility](docs/discord-feasibility.md)
 - [Incremental roadmap and acceptance criteria](docs/roadmap.md)
 - [Deferred refinements and verification](docs/backlog.md)
