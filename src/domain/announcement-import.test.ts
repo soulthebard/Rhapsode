@@ -431,7 +431,6 @@ describe("template conversion", () => {
     ["mixed decorations", "Waiting:\n- cat\n- dan\n> eve", /decorated differently/],
     ["irregular numbers", "Waiting:\n1. cat\n4. dan", /not consecutive/],
     ["ID mention rows", "Waiting:\n- <@100000000000000101>", /ID mentions in your source are not reproduced/],
-    ["an ID mention for Now Playing", "Now: <@100000000000000101>", /will copy as @username, which does not ping/],
     ["literal double braces", "Now: ann\nUse {{current}} in chat", /double braces/],
     ["no singer fields", "Welcome to the show", /never change with your queue/],
   ])("discloses %s and waits for acceptance", (_, source, message) => {
@@ -441,6 +440,30 @@ describe("template conversion", () => {
     expect(planImport(emptySnapshot(), [], result, "template", "T", newId).kind).toBe("blocked");
     const accepted = read(source, emptySnapshot(), "template", { ...NO_CORRECTIONS, accepted: [issue!.key] });
     expect(accepted.issues.find(({ key }) => key === issue!.key)).toMatchObject({ accepted: true });
+  });
+
+  test("current and next in a source, whether written as an ID mention, @username, or a bare name, become fields", () => {
+    for (const [source, notes] of [
+      ["Now: <@100000000000000101>\nNext: <@100000000000000102>", 0],
+      ["Now: @ann_one\nNext: @bob.two", 0],
+      ["Now: ann_one\nNext: bob.two", 2],
+    ] as const) {
+      const result = read(source, emptySnapshot(), "template");
+      expect(result.template?.markdown).toBe("Now: {{current}}\nNext: {{next}}");
+      // Nothing about the mention format needs accepting, because every singer is mentioned the same way.
+      expect(blockers(result)).toEqual([]);
+      expect(result.issues.filter(({ key }) => key.endsWith(":adds-at"))).toHaveLength(notes);
+      expect(result.issues.some(({ key }) => key.includes("id-mention") || key.includes("uses-id"))).toBe(false);
+    }
+  });
+
+  test("an imported template mentions by ID, or writes @username when the singer has no ID", () => {
+    const base = emptySnapshot();
+    const directory = [{ id: "a", username: "ann_one", discordUserId: "100000000000000101" }, { id: "b", username: "bob_two" }];
+    const snapshot = { ...base, durable: { ...base.durable, directory },
+      session: { ...base.session, queue: { active: [{ id: "ea", singerId: "a" }, { id: "eb", singerId: "b" }], held: [] } } };
+    const saved = apply("Now: @someone\nNext: @other", snapshot, "template").snapshot;
+    expect(renderDiscordExport(saved).text).toBe("Now: <@100000000000000101>\nNext: @bob_two");
   });
 
   test("rows split by other text are gathered, and that is disclosed", () => {
@@ -522,6 +545,15 @@ describe("template conversion", () => {
     const text = renderDiscordExport({ ...saved.snapshot, session: queue.session,
       durable: { ...saved.snapshot.durable, directory: queue.durable.directory } }).text;
     expect(text).not.toMatch(/@here|@everyone/);
+  });
+
+  test("the Template only sample never contains a Discord ID", () => {
+    const snapshot = emptySnapshot();
+    const sample = previewSnapshot(snapshot, read(SPEC_EXAMPLE, snapshot, "template"), "template");
+    const text = renderDiscordExport(sample);
+    expect(text.text).toContain("@sample.current");
+    expect(text.text).not.toContain("<@");
+    expect(sample.durable.directory.some(({ discordUserId }) => discordUserId !== undefined)).toBe(false);
   });
 
   test("shows a template with fictional singers and Both with the incoming queue", () => {

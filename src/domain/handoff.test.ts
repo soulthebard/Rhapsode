@@ -66,7 +66,7 @@ describe("creating a snapshot", () => {
     const personal: Snapshot = { ...source, durable: { ...source.durable,
       templates: [{ id: "t", name: "My template", markdown: "secret markdown" }],
       settings: { ...source.durable.settings, externalWheelUrl: "https://private.example/wheel",
-        discordExport: { mode: "id", templateId: "t" } },
+        discordExport: { templateId: "t" } },
     } };
     const text = JSON.stringify(createHandoff(personal, CREATED));
     for (const excluded of ["unrelated", "10001", "Private nickname", "Old#1234", "entry-", "\"one\"",
@@ -95,10 +95,10 @@ describe("importing a snapshot", () => {
     ], ["z", "b"], ["a"]);
     return {
       session: { ...base.session, performance: { mode: "solo" } },
-      version: 4,
+      version: 5,
       durable: { ...base.durable,
         templates: [{ id: "t", name: "Mine", markdown: "{{current}}" }],
-        settings: { ...base.durable.settings, readinessDurationMs: 45_000, discordExport: { mode: "id", templateId: "t" } },
+        settings: { ...base.durable.settings, readinessDurationMs: 45_000, discordExport: { templateId: "t" } },
       },
     };
   })();

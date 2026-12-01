@@ -106,7 +106,7 @@ describe("dashboard", () => {
 });
 
 const operations = (overrides: Partial<Parameters<typeof ExportPanel>[0]> = {}) => render(<ExportPanel
-  message={{ text: "# Now Playing: @alpha", warnings: [] }} mentionMode="username" previewMode="rendered"
+  message={{ text: "# Now Playing: @alpha", warnings: [] }} previewMode="rendered"
   setPreviewMode={nothing} notice={null} canRetry={false} dismissNotice={nothing} canAdvance undoDescription={undefined}
   advance={nothing} copy={nothing} advanceAndCopy={nothing} retry={nothing} viewFailed={nothing} undo={nothing}
   editTemplate={nothing} expand={nothing} {...overrides} />);

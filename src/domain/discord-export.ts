@@ -1,6 +1,6 @@
 import { isDiscordUserId, normalizeUsername } from "./identity";
 import { formatRow, insideCode, isTemplateLists } from "./list-style";
-import type { ExportTemplate, ListStyle, MentionMode, Snapshot, TemplateLists } from "./model";
+import type { ExportTemplate, ListStyle, Snapshot, TemplateLists } from "./model";
 
 const DEFAULT_MARKDOWN = [
   "# Now Playing: {{current}}",
@@ -45,6 +45,61 @@ export function renderDraftExport(snapshot: Snapshot, markdown: string, lists?: 
   });
 }
 
+const ANY_FIELD = /\{\{[^{}\r\n]+\}\}/;
+const HELD_FIELD = /\{\{\s*held\s*\}\}/g;
+const FENCE_OPEN = /^\s*```[\w-]*\s*$/;
+const FENCE_CLOSE = /^\s*```\s*$/;
+
+/** Whether a line is shaped like a label: it ends with a colon, is a Markdown heading or bold, or names Holding. */
+function looksLikeLabel(text: string): boolean {
+  const bare = text.replace(/[*_~|`\s]+$/, "");
+  return bare.endsWith(":") || /^#{1,6}\s/.test(text) || /^(\*\*|__|\*)[^*_]+(\*\*|__|\*)$/.test(text) ||
+    /\b(?:hold|holding|held|paused|resting|break|afk|away)\b/i.test(text);
+}
+
+/**
+ * Whether the line above the Holding field is its heading. It must be one short line that is not a
+ * sentence and holds no field. It must also either start a paragraph, with a blank line or the start
+ * of the message above it, or look like a label. Static text that is neither stays where it is.
+ */
+function isHeading(lines: readonly string[], index: number): boolean {
+  const text = (lines[index] ?? "").trim();
+  if (text === "" || text.length > 80 || /[.!?]$/.test(text) || ANY_FIELD.test(text)) return false;
+  return index === 0 || (lines[index - 1] ?? "").trim() === "" || looksLikeLabel(text);
+}
+
+/**
+ * Takes the Holding section out of a template, for when nobody is held. The section is the line with
+ * the held field, or the lines around it: an enclosing code fence, and a heading directly above it
+ * that starts a paragraph or looks like a label. One blank line of the section's own spacing goes with it, the one before
+ * it if there is one. Static text before and after, such as the queue instructions, is left alone, and
+ * so is a held field that shares its line with another field. This is not a template language. It is
+ * one fixed rule for one field.
+ */
+export function withoutHoldingSection(markdown: string): string {
+  const lines = markdown.split("\n");
+  for (let at = lines.length - 1; at >= 0; at -= 1) {
+    const line = lines[at] as string;
+    const rest = line.replace(HELD_FIELD, "");
+    if (rest === line || ANY_FIELD.test(rest)) continue;
+    let start = at;
+    let end = at;
+    if (rest.trim() === "") {
+      if (FENCE_OPEN.test(lines[at - 1] ?? "") && FENCE_CLOSE.test(lines[at + 1] ?? "")) {
+        start = at - 1;
+        end = at + 1;
+      }
+      if (start > 0 && isHeading(lines, start - 1)) start -= 1;
+    }
+    if (start > 0 && (lines[start - 1] as string).trim() === "") start -= 1;
+    else if (end + 1 < lines.length && (lines[end + 1] as string).trim() === "") end += 1;
+    lines.splice(start, end - start + 1);
+    // Earlier lines are unchanged, so the search carries on above the removed section.
+    at = start;
+  }
+  return lines.join("\n");
+}
+
 function unknownTokens(markdown: string) {
   return [...new Set([...markdown.matchAll(TOKEN)].map(([, token]) => token?.trim() ?? "")
     .filter((token) => !EXPORT_TOKENS.some((known) => known === token)))];
@@ -73,9 +128,11 @@ export function renderDiscordExport(snapshot: Snapshot) {
   const singers = new Map(directory.map((singer) => [singer.id, singer]));
   const warnings: string[] = [];
   const template = selectedTemplate(snapshot);
-  const markdown = (template?.markdown ?? DEFAULT_MARKDOWN).replace(/\r\n?/g, "\n");
+  const source = (template?.markdown ?? DEFAULT_MARKDOWN).replace(/\r\n?/g, "\n");
   const lists = template?.lists;
-  const tokens = unknownTokens(markdown);
+  const tokens = unknownTokens(source);
+  // With nobody held the whole section goes, unless the template says what an empty Holding reads.
+  const markdown = held.length === 0 && !lists?.held?.empty ? withoutHoldingSection(source) : source;
   if (tokens.length) warnings.push("Unknown template fields will be copied verbatim.");
   const wheelUrl = settings.externalWheelUrl ? safeWheelUrl(settings.externalWheelUrl) : undefined;
   const used = new Set<string>();
@@ -91,22 +148,24 @@ export function renderDiscordExport(snapshot: Snapshot) {
     return name.replace(/_/g, "\\_");
   }
 
+  /**
+   * Now Playing and Next in Line. A singer with a valid Discord ID is always written as an ID mention.
+   * Without one, the username follows an @ exactly as it is saved, so it is not escaped the way names in
+   * the lists are. An ID is optional, so no warning is raised for a singer who has none.
+   */
   function mention(position: 0 | 1) {
     const entry = active[position];
     if (!entry) return "(none)";
     const name = username(entry.singerId);
     if (!name) return "(Unknown singer)";
     const id = singers.get(entry.singerId)?.discordUserId;
-    if (settings.discordExport.mode === "id") {
-      if (id && isDiscordUserId(id)) return `<@${id}>`;
-      warnings.push(`${position === 0 ? "Now Playing" : "Next in Line"} has no usable Discord ID. The export uses a plain username.`);
-    }
+    if (id && isDiscordUserId(id)) return `<@${id}>`;
     // These two plain labels could otherwise create a mass mention in Discord.
     if (name === "everyone" || name === "here") {
       warnings.push(`The @ sign was omitted for the reserved name ${name}.`);
       return name;
     }
-    return `@${plain(name)}`;
+    return `@${name}`;
   }
 
   /** A template's own rows. Used only when it has a list style, so other templates are unaffected. */
@@ -154,7 +213,6 @@ export function renderDiscordExport(snapshot: Snapshot) {
 
 export type ExportCommand =
   | { type: "select"; id: string }
-  | { type: "mode"; mode: MentionMode }
   | { type: "wheel-url"; url: string }
   | { type: "save-template"; template: ExportTemplate; create: boolean }
   | { type: "delete-template"; id: string };
@@ -174,9 +232,7 @@ export function changeExport(snapshot: Snapshot, command: ExportCommand): Export
   switch (command.type) {
     case "select":
       if (command.id && !exists(command.id)) return reject("Select a saved template.");
-      return withConfig({ mode: config.mode, ...(command.id ? { templateId: command.id } : {}) });
-    case "mode":
-      return withConfig({ ...config, mode: command.mode });
+      return withConfig(command.id ? { templateId: command.id } : {});
     case "wheel-url": {
       const url = safeWheelUrl(command.url);
       if (!url && command.url.trim()) return reject("Enter a valid HTTP or HTTPS song wheel URL.");
@@ -202,7 +258,7 @@ export function changeExport(snapshot: Snapshot, command: ExportCommand): Export
     }
     case "delete-template":
       if (!exists(command.id)) return reject("Select a saved template to delete.");
-      return withConfig(config.templateId === command.id ? { mode: config.mode } : config,
+      return withConfig(config.templateId === command.id ? {} : config,
         templates.filter(({ id }) => id !== command.id));
   }
 }

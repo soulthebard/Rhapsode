@@ -70,7 +70,8 @@ function TemplatePreview({ snapshot, interpretation, mode, suppressed }: {
     [snapshot, interpretation, mode]);
   const draft = interpretation.template;
   if (!draft) return null;
-  const context = mode === "both" ? "Shown with the incoming queue." : "Shown with made-up sample singers, which are not saved.";
+  const context = mode === "both" ? "Shown with the incoming queue." :
+    "Shown with made-up sample singers, which are not saved. Real singers with a saved Discord ID will appear as mentions.";
   return <>
     <div className="card__heading">
       <h3>Announcement</h3>

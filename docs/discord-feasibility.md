@@ -15,8 +15,8 @@ That evidence confirms how Discord represents and processes mentions in messages
 Therefore:
 
 - Plain `@username` must be treated as display text, not a guaranteed mention.
-- ID-based `<@USER_ID>` is the only plausible standalone-export form for a real mention, but it remains experimental until client testing passes.
-- The exporter should preview the exact copied text and visibly distinguish verified ID mentions from plain labels.
+- ID-based `<@USER_ID>` is the only plausible standalone-export form for a real mention. When this note was written it had to stay experimental until client testing passed. A first manual result is recorded [below](#manual-test-result-and-the-mention-rule-2026-12-01), and ID mentions are now always used when a singer has an ID.
+- The exporter should preview the exact copied text and visibly distinguish ID mentions from plain labels.
 - Manual entry remains required.
 
 ### 2. Username lookup from a user ID
@@ -44,6 +44,34 @@ Therefore:
 - [Discord: Where can I find my User ID?](https://support.discord.com/hc/en-us/articles/206346498-Where-can-I-find-my-User-Server-Message-ID) — official manual ID-copy workflow using Developer Mode.
 - [Discord: Automated User Accounts](https://support.discord.com/hc/en-us/articles/115002192352-Automated-User-Accounts-Self-Bots) — self-bots are forbidden.
 
+## Manual test result and the mention rule (2026-12-01)
+
+**Reported by the project owner:** a correctly formatted Discord ID mention, `<@USER_ID>`, was pasted into Discord and sent successfully.
+
+**What this record does not contain.** The report did not give the Discord client, version, platform, or the account used, and the details the matrix below asks for were not supplied: whether the pasted text became a rich mention before sending, how the sent message rendered, whether the mention was clickable and opened the right profile, and whether the other account was notified. This is the owner's report. It was not reproduced or independently checked here, and no test was run by Rhapsode's developers in Discord.
+
+**What it does and does not support.**
+
+- It supports writing Now Playing and Next in Line as ID mention markup in the exported text.
+- It does **not** establish that a notification is delivered. Delivery depends on Discord and the recipient's settings, so Rhapsode promises a mention in the text and not a notification.
+- It does **not** establish that the markup works in every client. The browser and mobile clients, other desktop platforms, the cases in steps 6 to 8 below, and the other matrix steps are not recorded.
+- Plain `@username` text is still only display text. It must not be described as a ping.
+
+**What Rhapsode now does.** This replaces the first version of this decision, which made ID mentions the default for new installations and kept a setting for plain usernames. The setting was removed the same day.
+
+- **Now Playing and Next in Line** are always written as `<@USER_ID>` when the singer has a valid saved Discord ID. This applies to every use of the current and next fields, in the default template, in saved custom templates, and in imported ones.
+- **Without an ID,** the username follows an `@` exactly as it is saved, such as `@next_up.two`. It is not escaped. Underscores, periods, and every other character of the username are kept as they are. Names in the waiting and held lists keep the ordinary Markdown escaping, as before.
+- **Nobody else is pinged.** Every other waiting and held singer is a plain name with no mention markup, whether or not they have an ID.
+- **Discord IDs stay optional.** A missing ID is expected, so it raises no warning. The exact text shows which form each singer got. The reserved names `everyone` and `here` never get an `@`, and still raise a warning, so they cannot become a mass mention.
+- **There is no setting.** The Mention format control and its experimental label are gone, and the template editor explains the rule in one sentence. The preview and the Exact text come from the same renderer as the copied text, so they cannot differ.
+- **Saved data.** Snapshot version 5 no longer has a mention format. Versions 3 and 4 saved one. It is read, checked, and dropped when they migrate, and nothing else about the data changes. Backups from those versions restore the same way. **A manager who had chosen plain usernames will now see ID mentions for singers who have an ID.** That is the intent of this change, and it is the one visible effect on existing data. Version 5 data cannot be read by a build from before this change.
+- The importer's Template only preview uses made-up singers with no IDs, so an invented ID never appears in text that could be pasted.
+- Rhapsode makes no call to Discord, and there is no Discord API integration.
+
+**Risk to check in Discord.** Because the fallback `@username` is not escaped, a username that Discord would read as Markdown could change how the announcement looks. A name with paired underscores, such as `a__b__c`, is the likeliest case. Nothing here shows whether Discord does this. It was not tested.
+
+**Still to do** under the [manual tests below](#required-manual-discord-client-tests): record the client, version, platform, and date, and the rendered and notification results, and test the browser and mobile clients and steps 4 to 8. A plain `@username` with no ID is display text, and must not be described as a ping.
+
 ## Required manual Discord client tests
 
 Use two consenting test accounts in a private test channel. Do not run these tests in a production community channel. Record Discord client version, platform, date, and result because composer behavior can change independently of the API.
@@ -65,7 +93,7 @@ For each applicable client (Windows desktop is required; browser and mobile are 
 7. Test a username change after the ID was stored; confirm that the sent ID-based mention renders the new username and still targets the same account.
 8. Verify current/next mentions remain outside fenced or inline code, where mention parsing may be suppressed.
 
-Pass condition for enabling ID-based mention export by default: the Rhapsode clipboard path produces a clickable mention for the intended account after send on the manager's supported Discord client, and it never targets a different account. Notification delivery is documented as conditional on Discord/user settings, so the UI should promise a mention, not a push notification.
+Pass condition set for enabling ID-based mention export by default, written before the first result above: the Rhapsode clipboard path produces a clickable mention for the intended account after send on the manager's supported Discord client, and it never targets a different account. Notification delivery is documented as conditional on Discord/user settings, so the UI should promise a mention, not a push notification.
 
 ### Optional user-installed app spike
 

@@ -778,7 +778,7 @@ export function App() {
             addDraftCount={addDraft.text ? unfinishedEntries(ready.snapshot, addDraft) : 0}
             suppressSurfaces={!dashboardShown || modalOpen} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
             importQueue={() => openImporter("queue")} />
-          <ExportPanel message={announcement} mentionMode={ready.snapshot.durable.settings.discordExport.mode}
+          <ExportPanel message={announcement}
             previewMode={previewMode} setPreviewMode={setPreviewMode} notice={exportNotice} canRetry={copyRetry !== null}
             previewCollapsed={previewCollapsed} setPreviewCollapsed={(collapsed) => {
               if (!choosePreviewCollapsed(collapsed)) {

@@ -9,7 +9,7 @@ import type { Issue, MappedEntry, MappedLine } from "./announcement-import";
 import type { SingerRole } from "./announcement-recognition";
 import { applyStyleEdit, describeStyle } from "./list-style";
 import type { StyleEdit } from "./list-style";
-import type { ListStyle, MentionMode, QueueListStyle, Singer, TemplateLists } from "./model";
+import type { ListStyle, QueueListStyle, Singer, TemplateLists } from "./model";
 
 type ListRole = "waiting" | "held";
 const FIELD: Record<SingerRole, string> = { current: "{{current}}", next: "{{next}}", waiting: "{{queue}}", held: "{{held}}" };
@@ -139,10 +139,9 @@ export interface TemplateDraft {
   readonly fields: ReadonlySet<SingerRole>;
 }
 
-export function buildTemplate({ lines, entries, mentionMode, listIncludesNext, styleEdits, accepted, issues }: {
+export function buildTemplate({ lines, entries, listIncludesNext, styleEdits, accepted, issues }: {
   lines: readonly MappedLine[];
   entries: readonly MappedEntry[];
-  mentionMode: MentionMode;
   /** From the Next convention: whether the waiting list repeats Next, or `undefined` if there is no choice to make. */
   listIncludesNext: boolean | undefined;
   styleEdits: Readonly<Partial<Record<"queue" | "held", StyleEdit>>>;
@@ -295,7 +294,7 @@ export function buildTemplate({ lines, entries, mentionMode, listIncludesNext, s
     }
   }
 
-  // Current and Next follow the existing export rules for mentions.
+  // Current and Next are always written as a mention by ID, or as @username when the singer has no ID.
   for (const role of ["current", "next"] as const) {
     const mapped = entries.filter((entry) => entry.role === role && entry.span);
     const [first] = mapped;
@@ -303,15 +302,10 @@ export function buildTemplate({ lines, entries, mentionMode, listIncludesNext, s
     const label = role === "current" ? "Now Playing" : "Next in Line";
     const line = lines[first.line] as MappedLine;
     const written = line.text.slice(first.span.from, first.span.to);
-    if (first.span.token.kind === "mention" && mentionMode === "username") {
-      limitation(context, `${role}:id-mention:${written}`,
-        `${label}: your source used an ID mention. Your mention format is Plain usernames, so it will copy as @username, which does not ping. The setting is not changed.`,
+    if (first.span.token.kind !== "mention" && !written.startsWith("@")) {
+      notice(context, `${role}:adds-at`,
+        `${label}: Rhapsode writes this singer as a Discord mention when they have a saved ID, and as @username when not, so it adds “@” before the name.`,
         first.line);
-    } else if (first.span.token.kind !== "mention" && mentionMode === "id") {
-      notice(context, `${role}:uses-id`,
-        `${label}: your mention format is Discord ID markup, so a singer with a saved ID will copy as an ID mention.`, first.line);
-    } else if (first.span.token.kind !== "mention" && !written.startsWith("@")) {
-      notice(context, `${role}:adds-at`, `${label}: Rhapsode marks this singer for mention, so it adds “@” before the name.`, first.line);
     }
     if (new Set(mapped.map((entry) => entry.span?.token.raw.toLowerCase())).size > 1) {
       notice(context, `${role}:several`, `${label} is written in more than one way. Every one becomes the same field.`, first.line);

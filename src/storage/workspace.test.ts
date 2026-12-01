@@ -116,22 +116,22 @@ test("new session preserves directory and settings while fresh backup round-trip
 test("rejects broken JSON, unknown versions, extra fields, and oversized files", () => {
   expect(() => decodeBackup("{")).toThrow(/valid JSON/);
   expect(() => decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 9, snapshot: {} }))).toThrow(/format version/);
-  expect(() => decodeSnapshot({ ...fixture().snapshot, version: 5 })).toThrow(/schema version/);
+  expect(() => decodeSnapshot({ ...fixture().snapshot, version: 6 })).toThrow(/schema version/);
   expect(() => decodeSnapshot({ ...fixture().snapshot, unknown: true })).toThrow(/invalid structure/);
   expect(() => decodeBackup("x".repeat(BACKUP_LIMIT + 1))).toThrow(/5 MiB/);
 });
 
-test("a Phase 2 backup migrates to username output and Phase 3 export settings survive a new connection", async () => {
+test("a Phase 2 backup migrates with no export settings, and the template in use survives a new connection", async () => {
   const original = legacy(2);
   const older = { ...original, durable: { ...original.durable,
     templates: [{ id: "t1", name: "Announcements", markdown: "{{current}}" }],
   } };
   const snapshot = decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: older }));
-  expect(snapshot.durable.settings.discordExport).toEqual({ mode: "username" });
+  expect(snapshot.durable.settings.discordExport).toEqual({});
   expect(snapshot.durable.templates).toEqual(older.durable.templates);
   const edited = { ...snapshot, durable: { ...snapshot.durable, settings: {
     ...snapshot.durable.settings, readinessDurationMs: 45_000,
-    discordExport: { mode: "id" as const, templateId: "t1" }, externalWheelUrl: "https://example.test/songs",
+    discordExport: { templateId: "t1" }, externalWheelUrl: "https://example.test/songs",
   } } };
   const name = crypto.randomUUID();
   await commitWorkspace(name, undefined, { snapshot: edited, history: [] });

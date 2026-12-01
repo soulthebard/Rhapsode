@@ -294,7 +294,7 @@ Secondary interfaces:
 
 ## Discord integration constraints
 
-- Determine whether copied Discord mention syntax reliably becomes an actual mention when pasted into the Discord composer.
+- Determine whether copied Discord mention syntax reliably becomes an actual mention when pasted into the Discord composer. A first manual result was reported on 2026-12-01, and the [feasibility note](discord-feasibility.md#manual-test-result-and-the-mention-rule-2026-12-01) records what it does and does not show.
 - Determine whether an authorized mechanism can retrieve a username from a user ID without requiring server-wide bot installation.
 - Treat an official user-installed Discord application as an optional future extension, not a standalone-app requirement.
 - Never embed authentication secrets in the frontend.

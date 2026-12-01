@@ -5,24 +5,24 @@ import { DEFAULT_TEMPLATE, EXPORT_TOKENS, renderDraftExport, selectedTemplate, s
 import type { ExportCommand } from "./domain/discord-export";
 import { applyStyleEdit } from "./domain/list-style";
 import type { Snapshot, TemplateLists } from "./domain/model";
-import { RowStyleFields } from "./row-style";
+import { HOLDING_EMPTY_HINT, RowStyleFields } from "./row-style";
 import { Dialog } from "./ui/dialog";
 import { Note, Segmented } from "./ui/feedback";
 import { WheelAdvisory } from "./wheel-advisory";
 
 /** What each field inserts. These follow renderDiscordExport. */
 export const FIELD_HELP: Record<(typeof EXPORT_TOKENS)[number], string> = {
-  current: "The Now Playing singer, marked for mention. Reads (none) when the queue is empty.",
-  next: "The Next in Line singer, marked for mention. Reads (none) when nobody is waiting.",
+  current: "The Now Playing singer, as a Discord mention by ID when they have one, and as @username when not. Reads (none) when the queue is empty.",
+  next: "The Next in Line singer, as a Discord mention by ID when they have one, and as @username when not. Reads (none) when nobody is waiting.",
   queue: "Everyone waiting after Next in Line, one list line each. Now Playing and Next in Line are left out. Empty when nobody else is waiting.",
-  held: "Everyone on hold, listed in a code block. Reads (none) when Holding is empty.",
+  held: "Everyone on hold, listed in a code block. When nobody is on hold, the whole section is left out: this field, its code block, its heading line just above, and a blank line.",
   wheel_link: "The saved external song wheel URL as a link line. Inserts nothing when no valid URL is saved.",
 };
 
 /** What a styled list field inserts, in place of the default description. */
 const STYLED_HELP: Partial<Record<(typeof EXPORT_TOKENS)[number], string>> = {
   queue: "The waiting singers, written in this template’s row format below.",
-  held: "Everyone on hold, written in this template’s row format below. No code block is added.",
+  held: "Everyone on hold, written in this template’s row format below. No code block is added. When nobody is on hold, the whole section is left out, unless the row format says what an empty list reads.",
 };
 
 type Draft = {
@@ -54,7 +54,6 @@ export function TemplateScreen({
 }) {
   const { templates, settings } = snapshot.durable;
   const selected = selectedTemplate(snapshot);
-  const { mode } = settings.discordExport;
   const id = selected?.id ?? "";
   const baseName = selected?.name ?? "";
   const baseMarkdown = (selected ?? DEFAULT_TEMPLATE).markdown;
@@ -116,15 +115,8 @@ export function TemplateScreen({
           {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
         </select>
       </label>
-      <label className="field">Mention format
-        <select value={mode} onChange={(event) => run({ type: "mode", mode: event.currentTarget.value === "id" ? "id" : "username" })}>
-          <option value="username">Plain usernames</option>
-          <option value="id">Discord ID markup (experimental)</option>
-        </select>
-      </label>
-      <p className="muted">{mode === "id" ?
-        "ID markup is experimental. Verify current and next mentions in the Discord composer before sending." :
-        "Current and next are marked with plain @usernames. Select the accounts in Discord to create mentions."}</p>
+      <p className="muted">Now Playing and Next in line are written as Discord mentions when the singer has a saved
+        Discord ID, and as @username when they do not. Everyone else is listed by name, without a mention.</p>
       <form key={settings.externalWheelUrl ?? ""} className="inline-form" onSubmit={(event) => {
         event.preventDefault();
         run({ type: "wheel-url", url: String(new FormData(event.currentTarget).get("url") ?? "") });
@@ -182,7 +174,7 @@ export function TemplateScreen({
               editLists(rest);
             }}>Use the default waiting rows</button>
           </RowStyleFields>}
-          {lists.held && <RowStyleFields legend="Row format for {{held}}" style={lists.held}
+          {lists.held && <RowStyleFields legend="Row format for {{held}}" style={lists.held} emptyHint={HOLDING_EMPTY_HINT}
             change={(change) => editLists({ ...lists, held: applyStyleEdit(lists.held as NonNullable<TemplateLists["held"]>, change) })}>
             <button type="button" className="button button--compact" onClick={() => {
               const { held: _removed, ...rest } = lists;

@@ -296,19 +296,17 @@ test("in Both, resolving a provisional identity updates the queue and the announ
     await showing("<@123456789012345678>Needs a decision", "@unresolved_singer_1");
   });
 
-  await test.step("a username changes both at once, and accepting the formatting note makes it final", async () => {
+  await test.step("a username changes both at once, and nothing else is left to decide", async () => {
     await page.getByRole("textbox", { name: "Username for Discord ID 123456789012345678" }).fill("ember.glow");
     await expect(queue).not.toContainText("Needs a decision");
-    await showing("ember.glow", "@ember.glow");
+    // The ID in the source is saved with the new singer, so the announcement mentions them by ID.
+    await showing("ember.glow", "@ID 123456789012345678");
     await expect(preview).toContainText("2 matched · 1 new singer");
-    // The ID mention still needs the manager's acceptance, which does not change the output.
-    await expect(preview).toContainText("Not final. 1 item still needs a decision");
-    await page.getByRole("button", { name: "Accept this change" }).click();
+    // Every singer is mentioned the same way, so an ID mention in the source needs no acceptance.
     await expect(preview.getByText("Not final.")).toHaveCount(0);
-    await showing("ember.glow", "@ember.glow");
     // The Exact view is the same text.
     await page.getByRole("radio", { name: "Exact text" }).check();
-    await expect(announcement).toContainText("On the mic: @ember.glow");
+    await expect(announcement).toContainText("On the mic: <@123456789012345678>");
     await page.getByRole("radio", { name: "Rendered" }).check();
   });
 
@@ -430,11 +428,12 @@ test("problems block the import until corrected by keyboard, and corrections sur
   await test.step("editing the source and changing mode keep the corrections", async () => {
     await page.getByRole("button", { name: "Edit source" }).click();
     await expect(source(page)).toHaveValue(announcement);
-    await recognize(page, `${announcement}\n\nSee you next week!`);
+    // A static line that names someone is only a note when the queue alone is imported, and blocks a template.
+    await recognize(page, `${announcement}\n\nShout out to quill_ember!`);
     await expect(page.getByText("Nothing here blocks the import.")).toBeVisible();
     await mode(page, "Both").check();
     await expect(apply).toBeDisabled();
-    await expect(page.getByText(/To resolve: .*formatting change/)).toBeVisible();
+    await expect(page.getByText(/To resolve: 1 static name/)).toBeVisible();
     await mode(page, "Queue only").check();
     await expect(apply).toBeEnabled();
     await expect(page.getByRole("list", { name: "Incoming waiting" })).toContainText("shanty_sam");

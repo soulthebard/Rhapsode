@@ -2,7 +2,7 @@ import { identityKey, isDiscordUserId, normalizeAlias, normalizeUsername } from 
 import { isTemplateLists } from "../domain/list-style";
 import type { Character, ExportTemplate, Musical, Performance, Queue, QueueEntry, SettingsV3, Singer, Snapshot, Song } from "../domain/model";
 
-type Version = 1 | 2 | 3 | 4;
+type Version = 1 | 2 | 3 | 4 | 5;
 
 export const BACKUP_LIMIT = 5 * 1024 * 1024;
 const FORMAT = "rhapsode-backup";
@@ -74,13 +74,19 @@ function settings(value: unknown, version: Version): SettingsV3 | undefined {
   const decodedTheme: SettingsV3["theme"] | undefined = theme.mode === "fixed" && text(theme.themeId) ? { mode: "fixed", themeId: theme.themeId } :
     (theme.mode === "adaptive" || theme.mode === "neutral") && theme.themeId === undefined ? { mode: theme.mode } : undefined;
   if (!decodedTheme) return undefined;
-  const exported = version >= 3 ? value.discordExport : { mode: "username" };
-  if (!isRecord(exported, ["mode", "templateId"]) || (exported.mode !== "username" && exported.mode !== "id") ||
+  // Data from before the setting existed keeps the plain usernames it was always exported with.
+  // The default for new installations does not apply to saved data.
+  // Versions 3 and 4 saved a mention format. It is checked as before and then dropped, because
+  // mentions no longer have a setting. Earlier data had no export settings at all.
+  const exported = version >= 3 ? value.discordExport : {};
+  const savedFormat = version === 3 || version === 4;
+  if (!isRecord(exported, savedFormat ? ["mode", "templateId"] : ["templateId"]) ||
+      (savedFormat && exported.mode !== "username" && exported.mode !== "id") ||
       (exported.templateId !== undefined && !text(exported.templateId))) return undefined;
   return {
     readinessDurationMs, wheelSound, theme: decodedTheme,
     ...(externalWheelUrl ? { externalWheelUrl } : {}),
-    discordExport: { mode: exported.mode, ...(exported.templateId ? { templateId: exported.templateId } : {}) },
+    discordExport: exported.templateId ? { templateId: exported.templateId } : {},
   };
 }
 
@@ -106,7 +112,7 @@ function performance(value: unknown): value is Performance {
 export function decodeSnapshot(value: unknown): Snapshot {
   if (!isRecord(value) || !("version" in value)) throw new SnapshotError("The saved snapshot has an invalid structure.");
   const { version, session, durable } = value;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
   if (!isRecord(value, ["version", "session", "durable"])) throw new SnapshotError("The saved snapshot has an invalid structure.");
   if (!isRecord(session, ["version", "queue", "performance", "performedSongIds"]) ||
       !isRecord(durable, ["version", "directory", "catalog", "templates", "settings"])) {
@@ -162,9 +168,9 @@ export function decodeSnapshot(value: unknown): Snapshot {
     throw new SnapshotError("The catalog, templates, or performance contain duplicate or missing IDs.");
   }
   return {
-    version: 4,
+    version: 5,
     session: { version: 1, queue: session.queue, performance: session.performance, performedSongIds: session.performedSongIds },
-    durable: { version: 4, directory, catalog: durable.catalog, templates: durable.templates, settings: decodedSettings },
+    durable: { version: 5, directory, catalog: durable.catalog, templates: durable.templates, settings: decodedSettings },
   };
 }
 

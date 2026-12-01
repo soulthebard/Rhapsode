@@ -1,23 +1,27 @@
 import { expect, test } from "vitest";
-import { changeExport, renderDiscordExport, safeWheelUrl } from "./discord-export";
+import { changeExport, renderDiscordExport, renderDraftExport, safeWheelUrl } from "./discord-export";
 import type { ExportCommand } from "./discord-export";
 import { emptySnapshot } from "./model";
-import type { Snapshot } from "./model";
+import type { Singer, Snapshot } from "./model";
+
+const ID = "11111111111111111";
+
+function snapshotWith(directory: readonly Singer[], active: readonly string[], held: readonly string[] = []): Snapshot {
+  const base = emptySnapshot();
+  const entry = (id: string) => ({ id: `entry-${id}`, singerId: id });
+  return {
+    ...base,
+    session: { ...base.session, queue: { active: active.map(entry), held: held.map(entry) } },
+    durable: { ...base.durable, directory },
+  };
+}
 
 function setup(): Snapshot {
-  const snapshot = emptySnapshot();
-  return {
-    ...snapshot,
-    session: { ...snapshot.session, queue: {
-      active: ["alpha", "beta", "gamma"].map((id) => ({ id: `entry-${id}`, singerId: id })),
-      held: [{ id: "entry-hold", singerId: "held" }],
-    } },
-    durable: { ...snapshot.durable, directory: [
-      { id: "alpha", username: "alpha_singer", nickname: "ignored", discordUserId: "11111111111111111" },
-      { id: "beta", username: "beta" }, { id: "gamma", username: "gamma_queue", discordUserId: "22222" },
-      { id: "held", username: "hold_name", discordUserId: "33333" },
-    ] },
-  };
+  return snapshotWith([
+    { id: "alpha", username: "alpha_singer", nickname: "ignored", discordUserId: ID },
+    { id: "beta", username: "beta" }, { id: "gamma", username: "gamma_queue", discordUserId: "22222" },
+    { id: "held", username: "hold_name", discordUserId: "33333" },
+  ], ["alpha", "beta", "gamma"], ["held"]);
 }
 
 function changed(snapshot: Snapshot, command: ExportCommand) {
@@ -26,11 +30,11 @@ function changed(snapshot: Snapshot, command: ExportCommand) {
   return result.snapshot;
 }
 
-test("default uses the original queue layout and plain current and next labels", () => {
+test("default uses the original queue layout, with Now Playing mentioned by ID and Next in line by username", () => {
   const snapshot = changed(setup(), { type: "wheel-url", url: " https://example.test/wheel?q=a&song=b " });
   const { text, warnings } = renderDiscordExport(snapshot);
   expect(text.split("\n").slice(0, 9)).toEqual([
-    "# Now Playing: @alpha\\_singer", "## Next in line: @beta", "- gamma\\_queue", "",
+    "# Now Playing: <@" + ID + ">", "## Next in line: @beta", "- gamma\\_queue", "",
     "hold:", "```", "- hold_name", "```", "# HOW TO QUEUE",
   ]);
   expect(text).toContain(":broken_heart:");
@@ -38,16 +42,83 @@ test("default uses the original queue layout and plain current and next labels",
   expect(text).toContain(":nail_care:");
   expect(text).toContain("](<https://example.test/wheel?q=a&song=b>)");
   expect(text).not.toContain("ignored");
+  // A singer without an ID is expected, so it raises no warning.
   expect(warnings).toEqual([]);
 });
 
-test("experimental ID output uses markup only for current and next and warns about missing IDs", () => {
-  const { text, warnings } = renderDiscordExport(changed(setup(), { type: "mode", mode: "id" }));
-  expect(text).toContain("# Now Playing: <@11111111111111111>");
-  expect(text).toContain("## Next in line: @beta");
-  expect(text).not.toContain("<@22222>");
-  expect(text).not.toContain("<@33333>");
-  expect(warnings).toContain("Next in Line has no usable Discord ID. The export uses a plain username.");
+test("Now Playing and Next in Line are always mentioned by ID when a valid ID is saved, and nobody else is", () => {
+  const withIds = snapshotWith([
+    { id: "a", username: "alpha_one", discordUserId: ID }, { id: "b", username: "bravo.two", discordUserId: "44444444444444444" },
+    { id: "c", username: "charlie_3", discordUserId: "55555555555555555" }, { id: "h", username: "hold_me", discordUserId: "66666666666666666" },
+  ], ["a", "b", "c"], ["h"]);
+  const { text, warnings } = renderDiscordExport(withIds);
+  expect(text.split("\n").slice(0, 3)).toEqual([
+    "# Now Playing: <@" + ID + ">", "## Next in line: <@44444444444444444>", "- charlie\\_3",
+  ]);
+  expect(text).toContain("- hold_me");
+  expect(text.match(/<@/g)).toHaveLength(2);
+  expect(text).not.toContain("55555555555555555");
+  expect(text).not.toContain("66666666666666666");
+  expect(warnings).not.toContain(expect.stringContaining("Discord ID"));
+});
+
+test.each([
+  ["underscores", "under_score", "next_in_line"],
+  ["periods", "dot.name", "a.b.c"],
+  ["both, and a double underscore", "mixed_a.b__c", "x__y_z.w"],
+])("without an ID the username is written after an @ exactly as saved: %s", (_, current, next) => {
+  const snapshot = snapshotWith([{ id: "a", username: current }, { id: "b", username: next }], ["a", "b"]);
+  const { text, warnings } = renderDiscordExport(snapshot);
+  expect(text.split("\n").slice(0, 2)).toEqual([`# Now Playing: @${current}`, `## Next in line: @${next}`]);
+  expect(text).not.toContain("\\");
+  expect(warnings).not.toContain(expect.stringContaining("Discord ID"));
+});
+
+test("a stored ID that is not a valid Discord ID is not used, and the plain username follows instead", () => {
+  const snapshot = snapshotWith([{ id: "a", username: "ann_one", discordUserId: "not-an-id" }], ["a"]);
+  expect(renderDiscordExport(snapshot).text.split("\n")[0]).toBe("# Now Playing: @ann_one");
+});
+
+test("ordinary Markdown escaping stays for names that are not mentions", () => {
+  const snapshot = snapshotWith([
+    { id: "a", username: "ann_one" }, { id: "b", username: "bob_two" }, { id: "c", username: "cat_three" },
+    { id: "d", username: "dan_four" }, { id: "h", username: "hold_five" },
+  ], ["a", "b", "c", "d"], ["h"]);
+  const { text } = renderDiscordExport(snapshot);
+  expect(text).toContain("- cat\\_three\n- dan\\_four");
+  // A fenced list is code, where nothing is escaped, as before.
+  expect(text).toContain("- hold_five");
+  expect(text).toContain("# Now Playing: @ann_one");
+});
+
+test("every use of the current and next fields in a custom template is written the same way", () => {
+  const base = snapshotWith([
+    { id: "a", username: "ann_one", discordUserId: ID }, { id: "b", username: "bob_two" },
+  ], ["a", "b"]);
+  const markdown = "Up: {{current}} then {{next}}.\n{{ current }} again, and {{next}}";
+  const withTemplate = changed(base, { type: "save-template", create: true, template: { id: "t", name: "Mine", markdown } });
+  expect(renderDiscordExport(withTemplate).text).toBe("Up: <@" + ID + "> then @bob_two.\n<@" + ID + "> again, and @bob_two");
+});
+
+test("the preview of an unsaved draft, the saved text, and the copy text are the same string", () => {
+  const base = changed(setup(), { type: "wheel-url", url: "https://example.test/wheel" });
+  const markdown = "{{current}} / {{next}}\n{{queue}}\n{{held}}";
+  const saved = changed(base, { type: "save-template", create: true, template: { id: "t", name: "Mine", markdown } });
+  expect(renderDraftExport(base, markdown)).toEqual(renderDiscordExport(saved));
+});
+
+test("a reserved name is never turned into a mass mention, with or without an ID", () => {
+  const without = snapshotWith([{ id: "a", username: "everyone" }, { id: "b", username: "here" }], ["a", "b"]);
+  const { text, warnings } = renderDiscordExport(without);
+  expect(text.split("\n").slice(0, 2)).toEqual(["# Now Playing: everyone", "## Next in line: here"]);
+  expect(warnings).toContain("The @ sign was omitted for the reserved name everyone.");
+  const withId = snapshotWith([{ id: "a", username: "everyone", discordUserId: ID }], ["a"]);
+  expect(renderDiscordExport(withId).text.split("\n")[0]).toBe("# Now Playing: <@" + ID + ">");
+});
+
+test("the export settings hold only the template in use, and mentions have no setting", () => {
+  expect(emptySnapshot().durable.settings.discordExport).toEqual({});
+  expect(Object.keys(changed(setup(), { type: "select", id: "" }).durable.settings.discordExport)).toEqual([]);
 });
 
 test("empty and missing singers are explicit and a missing link leaves no placeholder", () => {
@@ -103,5 +174,5 @@ test("imported line endings match the clipboard and textarea representation", ()
   const snapshot = changed(base, { type: "save-template", create: true,
     template: { id: "crlf", name: "Windows format", markdown: "{{current}}\r\n{{next}}\r\n" },
   });
-  expect(renderDiscordExport(snapshot).text).toBe("@alpha\\_singer\n@beta");
+  expect(renderDiscordExport(snapshot).text).toBe("<@" + ID + ">\n@beta");
 });

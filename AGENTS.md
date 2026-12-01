@@ -85,7 +85,7 @@ Passing information along never upgrades its category. Name simulations, substit
 
 - Optimize common live-session actions for clarity and few clicks while keeping dangerous actions confirmable or undoable.
 - Use Discord usernames as the primary visible identity. Nicknames are secondary context only.
-- Show exact export text before copying and distinguish plain username labels from experimental ID markup until the manual Discord test is recorded.
+- Show exact export text before copying and distinguish plain username labels from ID mentions. Now Playing and Next in Line are always an ID mention when the singer has a valid Discord ID, and an unescaped `@username` when not, and nobody else is pinged. There is no mention setting. Do not claim that a notification is delivered, or that every Discord client behaves the same. See the [manual test record](docs/discord-feasibility.md#manual-test-result-and-the-mention-rule-2026-12-01).
 - Report clipboard, audio, storage, import, and fullscreen failures in the UI without corrupting state.
 - Before design work, a design review, or interface research, read the [design review and premortem guide](docs/quality-guide.md).
 

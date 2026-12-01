@@ -46,7 +46,8 @@ describe("draft preview (R-26)", () => {
     const saved = session();
     const before = JSON.stringify(saved);
     const draft = renderDraftExport(saved, "Turn: {{current}}\nAfter: {{next}}");
-    expect(draft.text).toBe("Turn: @alpha\nAfter: @bravo");
+    // Bravo has a Discord ID, so Next in Line is a mention, and Alpha has none, so it is a plain username.
+    expect(draft.text).toBe("Turn: @alpha\nAfter: <@223456789012345678>");
     expect(JSON.stringify(saved)).toBe(before);
     expect(renderDiscordExport(saved).text).toBe(renderDiscordExport(session()).text);
   });

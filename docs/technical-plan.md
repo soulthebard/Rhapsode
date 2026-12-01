@@ -93,7 +93,7 @@ The project owner set these working decisions on 2026-11-30. The singer input de
 
 Implemented. See the [Phase 4.1 record](phase-4.1.md#template-schema).
 
-- The template format gained optional bounded row formats for the waiting and holding lists, stored as `lists` on a template in snapshot version 4. Before it, `{{queue}}` rendered fixed `- name` rows with underscores escaped, and `{{held}}` rendered `- name` rows, or `(none)`, in a code fence, and both still do for a template without `lists`.
+- The template format gained optional bounded row formats for the waiting and holding lists, stored as `lists` on a template in snapshot version 4. Snapshot version 5 removed the mention format, and its [supplements](phase-3.md#supplements-2026-12-01) cover the empty Holding section. Before it, `{{queue}}` rendered fixed `- name` rows with underscores escaped, and `{{held}}` rendered `- name` rows, or `(none)`, in a code fence, and both still do for a template without `lists`.
 - The new field needed a new snapshot version and a validated migration. Versions 1 to 3 of saved data and backups migrate in memory, and an executed comparison with the earlier renderer found identical output for templates without `lists`. The extension holds only literal text, with no loops, expressions, or new fields.
 
 ### Wheel links (Phase 6 onward)

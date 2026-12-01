@@ -98,7 +98,7 @@ Also:
 
 ## Limits and remaining manual checks
 
-- **Discord.** Nothing was tested in Discord. How a copied announcement and its `@username` text behave in the composer is **not verified**, and the manual matrix in [discord-feasibility.md](discord-feasibility.md) is still open. Plain usernames stay the default, and ID markup stays experimental.
+- **Discord.** Nothing was tested in Discord. How a copied announcement and its `@username` text behave in the composer is **not verified**, and the manual matrix in [discord-feasibility.md](discord-feasibility.md) is still open. At the time of this record, plain usernames were the default and ID markup was experimental. That changed afterward: see the [manual test record](discord-feasibility.md#manual-test-result-and-the-mention-rule-2026-12-01).
 - **One browser engine.** Only Chromium ran, on Windows. Firefox, Safari, mobile browsers, and other operating systems were not tried. The first workflow run was the only Linux execution, and it ran the unit tests and the build, not the browser.
 - **Real clipboard.** The system clipboard of an actual desktop session, and pasting into Discord, were not tried.
 - **Two real people.** A link was opened in a second profile on the same computer, not on another computer or by another manager.

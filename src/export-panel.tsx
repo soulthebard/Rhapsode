@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { AnnouncementView, PREVIEW_MODES } from "./announcement-preview";
 import type { PreviewMode } from "./announcement-preview";
 import { splitExportNotes } from "./domain/discord-export";
-import type { MentionMode } from "./domain/model";
 import { usePreviewAutoCollapse, useWholeLines } from "./use-layout-fit";
 import { Note, Segmented } from "./ui/feedback";
 import type { Tone } from "./ui/feedback";
@@ -35,11 +34,10 @@ function CompactPreview({ text, mode, hidden, expand }: {
 }
 
 /** The compact announcement preview, its local feedback, and the primary actions. */
-export function ExportPanel({ message, mentionMode, previewMode, setPreviewMode, previewCollapsed = false,
+export function ExportPanel({ message, previewMode, setPreviewMode, previewCollapsed = false,
   setPreviewCollapsed = () => undefined, notice, canRetry, dismissNotice,
   canAdvance, undoDescription, advance, copy, advanceAndCopy, retry, viewFailed, undo, editTemplate, expand }: {
   message: { readonly text: string; readonly warnings: readonly string[] };
-  mentionMode: MentionMode;
   previewMode: PreviewMode;
   setPreviewMode: (mode: PreviewMode) => void;
   /** The manager's saved choice. A short window can collapse the preview without changing it. */
@@ -77,9 +75,6 @@ export function ExportPanel({ message, mentionMode, previewMode, setPreviewMode,
           <Icon name={collapsed ? "chevron-right" : "chevron-down"} />
         </button>
         <h2 id="preview-heading">Discord preview</h2>
-        <span className={`export__format${mentionMode === "id" ? "" : " export__format--default"}`}>
-          {mentionMode === "id" ? "ID mentions (experimental)" : "Plain usernames"}
-        </span>
         {autoCollapsed && <span id="preview-fit" className="export__format export__fit">Collapsed to fit</span>}
         {wheelLinkOmitted && <WheelAdvisory configureLabel="Add it in Edit template" configure={editTemplate} />}
         {/* Always mounted, so changes are announced. It takes no height of its own. */}

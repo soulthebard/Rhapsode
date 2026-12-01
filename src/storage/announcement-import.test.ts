@@ -21,21 +21,24 @@ function populated(): Snapshot {
   return custom.snapshot;
 }
 
-/** The same data as an earlier version wrote it. */
-function asVersion3(snapshot: Snapshot) {
-  return { ...snapshot, version: 3, durable: { ...snapshot.durable, version: 3 } };
+/** The same data as an earlier version wrote it. Versions 3 and 4 saved a mention format. */
+function asVersion(snapshot: Snapshot, version: 3 | 4, mode: "username" | "id" = "username") {
+  const { discordExport } = snapshot.durable.settings;
+  return { ...snapshot, version, durable: { ...snapshot.durable, version,
+    settings: { ...snapshot.durable.settings, discordExport: { ...discordExport, mode } } } };
 }
 
-describe("snapshot version 4", () => {
+describe("snapshot version 5", () => {
   test("migrates version 3 data and backups, and existing templates render as before", async () => {
     const current = populated();
-    const old = asVersion3(current);
+    const old = asVersion(current, 3);
     const migrated = decodeSnapshot(old);
     expect(migrated).toEqual(current);
     expect(migrated.durable.templates[0]).not.toHaveProperty("lists");
-    // The fixed output of the version 3 renderer for this data.
+    // The same template and queue as the version 3 renderer wrote them. Only the current singer's
+    // plain @username is no longer escaped, which is how mentions are written now.
     expect(renderDiscordExport(migrated).text)
-      .toBe("Now @ann\\_one\n- cat\\_three\n```\n```\n- dan\n```\n```");
+      .toBe("Now @ann_one\n- cat\\_three\n```\n```\n- dan\n```\n```");
     expect(decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: old }))).toEqual(current);
     const name = crypto.randomUUID();
     await writeSnapshot(name, undefined, old as unknown as Snapshot);
@@ -63,7 +66,7 @@ describe("snapshot version 4", () => {
   });
 
   test.each([
-    ["styles on version 3 data", (snapshot: Snapshot) => ({ ...asVersion3(snapshot) })],
+    ["styles on version 3 data", (snapshot: Snapshot) => ({ ...asVersion(snapshot, 3) })],
     ["a style with an unknown property", (snapshot: Snapshot) => ({ ...snapshot, durable: { ...snapshot.durable,
       templates: [{ ...snapshot.durable.templates[0], lists: { queue: { ...styled.queue, loop: "x" } } }] } })],
     ["a queue style without the Next convention", (snapshot: Snapshot) => ({ ...snapshot, durable: { ...snapshot.durable,
@@ -77,6 +80,38 @@ describe("snapshot version 4", () => {
     const withStyle = { ...base, durable: { ...base.durable,
       templates: [{ ...base.durable.templates[0]!, lists: { held: styled.held } }] } };
     expect(() => decodeSnapshot(change(label === "styles on version 3 data" ? withStyle : base))).toThrow(/invalid values/);
+  });
+
+  test.each([[3, "username"], [3, "id"], [4, "username"], [4, "id"]] as const)(
+    "version %i data that saved the %s mention format migrates, drops the format, and keeps the template in use",
+    async (version, mode) => {
+      const current = populated();
+      const withTemplate = { ...current, durable: { ...current.durable,
+        settings: { ...current.durable.settings, discordExport: { templateId: "mine" } } } };
+      const old = asVersion(withTemplate, version, mode);
+      const migrated = decodeSnapshot(old);
+      expect(migrated.version).toBe(5);
+      expect(migrated.durable.settings.discordExport).toEqual({ templateId: "mine" });
+      expect(migrated).toEqual(withTemplate);
+      expect(decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: old }))).toEqual(withTemplate);
+      const name = crypto.randomUUID();
+      await writeSnapshot(name, undefined, old as unknown as Snapshot);
+      expect(await loadWorkspace(name)).toMatchObject({ kind: "ready", snapshot: withTemplate });
+      expect((await readSnapshot(name)).raw).toEqual(old);
+    },
+  );
+
+  test("the current version has no mention format, and refuses a saved one", () => {
+    const current = populated();
+    // Only the template in use is saved.
+    expect(current.durable.settings.discordExport).toEqual({ templateId: "mine" });
+    const withFormat = { ...current, durable: { ...current.durable,
+      settings: { ...current.durable.settings, discordExport: { mode: "id" } } } };
+    expect(() => decodeSnapshot(withFormat)).toThrow(/invalid values/);
+    // A saved format in version 3 or 4 data must still be a known one.
+    const broken = asVersion(current, 4);
+    expect(() => decodeSnapshot({ ...broken, durable: { ...broken.durable,
+      settings: { ...broken.durable.settings, discordExport: { mode: "loud" } } } })).toThrow(/invalid values/);
   });
 
   test("keeps styles when the template is edited and saved again", () => {

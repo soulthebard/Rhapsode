@@ -17,7 +17,7 @@ import type { Recognition, Role } from "./domain/announcement-recognition";
 import { singerLabel } from "./domain/directory";
 import type { Singer } from "./domain/model";
 import type { PlanRow } from "./domain/singer-input";
-import { RowStyleFields } from "./row-style";
+import { HOLDING_EMPTY_HINT, RowStyleFields } from "./row-style";
 import { Note } from "./ui/feedback";
 import type { Tone } from "./ui/feedback";
 import { Icon } from "./ui/icons";
@@ -408,7 +408,7 @@ function RegionCard({ region, open, toggle, editing }: {
     {usesTemplate(editing.mode) && hosted.map((role) => {
       const style = interpretation.template?.styles[role];
       const list = role === "waiting" ? "queue" : "held";
-      return style && <RowStyleFields key={role} style={style}
+      return style && <RowStyleFields key={role} style={style} {...(role === "held" ? { emptyHint: HOLDING_EMPTY_HINT } : {})}
         legend={`${role === "waiting" ? "Waiting" : "Holding"} row format`}
         change={(edit) => editing.change(editStyle(corrections, list, edit))}>
         {corrections.styles[list] && <button type="button" className="button button--compact"

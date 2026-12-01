@@ -515,7 +515,7 @@ export interface Interpretation {
 export function interpret(
   recognition: Recognition, corrections: ImportCorrections, snapshot: Snapshot, mode: ImportMode,
 ): Interpretation {
-  const { directory, settings } = snapshot.durable;
+  const { directory } = snapshot.durable;
   const { lines, entries, regions, unreadable } = applyCorrections(recognition, corrections, directory);
   const accepted = new Set(corrections.accepted);
   const issues: Issue[] = unreadable.map((index) => ({
@@ -564,7 +564,7 @@ export function interpret(
     const includes = relation.kind === "repeat" || relation.kind === "whole-mismatch" ||
       (relation.kind === "none" && corrections.listMeaning === "whole");
     template = buildTemplate({
-      lines, entries, mentionMode: settings.discordExport.mode, listIncludesNext: includes,
+      lines, entries, listIncludesNext: includes,
       styleEdits: corrections.styles, accepted, issues,
     });
   }
@@ -603,7 +603,7 @@ export function reviewChanges(reviewed: Snapshot, current: Snapshot, mode: Impor
   if (differs(({ durable }) => durable.directory)) changes.push("your singer directory");
   if (usesTemplate(mode) && differs(({ durable }) => durable.templates)) changes.push("your saved templates");
   if (usesTemplate(mode) && differs(({ durable }) => durable.settings.discordExport)) {
-    changes.push("your template in use or mention format");
+    changes.push("your template in use");
   }
   return changes;
 }
@@ -668,11 +668,14 @@ export function planImport(
   return { kind: "ready", change: { snapshot: next, history: usesQueue(mode) ? [] : history } };
 }
 
-/** Fictional singers for previewing a template without anyone's real details. */
+/**
+ * Fictional singers for previewing a template without anyone's real details. They have no Discord
+ * IDs, so Now Playing and Next in Line show as @username and no invented ID can appear in text that
+ * could be selected and pasted. A real singer with a saved ID is written as a mention when it is used.
+ */
 function sampleSnapshot(snapshot: Snapshot): Snapshot {
   const names = ["sample.current", "sample_next", "sample.waiting", "sample_later", "sample.held"];
-  const directory = names.map((username, index) =>
-    ({ id: `sample-${index}`, username, discordUserId: `10000000000000000${index + 1}` }));
+  const directory = names.map((username, index) => ({ id: `sample-${index}`, username }));
   const entry = (index: number) => ({ id: `sample-entry-${index}`, singerId: `sample-${index}` });
   return {
     ...snapshot,

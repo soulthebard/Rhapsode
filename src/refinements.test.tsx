@@ -74,7 +74,7 @@ describe("dashboard geometry", () => {
 });
 
 const operations = (overrides: Partial<Parameters<typeof ExportPanel>[0]> = {}) => render(<ExportPanel
-  message={{ text: "# Now Playing: @alpha", warnings: [] }} mentionMode="username" previewMode="rendered"
+  message={{ text: "# Now Playing: @alpha", warnings: [] }} previewMode="rendered"
   setPreviewMode={nothing} notice={null} canRetry={false} dismissNotice={nothing} canAdvance undoDescription={undefined}
   advance={nothing} copy={nothing} advanceAndCopy={nothing} retry={nothing} viewFailed={nothing} undo={nothing}
   editTemplate={nothing} expand={nothing} {...overrides} />);
@@ -115,9 +115,8 @@ describe("compact and collapsed preview", () => {
     expect(operations().html).toContain('aria-label="Hide preview"');
   });
 
-  test("keeps the experimental ID label distinct from the default plain label", () => {
-    expect(operations().html).toContain('class="export__format export__format--default"');
-    expect(operations({ mentionMode: "id" }).html).toMatch(/class="export__format">ID mentions \(experimental\)/);
+  test("has no mention format label, because mentions no longer have a setting", () => {
+    expect(operations().html).not.toMatch(/Plain usernames|ID mentions|experimental/i);
   });
 });
 

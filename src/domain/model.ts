@@ -120,10 +120,11 @@ export interface SnapshotV2 {
   readonly durable: DurableDataV2;
 }
 
-export type MentionMode = "username" | "id";
-
+/**
+ * The saved announcement template in use. Mentions need no setting: Now Playing and Next in Line are
+ * always written as a Discord ID mention when the singer has an ID, and as the plain @username when not.
+ */
 export interface DiscordExportSettings {
-  readonly mode: MentionMode;
   readonly templateId?: string;
 }
 
@@ -132,14 +133,15 @@ export interface SettingsV3 extends Settings {
 }
 
 /**
- * The current schema. Version 4 added the optional list styles on templates;
- * versions 1 to 3 migrate to it without changing their data.
+ * The current schema. Version 4 added the optional list styles on templates. Version 5 removed the
+ * mention format, which no longer has a purpose. Versions 1 to 4 migrate to it, and the saved mention
+ * format is dropped without changing anything else.
  */
 export interface Snapshot {
-  readonly version: 4;
+  readonly version: 5;
   readonly session: SessionV1;
   readonly durable: Omit<DurableDataV2, "version" | "settings"> & {
-    readonly version: 4;
+    readonly version: 5;
     readonly settings: SettingsV3;
   };
 }
@@ -150,13 +152,13 @@ export function emptySession(): SessionV1 {
 
 export function emptySnapshot(): Snapshot {
   return {
-    version: 4,
+    version: 5,
     session: emptySession(),
     durable: {
-      version: 4, directory: [], catalog: [], templates: [],
+      version: 5, directory: [], catalog: [], templates: [],
       settings: {
         readinessDurationMs: 120_000, wheelSound: false, theme: { mode: "adaptive" },
-        discordExport: { mode: "username" },
+        discordExport: {},
       },
     },
   };
