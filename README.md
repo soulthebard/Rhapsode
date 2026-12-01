@@ -61,6 +61,17 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - [Design review and premortem guide](docs/quality-guide.md)
 - [Browser regression tests](tests/browser/README.md)
 
+## License
+
+Rhapsode's own source code and documentation are released under the [BSD Zero Clause License (0BSD)](LICENSE), Copyright (c) 2026 soulthebard. It permits use, copying, modification, and distribution, with or without fee, and with no attribution requirement.
+
+The license covers only the original work in this repository. It does not grant any right to third-party intellectual property, including the names, characters, music, lyrics, artwork, and other material of EPIC, ILIUM, or any other work or community that Rhapsode is used alongside. Rhapsode is an independent tool and is not affiliated with or endorsed by their owners.
+
+Third-party components keep their own licenses and notices, and 0BSD does not replace them:
+
+- The IBM Plex Sans and Marcellus fonts are bundled locally under the SIL Open Font License 1.1. Their copyright notices and license text are in [public/licenses](public/licenses), are published with the app, and are linked from its Settings screen. Keep them with any copy of the font files.
+- Runtime and development dependencies, listed in [package.json](package.json), keep the licenses they were published under.
+
 ## Guiding principles
 
 - Optimize the manager's live workflow for speed, clarity, and few clicks.

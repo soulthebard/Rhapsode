@@ -149,7 +149,7 @@ The new tests:
 - [announcement-import.test.ts](../src/storage/announcement-import.test.ts) in storage, 13 tests. Version 3 data and backups migrate and render as before, version 4 round trips, invalid row formats are rejected, and each mode commits as one record that reloads exactly.
 - [discord-import.e2e.ts](../tests/browser/discord-import.e2e.ts), 9 tests. Entry points and draft handling, each mode's effect on saved data, a failed write in Both, provisional identities in both previews, a stale review, corrections by keyboard, a keyboard-only import, a narrow touch screen, and a first queue.
 
-Screenshots for review are outside the repository, in `D:\Roger\Documents\Rhapsode-Phase4.1-Review`.
+Screenshots for review are kept outside the repository by the project owner.
 
 ### What is not shown
 

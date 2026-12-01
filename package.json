@@ -1,6 +1,17 @@
 {
   "name": "rhapsode",
   "version": "0.1.0",
+  "description": "A local-first dashboard for managing Discord singing queues. Early preview.",
+  "license": "0BSD",
+  "author": "soulthebard",
+  "homepage": "https://soulthebard.github.io/Rhapsode/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/soulthebard/Rhapsode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/soulthebard/Rhapsode/issues"
+  },
   "private": true,
   "type": "module",
   "engines": {
