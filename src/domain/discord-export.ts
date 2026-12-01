@@ -19,7 +19,7 @@ const DEFAULT_MARKDOWN = [
 export const DEFAULT_TEMPLATE = { name: "Default queue format", markdown: DEFAULT_MARKDOWN };
 export const EXPORT_TOKENS = ["current", "next", "queue", "held", "wheel_link"] as const;
 const TOKEN = /\{\{([^{}\r\n]+)\}\}/g;
-const STANDARD_LIMIT = 2000;
+export const STANDARD_LIMIT = 2000;
 
 function unknownTokens(markdown: string) {
   return [...new Set([...markdown.matchAll(TOKEN)].map(([, token]) => token?.trim() ?? "")

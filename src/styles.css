@@ -110,6 +110,22 @@ nav {
   font-family: ui-monospace, monospace;
 }
 
+.summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem var(--space);
+  margin: 0;
+}
+
+.summary dd {
+  margin: 0;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+
 .export-warnings {
   margin: 0;
 }

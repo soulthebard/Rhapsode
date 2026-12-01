@@ -158,6 +158,15 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Starting a new session clears session-specific data only after confirmation.
 - Do not maintain historical session archives or singer analytics.
 
+## 11. Session handoff
+
+- Let a manager copy a link containing a snapshot of the current session so another manager can continue it in their own browser. Provide a session-only JSON export and import fallback.
+- Keep handoffs static-hosting compatible, with no backend, accounts, external URL shortener, or live synchronization.
+- Share only what session continuity needs: Now Playing, exact active and holding order, relevant usernames and known Discord IDs, creation time, and necessary session metadata. Exclude unrelated directory entries, settings, themes, templates, undo history, and the readiness countdown.
+- Explain that anyone with the link can read and import its contents. Treat incoming data as untrusted and limit its size.
+- Preview before importing, explain that the active local session will be replaced, and require confirmation. Apply the directory identity rules, preserve unrelated durable data, and commit atomically. An imported readiness timer is inactive.
+- Later phases extend the snapshot with selected songs, performance modes, casting, performance history, and referenced custom catalog entries.
+
 ## UI and UX direction
 
 Create a compact, desktop-first dashboard that works well on half a monitor beside Discord.

@@ -4,20 +4,27 @@ import { copyCommittedAdvance, copyText, writeClipboard } from "./clipboard";
 import type { CopyResult } from "./clipboard";
 import { changeDirectory, singerLabel } from "./domain/directory";
 import type { DirectoryCommand } from "./domain/directory";
-import { changeExport, renderDiscordExport } from "./domain/discord-export";
+import { changeExport, renderDiscordExport, STANDARD_LIMIT } from "./domain/discord-export";
 import type { ExportCommand } from "./domain/discord-export";
+import { applyHandoff, createHandoff, hasUnsharedSessionData } from "./domain/handoff";
 import { emptySession, emptySnapshot } from "./domain/model";
 import type { AddSinger, QueueCommand } from "./domain/queue";
 import { parseReadinessDuration, readinessOwner } from "./domain/readiness";
 import { addToSession, updateQueue } from "./domain/session-actions";
 import { DirectoryPanel } from "./directory-panel";
 import { ExportPanel } from "./export-panel";
+import { ImportReview, SharePanel } from "./handoff-panel";
+import type { SessionShare } from "./handoff-panel";
 import { QueuePanel } from "./queue-panel";
 import { ReadinessPanel } from "./readiness-panel";
 import { StorageConflict } from "./storage/indexed-db";
+import type { Revision } from "./storage/indexed-db";
+import { encodeSessionFile, encodeSessionLink } from "./storage/session-handoff";
 import { BACKUP_LIMIT, decodeBackup, encodeBackup } from "./storage/snapshot";
-import { commitWorkspace, loadWorkspace } from "./storage/workspace";
+import { commitWorkspace, loadWorkspace, readCommitted } from "./storage/workspace";
 import type { Change, ReadyWorkspace, Workspace } from "./storage/workspace";
+import { useIncomingSession } from "./use-incoming-session";
+import type { Incoming } from "./use-incoming-session";
 import "./styles.css";
 
 const DATABASE = "rhapsode";
@@ -27,7 +34,7 @@ type Confirmation = { text: string; button: string; draft: Draft };
 type CopyRetry = { text: string; advanced: boolean };
 type State = {
   workspace: Workspace | null;
-  phase: "loading" | "idle" | "reading-backup" | "saving" | "copying" | "read-failed" | "save-failed" | "conflict";
+  phase: "loading" | "idle" | "reading-backup" | "saving" | "copying" | "sharing" | "read-failed" | "save-failed" | "conflict";
   status: string;
   pending: Confirmation | null;
   retry: Draft | null;
@@ -59,6 +66,8 @@ function App() {
   const [panel, setPanel] = useState<"queue" | "directory">("queue");
   const [clockGeneration, resetClock] = useReducer((generation: number) => generation + 1, 0);
   const busy = useRef(false);
+  const handoff = useIncomingSession();
+  const [shared, setShared] = useState<(SessionShare & { revision: Revision }) | null>(null);
   const { workspace, phase, pending, retry, status, copyRetry, clipboardNotice } = state;
   const ready = workspace?.kind === "ready" ? workspace : null;
   const recovery = workspace?.kind === "recovery" ? workspace : null;
@@ -156,6 +165,80 @@ function App() {
     } finally {
       busy.current = false;
     }
+  }
+
+  /** Runs a share action on the saved session, refusing if another tab has saved since. */
+  async function withSavedSession(failure: string, action: (saved: ReturnType<typeof createHandoff>, revision: Revision) => Promise<void>) {
+    if (!ready || blocked || busy.current) return;
+    busy.current = true;
+    setShared(null);
+    patch({ phase: "sharing", status: "Reading the saved session…" });
+    try {
+      const snapshot = await readCommitted(DATABASE, ready.revision);
+      await action(createHandoff(snapshot, new Date()), ready.revision);
+    } catch (error) {
+      if (error instanceof StorageConflict) patch({ phase: "conflict", status: `${failure} ${error.message}` });
+      else patch({ phase: "idle", status: `${failure} ${describe(error)}` });
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  /** Called directly from a click, so the clipboard sees a fresh user gesture. */
+  async function writeSessionLink(link: string, revision: Revision) {
+    const result = await copyText(link, writeClipboard);
+    const notice = result.kind === "copied" ? "Session link copied." :
+      `Session link not copied. ${result.reason} Use Copy link again, or select the link below.`;
+    setShared({
+      revision, link, notice,
+      ...(link.length > STANDARD_LIMIT ? {
+        warning: "This link exceeds Discord’s standard 2,000-character message limit. Send a session file instead.",
+      } : {}),
+    });
+    patch({ phase: "idle", status: notice });
+  }
+
+  function copySessionLink() {
+    void withSavedSession("Session link was not created.", async (session, revision) => {
+      const link = await encodeSessionLink(location.href, session);
+      if (link) await writeSessionLink(link, revision);
+      else {
+        const notice = "This session is too long for a link. Download the session file and send that instead.";
+        setShared({ revision, link: null, notice });
+        patch({ phase: "idle", status: notice });
+      }
+    });
+  }
+
+  async function copySessionLinkAgain(link: string) {
+    if (!ready || blocked || busy.current) return;
+    busy.current = true;
+    patch({ phase: "copying", status: "Copying session link…" });
+    try {
+      await writeSessionLink(link, ready.revision);
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  function downloadSession() {
+    void withSavedSession("Session file was not created.", async (session) => {
+      download("rhapsode-session.json", encodeSessionFile(session));
+      patch({ phase: "idle", status: "Session file created. Anyone who has it can read and import its singers." });
+    });
+  }
+
+  function importSession(item: Extract<Incoming, { kind: "review" }>) {
+    if (!ready || blocked || busy.current) return;
+    const result = applyHandoff(ready.snapshot, item.handoff, item.choices, () => crypto.randomUUID());
+    if (result.kind === "blocked") {
+      patch({ status: "Resolve the identity review before importing." });
+      return;
+    }
+    void save({
+      change: result.change, success: "Shared session imported.", resetTimer: true,
+      onSaved: () => { handoff.close(item); setPanel("queue"); },
+    });
   }
 
   function queueCommand(command: QueueCommand, copyAfterSave = false) {
@@ -289,6 +372,14 @@ function App() {
         Discard unsaved change
       </button>
     </div>}
+    {handoff.incoming && <ImportReview incoming={handoff.incoming} snapshot={ready?.snapshot ?? null}
+      disabled={blocked} cancelDisabled={phase === "saving" || phase === "save-failed"} choose={handoff.choose}
+      confirm={() => { if (handoff.incoming?.kind === "review") importSession(handoff.incoming); }}
+      cancel={() => {
+        if (!handoff.incoming) return;
+        handoff.close(handoff.incoming);
+        if (phase === "idle") patch({ status: "Import closed. Your saved data is unchanged." });
+      }} />}
     {copyRetry && <section id="clipboard-recovery" aria-label="Clipboard recovery">
       <textarea aria-label="Announcement to copy manually" className="export-text" readOnly rows={5} value={copyRetry.text} />
     </section>}
@@ -312,6 +403,10 @@ function App() {
           }} />
       </label>
     </section>}
+    {ready && <SharePanel disabled={blocked} omitsData={hasUnsharedSessionData(ready.snapshot)}
+      share={shared && shared.revision === ready.revision ? shared : null}
+      copyLink={copySessionLink} copyAgain={(link) => void copySessionLinkAgain(link)}
+      downloadFile={downloadSession} importFile={handoff.openFile} />}
     {ready && <>
       <nav className="actions" aria-label="Workspace">
         <button type="button" aria-pressed={panel === "queue"} onClick={() => setPanel("queue")}>Queue</button>

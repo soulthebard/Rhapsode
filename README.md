@@ -6,9 +6,11 @@ Participants continue to interact through Discord. Rhapsode is a manager-facing 
 
 ## Project status
 
-Phases 0–3 are approved. The current build includes the queue dashboard, singer directory, local persistence, JSON backup and restore, Discord Markdown export, and readiness timer. Saved data belongs to the current browser profile and site address. Export a backup before switching browsers or site addresses.
+Phases 0–3.5 are approved. The current build includes the queue dashboard, singer directory, local persistence, JSON backup and restore, Discord Markdown export, readiness timer, and session handoffs. Saved data belongs to the current browser profile and site address. Export a backup before switching browsers or site addresses.
 
-Start with the [development handoff](docs/handoff.md). The next assignment is [Phase 3.5 — Session Portability and Manager Handoffs](docs/roadmap.md#phase-35--session-portability-and-manager-handoffs). The project owner will provide its detailed specification separately.
+To hand a session to another manager, use **Copy Session Link** or **Download session file**. The recipient reviews the snapshot before it replaces their session. Anyone with the link or file can read the shared usernames and Discord IDs. A link opens at the sender's app address, so send a file if the other manager cannot use that address.
+
+Start with the [development handoff](docs/handoff.md). Phase 4 waits for the structural UI/UX specification.
 
 ## Local development
 
@@ -28,7 +30,7 @@ npm test
 npm run build
 ```
 
-The production build is written to `dist/`. Use `npm run preview` to serve it locally. The approved Phase 3 baseline is 84 passing tests across six files.
+The production build is written to `dist/`. Use `npm run preview` to serve it locally. The suite has 154 tests across eight files.
 
 ## Project documents
 
@@ -37,6 +39,7 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - [Phase 1 implementation decisions](docs/phase-1.md)
 - [Phase 2 implementation and recovery](docs/phase-2.md)
 - [Phase 3 export and readiness decisions](docs/phase-3.md)
+- [Phase 3.5 session handoff decisions](docs/phase-3.5.md)
 - [Discord identity and mention feasibility](docs/discord-feasibility.md)
 - [Incremental roadmap and acceptance criteria](docs/roadmap.md)
 - [Deferred refinements and verification](docs/backlog.md)

@@ -6,7 +6,7 @@ const FORMAT = "rhapsode-backup";
 
 export class SnapshotError extends Error {}
 
-function record(value: unknown, keys?: readonly string[]): value is Record<string, unknown> {
+export function isRecord(value: unknown, keys?: readonly string[]): value is Record<string, unknown> {
   return typeof value === "object" && value !== null &&
     (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null) &&
     (keys === undefined || Object.keys(value).every((key) => keys.includes(key)));
@@ -27,7 +27,7 @@ function unique<T>(items: readonly T[], key: (item: T) => string) {
 }
 
 function singer(value: unknown, version: 1 | 2 | 3): value is Singer {
-  if (!record(value, ["id", "username", "discordUserId", "nickname", ...(version >= 2 ? ["aliases"] : [])])) return false;
+  if (!isRecord(value, ["id", "username", "discordUserId", "nickname", ...(version >= 2 ? ["aliases"] : [])])) return false;
   const { id, username, discordUserId, nickname, aliases } = value;
   return text(id) && text(username) && normalizeUsername(username) === username &&
     (discordUserId === undefined || (text(discordUserId) && isDiscordUserId(discordUserId))) &&
@@ -37,41 +37,41 @@ function singer(value: unknown, version: 1 | 2 | 3): value is Singer {
 }
 
 function character(value: unknown): value is Character {
-  return record(value, ["id", "name"]) && text(value.id) && text(value.name);
+  return isRecord(value, ["id", "name"]) && text(value.id) && text(value.name);
 }
 
 function song(value: unknown): value is Song {
-  return record(value, ["id", "title", "source", "characters"]) && text(value.id) && text(value.title) &&
+  return isRecord(value, ["id", "title", "source", "characters"]) && text(value.id) && text(value.title) &&
     (value.source === "built-in" || value.source === "custom") &&
     list(value.characters, character) && unique(value.characters, (entry) => entry.id);
 }
 
 function saga(value: unknown): value is Musical["sagas"][number] {
-  return record(value, ["id", "title", "songs"]) && text(value.id) && text(value.title) && list(value.songs, song);
+  return isRecord(value, ["id", "title", "songs"]) && text(value.id) && text(value.title) && list(value.songs, song);
 }
 
 function musical(value: unknown): value is Musical {
-  return record(value, ["id", "title", "sagas"]) && text(value.id) && text(value.title) &&
+  return isRecord(value, ["id", "title", "sagas"]) && text(value.id) && text(value.title) &&
     list(value.sagas, saga) && unique(value.sagas, (entry) => entry.id);
 }
 
 function template(value: unknown): value is ExportTemplate {
-  return record(value, ["id", "name", "markdown"]) && text(value.id) && text(value.name) &&
+  return isRecord(value, ["id", "name", "markdown"]) && text(value.id) && text(value.name) &&
     typeof value.markdown === "string";
 }
 
 function settings(value: unknown, version: 1 | 2 | 3): SettingsV3 | undefined {
-  if (!record(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version === 3 ? ["discordExport"] : [])])) return undefined;
+  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version === 3 ? ["discordExport"] : [])])) return undefined;
   const { readinessDurationMs, wheelSound, externalWheelUrl, theme } = value;
   if (typeof readinessDurationMs !== "number" || !Number.isSafeInteger(readinessDurationMs) ||
       readinessDurationMs <= 0 || typeof wheelSound !== "boolean" ||
       (externalWheelUrl !== undefined && (!text(externalWheelUrl) || !/^https?:\/\/\S+$/i.test(externalWheelUrl))) ||
-      !record(theme, ["mode", "themeId"])) return undefined;
+      !isRecord(theme, ["mode", "themeId"])) return undefined;
   const decodedTheme: SettingsV3["theme"] | undefined = theme.mode === "fixed" && text(theme.themeId) ? { mode: "fixed", themeId: theme.themeId } :
     (theme.mode === "adaptive" || theme.mode === "neutral") && theme.themeId === undefined ? { mode: theme.mode } : undefined;
   if (!decodedTheme) return undefined;
   const exported = version === 3 ? value.discordExport : { mode: "username" };
-  if (!record(exported, ["mode", "templateId"]) || (exported.mode !== "username" && exported.mode !== "id") ||
+  if (!isRecord(exported, ["mode", "templateId"]) || (exported.mode !== "username" && exported.mode !== "id") ||
       (exported.templateId !== undefined && !text(exported.templateId))) return undefined;
   return {
     readinessDurationMs, wheelSound, theme: decodedTheme,
@@ -81,31 +81,31 @@ function settings(value: unknown, version: 1 | 2 | 3): SettingsV3 | undefined {
 }
 
 function entry(value: unknown): value is QueueEntry {
-  return record(value, ["id", "singerId"]) && text(value.id) && text(value.singerId);
+  return isRecord(value, ["id", "singerId"]) && text(value.id) && text(value.singerId);
 }
 
 function queue(value: unknown): value is Queue {
-  return record(value, ["active", "held"]) && list(value.active, entry) && list(value.held, entry);
+  return isRecord(value, ["active", "held"]) && list(value.active, entry) && list(value.held, entry);
 }
 
 function role(value: unknown): value is { character: Character; singerId?: string } {
-  return record(value, ["character", "singerId"]) && character(value.character) &&
+  return isRecord(value, ["character", "singerId"]) && character(value.character) &&
     (value.singerId === undefined || text(value.singerId));
 }
 
 function performance(value: unknown): value is Performance {
-  return record(value, ["mode", "songId", "cast"]) && (value.songId === undefined || text(value.songId)) &&
+  return isRecord(value, ["mode", "songId", "cast"]) && (value.songId === undefined || text(value.songId)) &&
     (value.mode === "group" ? list(value.cast, role) && unique(value.cast, (item) => item.character.id) :
       (value.mode === "solo" || value.mode === "unspecified") && value.cast === undefined);
 }
 
 export function decodeSnapshot(value: unknown): SnapshotV3 {
-  if (!record(value) || !("version" in value)) throw new SnapshotError("The saved snapshot has an invalid structure.");
+  if (!isRecord(value) || !("version" in value)) throw new SnapshotError("The saved snapshot has an invalid structure.");
   const { version, session, durable } = value;
   if (version !== 1 && version !== 2 && version !== 3) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
-  if (!record(value, ["version", "session", "durable"])) throw new SnapshotError("The saved snapshot has an invalid structure.");
-  if (!record(session, ["version", "queue", "performance", "performedSongIds"]) ||
-      !record(durable, ["version", "directory", "catalog", "templates", "settings"])) {
+  if (!isRecord(value, ["version", "session", "durable"])) throw new SnapshotError("The saved snapshot has an invalid structure.");
+  if (!isRecord(session, ["version", "queue", "performance", "performedSongIds"]) ||
+      !isRecord(durable, ["version", "directory", "catalog", "templates", "settings"])) {
     throw new SnapshotError("The snapshot is missing session or directory data.");
   }
   if (session.version !== 1 || durable.version !== version) throw new SnapshotError("The session or durable data schema version is unsupported.");
@@ -175,11 +175,14 @@ export function decodeBackup(source: string): SnapshotV3 {
   } catch {
     throw new SnapshotError("This file does not contain valid JSON.");
   }
-  if (record(data) && data.format === FORMAT) {
+  if (isRecord(data) && data.format === FORMAT) {
     if (data.version !== 1) throw new SnapshotError("This JSON backup format version is unsupported.");
-    if (!record(data, ["format", "version", "snapshot"])) throw new SnapshotError("The JSON backup has an invalid structure.");
+    if (!isRecord(data, ["format", "version", "snapshot"])) throw new SnapshotError("The JSON backup has an invalid structure.");
     return decodeSnapshot(data.snapshot);
   }
-  if (record(data) && data.version === 1 && "session" in data) return decodeSnapshot(data);
+  if (isRecord(data) && data.version === 1 && "session" in data) return decodeSnapshot(data);
+  if (isRecord(data) && data.format === "rhapsode-session") {
+    throw new SnapshotError("This is a session file. Use Import session file to open it.");
+  }
   throw new SnapshotError("Choose a Rhapsode JSON backup.");
 }

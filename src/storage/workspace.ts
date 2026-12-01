@@ -1,7 +1,7 @@
 import { emptySnapshot } from "../domain/model";
 import type { SnapshotV3 } from "../domain/model";
 import type { UndoEntry } from "../domain/queue";
-import { readSnapshot, writeSnapshot } from "./indexed-db";
+import { readSnapshot, StorageConflict, writeSnapshot } from "./indexed-db";
 import type { Revision } from "./indexed-db";
 import { BACKUP_LIMIT, decodeSnapshot, encodeBackup } from "./snapshot";
 
@@ -21,6 +21,13 @@ export async function loadWorkspace(name: string): Promise<Workspace> {
   } catch (error) {
     return { kind: "recovery", revision, raw, error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+/** The saved snapshot, provided it is still the revision this tab is showing. */
+export async function readCommitted(name: string, revision: Revision): Promise<SnapshotV3> {
+  const stored = await readSnapshot(name);
+  if (stored.revision !== revision) throw new StorageConflict();
+  return revision === undefined ? emptySnapshot() : decodeSnapshot(stored.raw);
 }
 
 export async function commitWorkspace(name: string, revision: Revision, change: Change): Promise<ReadyWorkspace> {

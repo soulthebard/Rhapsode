@@ -1,6 +1,6 @@
 # Incremental implementation roadmap
 
-Phases 0–3 are approved. Phase 3.5 is the next assignment and has an approved goal. Its detailed implementation specification will arrive separately. Later phases describe planned scope.
+Phases 0–3.5 are approved. Later phases describe planned scope. Phase 4 starts after the structural UI/UX specification is introduced.
 
 ## Phase 0 — Initialization and decisions
 
@@ -82,7 +82,24 @@ Phase 3 is approved with the checks in [the backlog](backlog.md#outstanding-veri
 
 A manager can copy a shareable URL containing a snapshot of the active singing queue. Another manager can open the link in their own browser and continue managing the received session locally. Rhapsode remains local-first and backend-free.
 
-The recipient continues from a point-in-time snapshot using their own browser storage. This is a handoff between managers. The project owner will provide the detailed implementation specification, including the transfer format and import behavior, before implementation begins.
+The recipient continues from a point-in-time snapshot using their own browser storage. This is a handoff between managers.
+
+Scope:
+
+- Add a compressed, versioned session snapshot in a URL fragment, with no backend, account, URL shortener, or live synchronization.
+- Add a session-only JSON export and import fallback, long-link detection, and clipboard feedback.
+- Add an import preview, explicit confirmation, identity review, and atomic replacement of the active session.
+
+Acceptance criteria:
+
+- A snapshot carries Now Playing, exact active and held order, usernames, known Discord IDs, and its creation time. It excludes unrelated directory entries, settings, themes, templates, undo history, and the timer.
+- Links are generated from the latest committed state. Stale-tab safeguards apply to sharing and importing.
+- The preview shows Now Playing, queue length, holding count, and creation time, and states that the local session will be replaced.
+- Cancellation, invalid or oversized input, unresolved identity conflicts, and failed writes change nothing. Unrelated directory entries and durable preferences survive an import.
+- A successful import leaves the timer inactive and removes the snapshot from the address bar.
+- Handoffs work between independent application instances in a browser.
+
+Phase 3.5 is approved. See the [Phase 3.5 decision record](phase-3.5.md).
 
 ## Phase 4 — Performance modes, catalog, and casting
 
@@ -102,6 +119,10 @@ Acceptance criteria:
 - Casting can be copied independently and conditionally included in the main preview.
 - Catalog edits persist and survive backup/restore.
 - Performed-song tracking resets with New Session and is not retained as historical analytics.
+
+### Optional preview deployment after Phase 4
+
+An early GitHub Pages preview may follow Phase 4 so that session handoffs and queue management can be tested in practice before the official release. It is optional, does not replace release verification, and needs the repository remote, the final base path, and the owner's authorization to push and deploy. The [backlog](backlog.md#deployment) records an open question about which phase holds the formal release milestone.
 
 ## Phase 5 — Animated song wheel
 
