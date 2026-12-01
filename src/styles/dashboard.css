@@ -1,0 +1,330 @@
+/*
+ * The dashboard: Now Playing, the queue workspace, and the operations area.
+ * By default the page scrolls. With enough width and height the shell pins its
+ * outer regions and the queue scrolls inside. Phase 4 has no performance column,
+ * so the queue takes the full width.
+ */
+.dashboard {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 0 1rem;
+}
+
+/*
+ * Now Playing is one compact row when it is wide enough: the current singer with
+ * the actions that apply to them, then Next in line, then the timer. Narrower, it
+ * becomes two rows, and then a single column.
+ */
+.now-playing {
+  container: now-playing / inline-size;
+  flex: none;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.now-playing__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "singer" "timer" "next";
+  gap: 0.375rem 1rem;
+}
+
+.now-playing .eyebrow { font-size: 0.75rem; line-height: 1rem; }
+.now-playing__singer { grid-area: singer; display: grid; align-content: start; min-width: 0; }
+
+.now-playing__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin-top: 0.125rem;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.now-playing__name .singer-name { white-space: normal; }
+.now-playing__name--empty { color: var(--color-secondary-foreground); font-weight: 500; }
+.now-playing__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+.now-playing__next { grid-area: next; display: flex; flex-wrap: wrap; align-content: start; align-items: baseline; gap: 0 0.375rem; min-width: 0; }
+.now-playing__next-name { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.375rem; min-width: 0; font-size: 0.9375rem; font-weight: 500; overflow-wrap: anywhere; }
+.now-playing__next-name .singer-name { white-space: normal; }
+
+@container now-playing (min-width: 30rem) {
+  .now-playing__layout { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "singer timer" "next timer"; grid-template-rows: auto 1fr; row-gap: 0.25rem; }
+}
+
+@container now-playing (min-width: 46rem) {
+  /* The first column never gets so narrow that the current singer's actions wrap. */
+  .now-playing__layout { grid-template-columns: minmax(20.5rem, 1.5fr) minmax(0, 1fr) auto; grid-template-areas: "singer next timer"; grid-template-rows: auto; }
+  .now-playing__next { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; padding-inline-start: 1rem; border-inline-start: 1px solid var(--color-divider); }
+  .now-playing__next-name { margin-top: 0.125rem; line-height: 1.875rem; }
+}
+
+.singer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.singer-hint { flex: none; color: var(--color-secondary-foreground); font-size: 0.75rem; font-weight: 400; }
+
+/* Readiness timer */
+.readiness { grid-area: timer; display: grid; align-content: start; gap: 0.25rem; max-width: 22rem; min-width: 0; }
+/* A long label wraps beside the digits, within their height, rather than below them. */
+.readiness__reading { display: flex; align-items: center; justify-content: space-between; gap: 0 0.5rem; }
+.readiness__time { flex: none; font-size: 2rem; line-height: 2.25rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.readiness__state { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; }
+.readiness__bar { height: 4px; overflow: hidden; border-radius: var(--radius-small); background: var(--color-divider); }
+.readiness__fill { height: 100%; background: var(--color-accent); }
+.readiness__controls { display: flex; gap: 0.375rem; }
+.readiness__main { flex: 1; min-width: 8rem; }
+/* Sits under the expired label inside the reading row, so expiry does not change the height. */
+.readiness__status { display: grid; justify-items: end; min-width: 0; text-align: end; }
+.readiness__note { color: var(--color-warning); font-size: 0.75rem; line-height: 1rem; }
+.readiness--inactive .readiness__time, .readiness--unavailable .readiness__time,
+.readiness--inactive .readiness__state, .readiness--unavailable .readiness__state { color: var(--color-secondary-foreground); }
+.readiness--paused .readiness__fill { background: var(--color-control-outline); }
+.readiness--warning .readiness__time, .readiness--warning .readiness__state { color: var(--color-warning); }
+.readiness--warning .readiness__fill { background: var(--color-warning); }
+.readiness--expired .readiness__time, .readiness--expired .readiness__state { color: var(--color-danger); }
+
+@container now-playing (min-width: 30rem) {
+  .readiness { width: 14rem; }
+}
+
+/* With room to spare, "Readiness expired" fits beside the digits on one line. */
+@container now-playing (min-width: 46rem) {
+  .readiness { width: 15rem; }
+}
+
+/* Queue workspace */
+.queue {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+/* The heading holds routine queue messages, so no row is reserved for them. */
+.queue__header { container: queue-heading / inline-size; flex: none; padding: 0.1875rem 0.75rem; border-bottom: 1px solid var(--color-divider); }
+.queue__bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "title status jump add"; align-items: center; column-gap: 0.5rem; min-height: 2.25rem; }
+.queue__bar h2 { grid-area: title; }
+.queue__status { grid-area: status; min-width: 0; }
+.queue__status .note { align-items: center; gap: 0.375rem; font-size: 0.8125rem; line-height: 1.125rem; }
+.queue__status .note:not(.note--error, .note--warning) { padding: 0; border: 0; background: none; }
+.queue__status .note > .icon { margin-top: 0; }
+.queue__status:has(.queue__problem) { grid-column: 1 / -1; grid-row: 2; padding-block: 0.25rem; }
+.queue__jump { display: none; grid-area: jump; min-width: 8.5rem; }
+.queue--shared .queue__jump { display: inline-flex; }
+.queue__add { grid-area: add; justify-self: end; }
+
+@container queue-heading (max-width: 36rem) {
+  .queue__bar { grid-template-areas: "title . jump add" "status status status status"; }
+}
+
+@container queue-heading (max-width: 26rem) {
+  .queue__bar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title add" "jump jump" "status status"; row-gap: 0.25rem; }
+  .queue__jump { justify-self: start; }
+}
+
+.queue__scroll { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.queue__waiting { flex: 1 0 auto; }
+.queue__empty { padding: 0.75rem; color: var(--color-secondary-foreground); }
+
+.rows { margin: 0; padding: 0; list-style: none; }
+
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.75rem 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.375rem;
+  padding: 0.125rem 0.5rem;
+  border-bottom: 1px solid var(--color-divider);
+  scroll-margin-block: 0.5rem;
+}
+
+.row:hover { background: var(--color-hover-surface); }
+.row--next { background: var(--color-raised-surface); box-shadow: inset 3px 0 0 var(--color-accent-text); }
+.row--held { grid-template-columns: 1.75rem minmax(0, 1fr) auto auto; gap: 0.5rem; }
+
+.row--insert-before::before {
+  position: absolute;
+  top: -2px;
+  right: 0;
+  left: 0.5rem;
+  height: 2px;
+  background: var(--color-accent-text);
+  content: "";
+}
+
+.row--insert-before::after {
+  position: absolute;
+  top: -5px;
+  left: 0.125rem;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--color-accent-text);
+  border-radius: 50%;
+  content: "";
+}
+
+.row__position { color: var(--color-secondary-foreground); font-size: 0.8125rem; font-variant-numeric: tabular-nums; text-align: end; }
+.row__name { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; padding-inline-start: 0.25rem; font-size: 0.9375rem; font-weight: 500; }
+.row .button--icon { border-color: transparent; background: transparent; }
+.row .button--icon:hover:not(:disabled), .row .button--icon[aria-expanded="true"] { background: var(--color-pressed-surface); }
+
+.grip { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; color: var(--color-secondary-foreground); cursor: grab; }
+
+.queue__end { position: relative; display: grid; min-height: 1.75rem; place-items: center; color: var(--color-secondary-foreground); font-size: 0.75rem; }
+.queue__end > span { visibility: hidden; }
+.queue__end--insert { box-shadow: inset 0 2px 0 var(--color-accent-text); }
+.queue__end--insert > span { visibility: visible; }
+
+.holding { flex: none; border-top: 1px solid var(--color-control-outline); scroll-margin-block: 0.5rem; }
+.holding__heading { padding: 0.125rem 0.5rem; }
+.holding__toggle { display: flex; align-items: center; gap: 0.375rem; width: 100%; min-height: 1.75rem; padding: 0 0.25rem; border: 0; border-radius: var(--radius-control); background: none; font-weight: 600; text-align: start; cursor: pointer; }
+.holding__toggle:hover { background: var(--color-hover-surface); }
+.holding__empty { padding: 0 0.75rem 0.375rem 2.25rem; color: var(--color-secondary-foreground); font-size: 0.8125rem; }
+
+@media (pointer: coarse) {
+  .holding__toggle { min-height: 2.75rem; }
+}
+
+/* Operations: preview, local feedback, and the primary actions. */
+.operations { display: contents; }
+.export { container: export / inline-size; display: flex; flex: none; flex-direction: column; width: 100%; min-width: 0; }
+.export__header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; min-height: 2.25rem; }
+.export__toggle[aria-expanded], .export__toggle[aria-disabled="true"] { border-color: transparent; background: transparent; }
+.export__toggle:hover:not([aria-disabled="true"]) { background: var(--color-hover-surface); }
+.export__format { color: var(--color-secondary-foreground); font-size: 0.75rem; }
+
+/* Narrow: keep the header on one row. Hidden words stay available to assistive technology. */
+@container export (max-width: 46rem) {
+  .export__format--default, .export__fit, .export__edit-label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+.export__live { flex: 1 1 0; min-width: 0; }
+.export__live:not(:empty) { flex-basis: 12rem; }
+.export__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.25rem 0.5rem; margin-inline-start: auto; }
+@media (pointer: coarse) {
+  .export__tools .button { min-width: 2.75rem; }
+}
+.advisory { color: var(--color-secondary-foreground); font-weight: 500; }
+.advisory > .icon { color: var(--color-info); }
+.inline-note { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; line-height: 1.125rem; }
+.inline-note > .icon { color: var(--color-success); }
+
+.preview-frame {
+  overflow: auto;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+}
+
+.preview-frame--tall { max-height: 24rem; }
+/* A fixed height keeps the queue still. The text inside ends between lines. */
+.export__body { display: flex; flex: none; gap: 0.5rem; height: 3.625rem; margin-top: 0.25rem; padding-block: 0.1875rem; overflow: hidden; }
+.export__clip { flex: 1; align-self: flex-start; min-width: 0; overflow: hidden; }
+.export__more { flex: none; align-self: flex-end; }
+.export__warning { display: flex; align-items: flex-start; gap: 0.375rem; margin-top: 0.25rem; font-size: 0.75rem; line-height: 1rem; }
+.export__warning > .icon { color: var(--color-warning); }
+/* Takes no height until there is something that needs attention. */
+.export__alert:not(:empty) { margin-top: 0.25rem; }
+.export__alert .note { max-height: 6rem; overflow: auto; padding-block: 0.25rem; }
+
+.action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  background: var(--color-canvas);
+  border-top: 1px solid var(--color-divider);
+}
+
+.action-bar__main { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-inline-start: auto; }
+.action-bar__main .button { min-width: 6.5rem; }
+
+/* Page-scrolling layouts keep the primary actions reachable at the bottom edge. */
+.action-bar { position: sticky; bottom: 0; z-index: 2; margin-top: auto; }
+html { scroll-padding-bottom: 4rem; }
+
+@media (max-width: 52.49em), (max-height: 37.49em) {
+  .queue__jump { display: inline-flex; }
+}
+
+@media (max-width: 39.99em) {
+  .dashboard { padding-inline: 0.75rem; }
+  .now-playing { padding-inline: 0.75rem; }
+  .action-bar { position: static; }
+  .action-bar__undo { flex: 1 1 100%; }
+  .action-bar__main { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); width: 100%; }
+  html { scroll-padding-bottom: 0; }
+}
+
+/* A narrow window that is still tall can spare the room to keep the actions in reach. */
+@media (max-width: 39.99em) and (min-height: 46em) {
+  .action-bar { position: sticky; }
+  html { scroll-padding-bottom: 9rem; }
+}
+
+/*
+ * While the page scrolls, the queue heading stays in view with its Holding and
+ * Back to queue shortcut. Very short windows give that room back to the content.
+ */
+@media (max-width: 39.99em) and (min-height: 30em), (min-width: 40em) and (max-height: 37.49em) and (min-height: 25em) {
+  .queue__header { position: sticky; top: 0; z-index: 1; border-start-start-radius: var(--radius-panel); border-start-end-radius: var(--radius-panel); background: var(--color-surface); }
+  .queue .row, .queue .holding { scroll-margin-top: 6rem; }
+}
+
+@media (min-width: 40em) and (min-height: 37.5em) {
+  .app--dashboard { height: 100vh; height: 100dvh; }
+  .app--dashboard > main { overflow: auto; }
+  .dashboard { min-height: 0; }
+  /* The queue keeps a usable height; if enlarged text cannot fit, the main area scrolls. */
+  .queue { min-height: 11rem; }
+  .queue__scroll { overflow: auto; }
+  .action-bar { position: static; }
+  html { scroll-padding-bottom: 0; }
+}
+
+/* Two scrollers: the waiting list takes what Holding does not need. */
+@media (min-width: 52.5em) and (min-height: 37.5em) {
+  .queue__scroll { overflow: hidden; }
+  .queue__waiting { flex: 1 1 0; min-height: 4.75rem; overflow: auto; }
+  /* Rest on whole rows. The measured height replaces this starting value. */
+  .holding__body { max-height: calc(3 * 2.375rem); overflow: auto; scroll-snap-type: y mandatory; }
+  .row--held { scroll-snap-align: start; scroll-margin-block: 0; }
+  /* Too short for two scrollers: Holding joins the waiting list's scroll. */
+  .queue--shared .queue__scroll { overflow: auto; }
+  .queue--shared .queue__waiting { flex: 1 0 auto; overflow: visible; }
+  .queue--shared .holding__body { max-height: none; overflow: visible; }
+}
+
+@media (max-height: 45em) {
+  .now-playing { padding-block: 0.375rem; }
+  .export__body { height: 2.75rem; }
+  .action-bar { padding-block: 0.375rem; }
+  .dashboard { gap: 0.375rem; }
+}
+
+@media (max-height: 37.49em) {
+  .export__body { height: 3.625rem; }
+}
+
+@media (forced-colors: active) {
+  .readiness__fill { background: CanvasText; }
+  .row--insert-before::before { background: Highlight; }
+}

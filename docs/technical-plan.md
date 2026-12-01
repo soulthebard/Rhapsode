@@ -38,6 +38,8 @@ The approved package manager is npm. The repository records the dependency graph
 
 ### Additional dependencies
 
+Phase 4 added the two font packages recorded in its [dependency table](phase-4.md#dependencies). It uses native dialog, popover, and drag-and-drop APIs and its own icons, so dnd-kit and Lucide have not been added.
+
 Add a router if secondary screens need URL navigation. Readiness timing should use timestamps and the browser's monotonic clock where appropriate. Revisit a component testing library when there are UI flows that warrant it.
 
 ## State, timer, and undo boundaries
@@ -63,13 +65,13 @@ See [discord-feasibility.md](discord-feasibility.md) for the evidence and unreso
 
 ## Working decisions for upcoming phases
 
-The project owner set these working decisions on 2026-11-30. None is implemented yet. The [requirements](requirements.md) hold the product rules. The notes below describe the current code, and any approach they suggest remains a proposal.
+The project owner set these working decisions on 2026-11-30. The singer input decisions are implemented in [Phase 4](phase-4.md#singer-entry), and the others are not yet implemented. The [requirements](requirements.md) hold the product rules. For unimplemented work, any approach suggested below remains a proposal.
 
 ### Singer input (Phase 4)
 
-- **Probable Discord IDs.** An unmatched probable ID never silently becomes a numeric username, and the manager can choose how to read ambiguous input. The rule for "likely snowflake" is to be defined and tested in Phase 4. The current checks overlap: usernames allow 2–32 digits, and the ID format check allows 1–20 digits, so neither can classify input alone. Keep IDs as strings throughout.
+- **Probable Discord IDs.** An unmatched probable ID never silently becomes a numeric username, and the manager can choose how to read ambiguous input. Phase 4 defines a probable ID as 17–20 digits without a leading zero. The username and ID format checks overlap, so neither classifies input alone. IDs stay strings throughout.
 - **Partial additions.** Entries added together keep their relative input order. Entries resolved later join the bottom as a separate undoable addition, so no original-position bookkeeping is needed.
-- **Commas.** Historical `Name#1234` aliases can contain commas. Quoting preserves them. Parsing should stay in a pure domain function that Phase 4.1 can reuse, with tests for quoted, unquoted, known-alias, and ambiguous input.
+- **Commas.** Historical `Name#1234` aliases can contain commas. Quoting preserves them. Parsing is the pure `parseSingerInput` function in `src/domain/singer-input.ts`, which Phase 4.1 can reuse.
 
 ### Importer formatting (Phase 4.1)
 

@@ -9,7 +9,7 @@ This is the canonical development roadmap, adopted by the project owner on 2026-
 | 2 | Directory and persistence | Complete |
 | 3 | Discord export and readiness timer | Complete |
 | 3.5 | Session portability and manager handoffs | Complete |
-| 4 | Dashboard implementation | Blocked pending design Handoff 01 |
+| 4 | Dashboard implementation | Complete |
 | 4.1 | Discord template and queue importer | Planned |
 | 4.5 | Optional early preview deployment | Optional |
 | 5 | Song catalog and character casting | Planned |
@@ -126,13 +126,13 @@ Phase 3.5 is approved. See the [Phase 3.5 decision record](phase-3.5.md).
 
 ## Phase 4 — Dashboard implementation
 
-Prerequisite: the structural UI/UX specification from design Handoff 01. Do not start this phase before it is introduced.
+Prerequisite, met on 2026-12-01: the structural UI/UX specification from [design Handoff 01](ui-ux.md). The first visual review produced [Handoff 01.1](handoff-01.1.md), whose refinements are implemented, followed by the [Holding allocation supplement](requirements.md#design-handoffs).
 
 Scope:
 
 - Implement the dashboard according to the Handoff 01 specification, within the [UI and UX direction](requirements.md#ui-and-ux-direction). The specification supplies the detailed layout scope and any further acceptance criteria.
 - Expand singer entry to meet the [singer input requirements](requirements.md#singer-input), reviewing and extending the existing bulk add.
-- Keep the neutral prototype appearance. Final visual identity and themes belong to Phase 7.
+- Apply the visual foundations in Handoff 01. The owner's Phase 4 assignment on 2026-12-01 replaced the earlier instruction to keep the neutral prototype appearance. Adaptive saga theming, customization, and final branding belong to Phase 7.
 
 Acceptance criteria:
 
@@ -150,7 +150,11 @@ Acceptance criteria:
 
 See the [singer input working decisions](technical-plan.md#singer-input-phase-4).
 
+Phase 4 received formal visual approval on 2026-12-01. See the [Phase 4 record](phase-4.md#formal-approval). Visual approval does not establish accessibility conformance or release readiness, and the [outstanding checks](backlog.md#phase-4-outstanding-verification) stay open.
+
 ## Phase 4.1 — Discord template and queue importer
+
+Not started. The owner will finalize its product requirements and interaction design separately before implementation. The scope below is the current plan.
 
 Scope:
 
@@ -244,7 +248,7 @@ Prerequisite: the final visual specification from design Handoff 02.
 
 Scope:
 
-- Apply the approved visual identity.
+- Complete the approved visual identity, building on the Handoff 01 foundations from Phase 4.
 - Complete Adaptive, Fixed, and Neutral themes.
 
 Acceptance criteria:

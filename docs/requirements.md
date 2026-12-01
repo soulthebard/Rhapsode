@@ -63,7 +63,7 @@ Singer input follows these rules:
 
 ## 2. Skip, Hold, and Boot
 
-- Skip moves a singer to the bottom of the active queue.
+- Skip moves a singer to the bottom of the active queue. The current singer's Skip control also offers Hold and Boot as destinations, as [Handoff 01](ui-ux.md#46-advance-skip-hold-boot-and-undo) specifies.
 - Hold moves a singer into a separate holding list.
 - Boot removes a singer from the active session, not the persistent directory.
 - The manager determines where a returning held singer is placed.
@@ -231,11 +231,19 @@ Create a compact, desktop-first dashboard that works well on half a monitor besi
 
 ### Design handoffs
 
-- Handoff 01 occurs before Phase 4 and establishes the structural UI/UX specification.
+- Handoff 01 occurs before Phase 4 and establishes the structural UI/UX specification. [Handoff 01.1](handoff-01.1.md), approved on 2026-12-01, supplements it with Phase 4 refinements.
+- **Holding allocation supplement**, approved on 2026-12-01. It adds to [Handoff 01.1 section 2.5](handoff-01.1.md#25-queue-heading-and-holding-r-05-r-06): the approximate 35% Holding allocation is a soft maximum.
+  - When the waiting list is short, Holding may borrow otherwise unused space without reducing the number of fully visible waiting singers.
+  - The waiting list keeps priority when both lists compete for space.
+  - At most three held rows ordinarily show at rest, as whole rows where practical, and Holding never takes space for rows it does not have.
+  - Scrolling, collapse, and responsive navigation are unchanged.
+  - See the [measured result](phase-4.md#holding-allocation-decision).
 - Handoff 02 occurs before Phase 7 and consolidates the final visual specification.
 - Both coding agents follow approved design decisions and do not independently redesign the application.
 
 ### Main dashboard
+
+[Handoff 01](ui-ux.md#3-dashboard-architecture-and-responsive-composition), approved on 2026-12-01, is the structural design. It places the Discord message preview full width above the persistent primary controls. Under [Handoff 01.1](handoff-01.1.md#26-compact-collapsed-and-expanded-preview-r-07-r-08), the preview can be collapsed, and collapses by itself when height is short, while the full announcement stays reachable. With a future performance column, the queue stays on the left and performance and wheel features sit on the right. The regions below list what belongs on each side.
 
 Left region:
 
@@ -252,7 +260,6 @@ Right region:
 
 - Animated song wheel
 - Wheel filters
-- Discord message preview
 
 Persistent primary controls:
 

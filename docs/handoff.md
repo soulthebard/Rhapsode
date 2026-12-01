@@ -1,15 +1,16 @@
 # Development handoff
 
-Phases 0–3.5 are complete and approved. Phase 4 is blocked pending design Handoff 01. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
+Phases 0–4 are complete and approved. Phase 4, including the [Handoff 01.1](handoff-01.1.md) refinements, received [formal visual approval](phase-4.md#formal-approval) on 2026-12-01. That approval does not establish WCAG conformance or release readiness. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), the approved design in [ui-ux.md](ui-ux.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
 
 ## Current implementation
 
-- **Queue and directory.** One active singing session, active and held order, bulk entry, drag and keyboard positioning, username correction, a 50-action in-memory undo history, and a persistent directory with autocomplete, aliases, optional Discord IDs and nicknames, merge, and delete. A merge preserves the earliest active position, including Now Playing when applicable. [Phase 1](phase-1.md) · [Phase 2](phase-2.md)
+- **Dashboard.** The Handoff 01 shell and dashboard with the Handoff 01.1 refinements, Laurel and Graphite themes, and single and bulk singer entry that resolves IDs, mentions, and quoted handles. [Phase 4](phase-4.md#refinement-pass-handoff-011)
+- **Queue and directory.** One active singing session, active and held order, drag and keyboard positioning, username correction, a 50-action in-memory undo history, and a persistent directory with autocomplete, aliases, optional Discord IDs and nicknames, merge, and delete. A merge preserves the earliest active position, including Now Playing when applicable. [Phase 1](phase-1.md) · [Phase 2](phase-2.md)
 - **Persistence.** Local restore, confirmed New Session reset, validated JSON backup and restore, storage recovery, and rejection of stale writes from other tabs. New Session preserves durable records. [Phase 2](phase-2.md)
 - **Announcements and readiness.** Saved Markdown templates, exact preview, and clipboard actions including commit-first Advance & Copy. The timer belongs to Now Playing, uses a deadline, and leaves the queue unchanged on expiration. [Phase 3](phase-3.md)
 - **Session handoff.** A compressed, versioned queue snapshot in a URL fragment, with a session-only JSON file as fallback. Import previews the snapshot, applies the directory identity rules, and replaces the session in one revision-checked write. [Phase 3.5](phase-3.5.md)
 
-The app uses its neutral prototype appearance. Expanded singer input, the announcement importer, performance and casting interfaces, catalog content and editing, the song wheels, themes, and GitHub Pages deployment are later work.
+The announcement importer, performance and casting interfaces, catalog content and editing, the song wheels, adaptive saga theming and customization, and GitHub Pages deployment are later work.
 
 ## Roadmap and design handoffs
 
@@ -17,7 +18,7 @@ The app uses its neutral prototype appearance. Expanded singer input, the announ
 
 | Phase | Work |
 | --- | --- |
-| 4 | Dashboard implementation, including [expanded singer input](requirements.md#singer-input) |
+| 4 | Complete. Dashboard implementation, including [expanded singer input](requirements.md#singer-input), refined under Handoff 01.1 |
 | 4.1 | [Discord template and queue importer](requirements.md#12-discord-template-and-queue-importer) |
 | 4.5 | Optional early preview deployment, after Phases 4 and 4.1 |
 | 5 | Song catalog and character casting, including performance modes and the session snapshot extension |
@@ -30,7 +31,7 @@ Design comes from the Rhapsode Design Lab in two [handoffs](requirements.md#desi
 
 The temporary GiraWheel link stays until the corresponding Rhapsode wheel is [publicly accessible](requirements.md#wheel-link-replacement), even if Phase 6 is already complete.
 
-Before working on a phase, read the [working decisions](technical-plan.md#working-decisions-for-upcoming-phases) for singer input, importer formatting, wheel links, and reduced motion. None is implemented yet. In particular, the current input still saves an unmatched raw Discord ID as an all-digit username.
+Before working on a phase, read the [working decisions](technical-plan.md#working-decisions-for-upcoming-phases) for singer input, importer formatting, wheel links, and reduced motion. Only singer input is implemented.
 
 ## Architecture and conventions
 
@@ -38,8 +39,10 @@ React with strict TypeScript and Vite builds a static, backend-free app. React `
 
 | Area | Entry points and boundaries |
 | --- | --- |
-| UI and orchestration | [src/main.tsx](../src/main.tsx) owns the workspace, confirmation, save, and share flow. Queue, directory, export, readiness, and handoff panels render the UI and dispatch commands. [use-incoming-session.ts](../src/use-incoming-session.ts) holds a link or file awaiting review. |
-| Domain | [src/domain](../src/domain) contains pure queue, identity, directory, export, handoff, and timer logic. `model.ts` defines session version 1 and snapshot/durable version 3. Queue entries have stable IDs and reference durable singers. Discord IDs remain strings. |
+| UI and orchestration | [src/app.tsx](../src/app.tsx) owns the workspace, confirmation, save, share, navigation, and focus flow. [dashboard.tsx](../src/dashboard.tsx) and the other panels render and dispatch commands. [use-readiness.ts](../src/use-readiness.ts) holds the timer above the screens, and [use-incoming-session.ts](../src/use-incoming-session.ts) holds a link or file awaiting review. |
+| Layout fitting | [layout-fit.ts](../src/layout-fit.ts) holds the tested decisions for Holding size, preview collapse, and line truncation. [use-layout-fit.ts](../src/use-layout-fit.ts) measures the dashboard, and [use-holding-navigation.ts](../src/use-holding-navigation.ts) moves between the two lists. Their media queries match [dashboard.css](../src/styles/dashboard.css). |
+| Components and styles | [src/ui](../src/ui) has the dialog, popover, menu, icon, and feedback pieces. [src/styles](../src/styles) takes every color from the `--color-*` tokens derived in [theme.ts](../src/domain/theme.ts), apart from the dialog backdrop and shadow. Follow [ui-ux.md](ui-ux.md) and [handoff-01.1.md](handoff-01.1.md) for design changes. |
+| Domain | [src/domain](../src/domain) contains pure queue, identity, singer entry, directory, export, preview parsing, handoff, timer, and theme logic. `model.ts` defines session version 1 and snapshot/durable version 3. Queue entries have stable IDs and reference durable singers. Discord IDs remain strings. |
 | Persistence and input boundaries | [src/storage](../src/storage) validates and migrates older snapshots, checks cross-references, and commits session and durable data together. Backup envelope version 1 wraps the snapshot. Session snapshot version 1 has its own validator and limits. The IndexedDB transaction compares revisions before writing. Publish mutations to UI state after commit and keep failures visible. |
 | Clipboard | [src/clipboard.ts](../src/clipboard.ts) runs the commit-before-copy sequence. If copying fails after a commit, retry uses the exact committed announcement without another rotation. |
 
@@ -49,14 +52,14 @@ When a later phase adds songs, casting, history, or custom catalog entries to sh
 
 ## Verification baseline
 
-Use Node.js 22.12+ and npm 10+. Phase 3.5 was verified on Windows with Node 26.9.0 and npm 11.19.1. Use the [README commands](../README.md#local-development) for install, development, lint, strict type-check, tests, and build. There are **154 tests across eight files**, with lint, type-check, and production build passing. The approved Phase 3 baseline was 84 tests across six files at commit `cb30b54`. Vitest uses `fake-indexeddb` for storage integration tests. A native IndexedDB smoke check is available at `/tests/manual/indexed-db.html` on the Vite dev server.
+Use Node.js 22.12+ and npm 10+. Phase 4 was verified on Windows with Node 26.9.0 and npm 11.19.1. Use the [README commands](../README.md#local-development) for install, development, lint, strict type-check, tests, and build. There are **351 tests across 17 files**, with lint, type-check, and production build passing. The approved Phase 3.5 baseline was 154 tests across eight files. Vitest uses `fake-indexeddb` for storage integration tests. A native IndexedDB smoke check is available at `/tests/manual/indexed-db.html` on the Vite dev server.
 
-[Phase 3.5 browser verification](phase-3.5.md#verification) covered handoffs between independent origins, cancellation, stale-tab rejection, and the file fallback, and records which steps were scripted or stubbed. Phase 3 browser verification covered matching the preview to the clipboard, committed rotation, stale-write rejection, copy-only retry, template reload, and timer catch-up with simulated delayed callbacks.
+[Refinement verification](phase-4.md#refinement-verification) covers the current dashboard and screens, and states what was scripted, emulated, stubbed, or left unverified. [Closeout verification](phase-4.md#closeout-verification) records the final run after the Holding adjustment. The [first Phase 4 run](phase-4.md#verification-of-the-first-implementation) is kept for history. [Phase 3.5 browser verification](phase-3.5.md#verification) covered handoffs between independent origins, cancellation, stale-tab rejection, and the file fallback, and records which steps were scripted or stubbed. Phase 3 browser verification covered matching the preview to the clipboard, committed rotation, stale-write rejection, copy-only retry, template reload, and timer catch-up with simulated delayed callbacks.
 
 Outstanding checks, including the background-tab run, speaker check, manual Discord tests, real-browser handoff checks, and original external song-wheel URL, are tracked in [backlog.md](backlog.md). Plain username labels remain the default and ID markup remains experimental.
 
 ## Next assignment
 
-[Phase 4](roadmap.md#phase-4--dashboard-implementation) is blocked pending the structural UI/UX specification from the Rhapsode Design Lab (Handoff 01). That specification must be introduced before dashboard implementation begins. Do not start Phase 4 before then.
+[Phase 4](roadmap.md#phase-4--dashboard-implementation) is approved and closed. The next phase is [Phase 4.1](roadmap.md#phase-41--discord-template-and-queue-importer). Its product requirements and interaction design will be finalized separately, so do not start it without authorization. Keep the approved dashboard design, and do not implement the [approved refinements](backlog.md#approved-non-blocking-refinements) without being asked.
 
-The approved code baseline is the local checkpoint `fac1d40`, `feat: add session links and files for manager handoffs (Phase 3.5)`. Committing, pushing, and deploying need the owner's authorization.
+The approved code baseline is the local checkpoint `fac1d40`, `feat: add session links and files for manager handoffs (Phase 3.5)`, followed by the documentation commit `9d3d2d1`. Phase 4, with the Handoff 01.1 refinements, follows as the local checkpoint `feat: implement Rhapsode dashboard and approved UI refinements (Phase 4)`. That checkpoint includes the record of formal approval. It has not been pushed or deployed. Further commits, pushing, and deploying need the owner's authorization.

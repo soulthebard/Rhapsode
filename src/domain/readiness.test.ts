@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseReadinessDuration, readinessOwner, remainingTime, transitionTimer } from "./readiness";
+import { parseReadinessDuration, readinessOwner, readinessView, remainingTime, transitionTimer } from "./readiness";
 import type { Readiness } from "./readiness";
 import { emptySnapshot } from "./model";
 import { addToSession, updateQueue } from "./session-actions";
@@ -63,4 +63,33 @@ test.each<QueueCommand>([
   expect(readinessOwner(updated?.snapshot.session.queue.active[0])).not.toBe(current);
   const nextHeld = updateQueue(initial.snapshot, initial.history, { type: "hold", entryId: "entry-b" }).change;
   expect(readinessOwner(nextHeld?.snapshot.session.queue.active[0])).toBe(current);
+});
+
+test("the view shows the configured countdown, progress, and the final warning", () => {
+  expect(readinessView(inactive, 0, duration, true))
+    .toMatchObject({ phase: "inactive", display: "02:00", fraction: 0, canStop: false, canReset: false });
+  expect(readinessView(inactive, 0, 3_600_000, true).display).toBe("60:00");
+  const running = transitionTimer(inactive, "start", 0, duration);
+  expect(readinessView(running, 30_000, duration, true))
+    .toMatchObject({ phase: "running", display: "01:30", fraction: 0.75, main: { label: "Pause" } });
+  expect(readinessView(running, 104_999, duration, true).phase).toBe("running");
+  expect(readinessView(running, 105_000, duration, true))
+    .toMatchObject({ phase: "warning", label: "Time nearly up", display: "00:15" });
+});
+
+test("paused, expired, and ownerless views keep the established controls", () => {
+  const running = transitionTimer(inactive, "start", 0, duration);
+  const paused = transitionTimer(running, "pause", 110_000, duration);
+  expect(readinessView(paused, 500_000, duration, true))
+    .toMatchObject({ phase: "paused", label: "Paused", display: "00:10", main: { label: "Resume", command: "resume" } });
+  // Start stays available after expiry, matching the approved Phase 3 transitions.
+  expect(readinessView({ kind: "expired" }, 0, duration, true)).toMatchObject({
+    phase: "expired", display: "00:00", fraction: 0, canStop: true, canReset: true,
+    main: { command: "start", enabled: true },
+  });
+  expect(readinessView(inactive, 0, duration, false))
+    .toMatchObject({ phase: "unavailable", main: { enabled: false }, canStop: false, canReset: false });
+  // The bar follows the length the countdown started with, even after the saved duration changes.
+  expect(readinessView(running, 60_000, 17_000, true, duration)).toMatchObject({ fraction: 0.5, display: "01:00" });
+  expect(readinessView(running, 0, 60_000, true).fraction).toBe(1);
 });

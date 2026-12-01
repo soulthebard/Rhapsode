@@ -14,6 +14,34 @@ The project owner approved Phase 3.5 on 2026-11-30 and moved its real-browser, c
 - [ ] **Real-browser handoff.** In the managers' desktop browsers, confirm that Copy Session Link reaches the system clipboard on the first click (or through Copy link again), that Download session file writes a file, and that the file picker imports it.
 - [ ] **Cross-browser handoff.** Create a link and a session file in one browser and import each in another, covering Chromium, Firefox, and Safari where available. Record browser, version, platform, and date.
 
+## Phase 4 outstanding verification
+
+Phase 4 received [formal visual approval](phase-4.md#formal-approval) on 2026-12-01. These checks stay open and do not block that approval. Visual approval does not establish WCAG conformance or production release readiness, and no conformance is claimed.
+
+### Browser behavior
+
+- [ ] **Physical drag-and-drop (Q-08).** A drag that headless Edge started from a grip showed the insertion line and dropped in place, with the drop sent through its debugging protocol. Drag with a real mouse onto rows, the bottom area, and Now Playing, in the managers' browsers. Check scrolling near the list edges.
+- [ ] **Announcement clipboard.** The clipboard was stubbed. In the managers' browsers, confirm Copy, Advance & Copy, Retry copy, and manual selection with the real clipboard.
+- [ ] **File picker (S-09).** Real downloads of session and backup files were captured, but files were handed to the file input by script. Import both through the system file picker.
+- [ ] **Dashboard across browsers.** Operate the dashboard in current desktop Chrome, Edge, Firefox, and Safari where available. Only Chromium engines were used, mostly headless Edge.
+- [ ] **Physical touch device.** Check scrolling over drag grips, tap targets, and the Holding shortcut on a touch screen. Touch was emulated.
+- [ ] **Shared link from a deployed address.** Confirm a link opens on another device once the app has a shared address. Local links point at `localhost`.
+- [ ] **Large session.** Import and operate a session near 500 singers. Only sharing and exporting one was checked.
+- [ ] **Rapid repeated activation (A-14).** Press actions repeatedly during saves and copies and confirm nothing runs twice.
+
+### Accessibility
+
+- [ ] **Screen reader (T-15, A-04, A-17).** Walk through adding, placement, timer, export, and import, listening for names, states, and announcements.
+- [ ] **Accessibility scanner (A-04).** Run one. The browser's accessibility tree was checked only for missing names.
+- [ ] **Browser page zoom (A-19).** Check real 200% and 400% zoom. A 32 px default font size was checked, and 400% was represented by a 320 × 256 viewport.
+- [ ] **Operating system preferences (A-18).** Check reduced motion and forced colors with the system settings on. Both were emulated.
+- [ ] **Keyboard-only tasks (A-02, S-22).** Complete directory edit, merge and delete, Settings, restore, and an import from the keyboard alone. Tab reach, focus placement, and several key activations were checked.
+- [ ] **Focus and non-text contrast (A-05, A-10).** The focus ring measured at least 3:1 on 30 dashboard stops in Laurel and Graphite. Inspect the other screens and control borders. Tokens have tests.
+- [ ] **Other palettes (T-13).** The nine saga palettes have token tests only. Check them on screen once a feature can select them.
+- [ ] **Future surfaces (D-09, N-17).** Confirm the performance and wheel regions fit the shell when Phases 5 and 6 add them.
+
+The timer's [background-tab run and speaker check](#outstanding-verification-and-inputs) and the [manual Discord checks](#outstanding-verification-and-inputs) remain open.
+
 ## Phase 6 wheel checks
 
 - [ ] Verify the dashboard and public wheel use the same component, selection logic, and catalog. Check the exact 3,000-millisecond spin, immediate result, shuffle, and original-order restore in both views.
@@ -25,10 +53,12 @@ The project owner approved Phase 3.5 on 2026-11-30 and moved its real-browser, c
 
 ## Approved non-blocking refinements
 
-Approved for the backlog on 2026-11-30 and not yet implemented. Neither identity update may happen automatically.
+Approved for the backlog and not yet implemented. Items without their own date were approved on 2026-11-30. Neither of the two identity updates may happen automatically.
 
 - [ ] **Adopt an incoming username.** When a shared Discord ID matches an existing directory record, let the recipient explicitly adopt the incoming username. Without that action, the stored username stays.
 - [ ] **Save a shared Discord ID.** When a manager associates a shared singer with an existing name-only record, let them explicitly save the shared ID to it. Without that action, the record stays unchanged.
+- [ ] **Warn about unsaved edits.** Approved 2026-12-01. Warn before leaving with consequential unsaved template or directory edits. Show no warning when nothing is unsaved, or for session changes that have already saved automatically. Today, template drafts survive navigation inside the app, switching templates asks first, and reloading or closing the page discards drafts without a prompt.
+- [ ] **Directory maintenance for numeric usernames.** Recorded 2026-12-01. Help a manager find stored all-number usernames that may really be Discord IDs. Builds before Phase 4 saved an unmatched raw ID this way. Never rename, delete, merge, or reinterpret these records automatically. The [singer input rules](requirements.md#singer-input) already make new input ask. Managers can correct records in the Directory.
 - [ ] **Extend session snapshots with later features.** As performance, casting, performance history, and catalog features are implemented, include the relevant data and referenced custom catalog entries in a new snapshot version. This is part of [Phase 5](roadmap.md#phase-5--song-catalog-and-character-casting). See the [version guidance](handoff.md#architecture-and-conventions).
 
 ## Deployment
@@ -38,10 +68,10 @@ Approved for the backlog on 2026-11-30 and not yet implemented. Neither identity
 
 ## Deferred refinements and product questions
 
-- **Existing numeric usernames.** The current input saves an unmatched raw Discord ID as a numeric username, until the [Phase 4 singer input rules](requirements.md#singer-input) are implemented. Those rules cover new input. Decide whether Phase 4 should also point out such records already saved. Managers can correct them in the Directory.
 - **Pasting a link into Rhapsode.** A field that accepts a pasted link would let a recipient import a link made at another address. Session files cover this today.
 - **Session file name.** Downloads are always `rhapsode-session.json`. Consider adding the creation time if managers keep several.
-- **Browser automation.** Handoff browser checks were run by hand and with page scripts. Include a two-profile handoff in the focused Playwright coverage planned for Phase 8.
+- **Browser automation.** Browser checks were run with real key presses and page scripts. Include a two-profile handoff, focus restoration, and drag-and-drop in the focused Playwright coverage planned for Phase 8.
+- **Draft preview copy.** The unsaved-draft preview has no copy button. Select all text remains.
 - Consider whether to signal stale tabs proactively. The current revision check already rejects stale writes and asks the manager to load the latest saved data.
 - During Phase 9, observe whether managers need changes to queue placement, keyboard focus after mutations, copy feedback, or half-monitor scrolling. Prioritize what affects a live session.
 - Review long announcements in the intended Discord workflow. Phase 3 warns at the standard message limit and leaves the copy decision to the manager. Automatic splitting remains an open product choice.

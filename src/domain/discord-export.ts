@@ -20,6 +20,29 @@ export const DEFAULT_TEMPLATE = { name: "Default queue format", markdown: DEFAUL
 export const EXPORT_TOKENS = ["current", "next", "queue", "held", "wheel_link"] as const;
 const TOKEN = /\{\{([^{}\r\n]+)\}\}/g;
 export const STANDARD_LIMIT = 2000;
+/** An optional link that was never set up. The announcement is complete without it and copies normally. */
+export const WHEEL_URL_MISSING = "Add the external song wheel URL to include the link.";
+
+/** Separates the optional wheel-link advisory from warnings that need attention. */
+export function splitExportNotes(warnings: readonly string[]) {
+  return {
+    warnings: warnings.filter((warning) => warning !== WHEEL_URL_MISSING),
+    wheelLinkOmitted: warnings.includes(WHEEL_URL_MISSING),
+  };
+}
+
+/** The announcement a template would produce, without saving or selecting it. */
+export function renderDraftExport(snapshot: SnapshotV3, markdown: string) {
+  const { settings } = snapshot.durable;
+  const draft = { id: "unsaved-draft", name: "Unsaved draft", markdown };
+  return renderDiscordExport({
+    ...snapshot,
+    durable: {
+      ...snapshot.durable, templates: [draft],
+      settings: { ...settings, discordExport: { ...settings.discordExport, templateId: draft.id } },
+    },
+  });
+}
 
 function unknownTokens(markdown: string) {
   return [...new Set([...markdown.matchAll(TOKEN)].map(([, token]) => token?.trim() ?? "")
@@ -102,8 +125,7 @@ export function renderDiscordExport(snapshot: SnapshotV3) {
   }).trimEnd();
 
   if (used.has("wheel_link") && !wheelUrl) {
-    warnings.push(settings.externalWheelUrl ? "The saved wheel URL is invalid. The link is omitted." :
-      "Add the external song wheel URL to include the link.");
+    warnings.push(settings.externalWheelUrl ? "The saved wheel URL is invalid. The link is omitted." : WHEEL_URL_MISSING);
   }
   if (!text.trim()) warnings.push("The selected template produces an empty message.");
   if (text.length > STANDARD_LIMIT) warnings.push("This exceeds Discord’s standard 2,000-character message limit. You may need to split the message.");

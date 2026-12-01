@@ -6,11 +6,11 @@ Participants continue to interact through Discord. Rhapsode is a manager-facing 
 
 ## Project status
 
-Phases 0–3.5 are approved. The current build includes the queue dashboard, singer directory, local persistence, JSON backup and restore, Discord Markdown export, readiness timer, and session handoffs. Saved data belongs to the current browser profile and site address. Export a backup before switching browsers or site addresses.
+Phases 0–4 are approved. Phase 4, the dashboard from [design Handoff 01](docs/ui-ux.md) with the [Handoff 01.1 refinements](docs/handoff-01.1.md), received [formal visual approval](docs/phase-4.md#formal-approval) on 2026-12-01. That approval is not a WCAG conformance claim or a statement of release readiness, and the app is not deployed. [Outstanding checks](docs/backlog.md) remain. The current build includes the queue dashboard, single and bulk singer entry, singer directory, local persistence, JSON backup and restore, Discord Markdown export, readiness timer, and session handoffs. Saved data belongs to the current browser profile and site address. Export a backup before switching browsers or site addresses.
 
-To hand a session to another manager, use **Copy Session Link** or **Download session file**. The recipient reviews the snapshot before it replaces their session. Anyone with the link or file can read the shared usernames and Discord IDs. A link opens at the sender's app address, so send a file if the other manager cannot use that address.
+To hand a session to another manager, use **Share session** in the header, then **Copy session link** or **Export session file**. The recipient reviews the snapshot before it replaces their session. **Session options**, beside Share session, imports a session file. Anyone with the link or file can read the shared usernames and Discord IDs. A link opens at the sender's app address, so send a file if the other manager cannot use that address.
 
-Start with the [development handoff](docs/handoff.md). Phase 4 waits for the structural UI/UX specification.
+Start with the [development handoff](docs/handoff.md).
 
 ## Local development
 
@@ -30,7 +30,7 @@ npm test
 npm run build
 ```
 
-The production build is written to `dist/`. Use `npm run preview` to serve it locally. The suite has 154 tests across eight files.
+The production build is written to `dist/`. Use `npm run preview` to serve it locally. The suite has 351 tests across 17 files. Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
 
 ## Project documents
 
@@ -40,6 +40,9 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - [Phase 2 implementation and recovery](docs/phase-2.md)
 - [Phase 3 export and readiness decisions](docs/phase-3.md)
 - [Phase 3.5 session handoff decisions](docs/phase-3.5.md)
+- [UI/UX specification, Handoff 01](docs/ui-ux.md)
+- [Handoff 01.1: Phase 4 refinements](docs/handoff-01.1.md)
+- [Phase 4 dashboard decisions and verification](docs/phase-4.md)
 - [Discord identity and mention feasibility](docs/discord-feasibility.md)
 - [Incremental roadmap and acceptance criteria](docs/roadmap.md)
 - [Deferred refinements and verification](docs/backlog.md)

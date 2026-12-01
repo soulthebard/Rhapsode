@@ -125,7 +125,7 @@ export function emptySnapshot(): SnapshotV3 {
     durable: {
       version: 3, directory: [], catalog: [], templates: [],
       settings: {
-        readinessDurationMs: 120_000, wheelSound: false, theme: { mode: "neutral" },
+        readinessDurationMs: 120_000, wheelSound: false, theme: { mode: "adaptive" },
         discordExport: { mode: "username" },
       },
     },

@@ -40,6 +40,12 @@ export function hasUnsharedSessionData(snapshot: SnapshotV3): boolean {
   return performance.mode !== "unspecified" || performance.songId !== undefined || performedSongIds.length > 0;
 }
 
+/** Whether replacing this session would discard anything. */
+export function hasLocalSession(snapshot: SnapshotV3): boolean {
+  const { active, held } = snapshot.session.queue;
+  return active.length > 0 || held.length > 0 || hasUnsharedSessionData(snapshot);
+}
+
 export type HandoffRow = {
   readonly list: "active" | "held";
   readonly position: number;
