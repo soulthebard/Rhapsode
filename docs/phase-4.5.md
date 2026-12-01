@@ -117,3 +117,7 @@ Saved data belongs to one browser profile and one site address. What a manager s
 A backup contains Discord usernames, IDs, and nicknames, so treat the file as private, and do not post it. Backups from earlier phases restore and migrate to the current version, which was checked on the live site. Backups made by this version cannot be restored by a build from before Phase 4.1. A session file or link moves only the session, so it is not a way to move the directory or the templates.
 
 The preview is for trying the app and for giving feedback. It is early, so keep a backup of anything that matters, and expect changes before 1.0.
+
+## Later deployments
+
+Later pushes to `main` deploy the same way. On 2026-12-01 the mention rule and the empty Holding section were deployed in `128c677`, with a snapshot version 5 that drops the mention format. The [upgrade check](phase-3.md#upgrade-check-a-saved-version-4-profile-opened-by-version-5) and the live checks that followed it are recorded there, together with one thing that applies to every deployment: a browser can keep the previous page for 10 minutes, so a returning visitor may briefly run the old build, and nothing is lost when it does.
