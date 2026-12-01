@@ -47,10 +47,36 @@ export interface Musical {
   }[];
 }
 
+/**
+ * How a template writes one list of singers. A row is `prefix`, then the number
+ * and `numbering.after` when numbered, then the username, then `suffix`. Rows are
+ * joined with `separator`. These are literal text: nothing in them is evaluated.
+ */
+export interface ListStyle {
+  readonly prefix: string;
+  readonly suffix: string;
+  readonly separator: string;
+  /** Written when the list is empty. */
+  readonly empty?: string;
+  readonly numbering?: { readonly start: number; readonly pad: number; readonly after: string };
+}
+
+export interface QueueListStyle extends ListStyle {
+  /** True when the list repeats Next in Line as its first row. */
+  readonly includesNext: boolean;
+}
+
+/** Only templates that need their own rows have these. Without them, the standard rows apply. */
+export interface TemplateLists {
+  readonly queue?: QueueListStyle;
+  readonly held?: ListStyle;
+}
+
 export interface ExportTemplate {
   readonly id: string;
   readonly name: string;
   readonly markdown: string;
+  readonly lists?: TemplateLists;
 }
 
 export interface Settings {
@@ -105,11 +131,15 @@ export interface SettingsV3 extends Settings {
   readonly discordExport: DiscordExportSettings;
 }
 
-export interface SnapshotV3 {
-  readonly version: 3;
+/**
+ * The current schema. Version 4 added the optional list styles on templates;
+ * versions 1 to 3 migrate to it without changing their data.
+ */
+export interface Snapshot {
+  readonly version: 4;
   readonly session: SessionV1;
   readonly durable: Omit<DurableDataV2, "version" | "settings"> & {
-    readonly version: 3;
+    readonly version: 4;
     readonly settings: SettingsV3;
   };
 }
@@ -118,12 +148,12 @@ export function emptySession(): SessionV1 {
   return { version: 1, queue: { active: [], held: [] }, performance: { mode: "unspecified" }, performedSongIds: [] };
 }
 
-export function emptySnapshot(): SnapshotV3 {
+export function emptySnapshot(): Snapshot {
   return {
-    version: 3,
+    version: 4,
     session: emptySession(),
     durable: {
-      version: 3, directory: [], catalog: [], templates: [],
+      version: 4, directory: [], catalog: [], templates: [],
       settings: {
         readinessDurationMs: 120_000, wheelSound: false, theme: { mode: "adaptive" },
         discordExport: { mode: "username" },

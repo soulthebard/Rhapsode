@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import type { QueueEntry, SnapshotV3 } from "./domain/model";
+import type { QueueEntry, Snapshot } from "./domain/model";
 import type { QueueCommand } from "./domain/queue";
 import { survivorAfterRemoval } from "./domain/queue-feedback";
 import { sessionPlace } from "./domain/session-place";
@@ -17,8 +17,10 @@ export type RunQueue = (command: QueueCommand, focus?: readonly string[]) => str
 type Surface = { readonly entryId: string; readonly kind: SurfaceKind; readonly anchor: HTMLElement };
 
 export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraftCount, openDirectory, suppressSurfaces,
-  holdingOpen, setHoldingOpen }: {
-  snapshot: SnapshotV3;
+  holdingOpen, setHoldingOpen, importQueue }: {
+  /** Opens the Discord announcement importer from the empty queue. */
+  importQueue: () => void;
+  snapshot: Snapshot;
   run: RunQueue;
   readiness: ReactNode;
   feedback: ReactNode;
@@ -88,7 +90,7 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
         },
       }} />
     <QueuePanel snapshot={snapshot} feedback={feedback} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
-      openAdd={openAdd} addDraftCount={addDraftCount} act={actOnRow} drop={drop}
+      openAdd={openAdd} addDraftCount={addDraftCount} act={actOnRow} drop={drop} importQueue={importQueue}
       openSurface={(entry, kind, anchor) => setSurface({ entryId: entry.id, kind, anchor })} />
 
     {!suppressSurfaces && surface && target && targetSinger && <>

@@ -3,7 +3,7 @@ import { decodeSnapshot } from "../storage/snapshot";
 import { applyHandoff, createHandoff, hasUnsharedSessionData, resolveHandoff } from "./handoff";
 import type { SessionHandoffV1, SharedSinger } from "./handoff";
 import { emptySnapshot } from "./model";
-import type { Singer, SnapshotV3 } from "./model";
+import type { Singer, Snapshot } from "./model";
 import { readinessOwner } from "./readiness";
 
 const ID_A = "998800112233445566";
@@ -15,7 +15,7 @@ function handoffOf(active: readonly SharedSinger[], held: readonly SharedSinger[
 }
 
 /** Queue entries are listed by singer record ID. */
-function snapshotOf(directory: readonly Singer[], active: string[] = [], held: string[] = []): SnapshotV3 {
+function snapshotOf(directory: readonly Singer[], active: string[] = [], held: string[] = []): Snapshot {
   const base = emptySnapshot();
   const entry = (singerId: string) => ({ id: `entry-${singerId}`, singerId });
   return {
@@ -30,13 +30,13 @@ function ids() {
   return () => `fresh-${++next}`;
 }
 
-function imported(snapshot: SnapshotV3, handoff: SessionHandoffV1, choices = {}) {
+function imported(snapshot: Snapshot, handoff: SessionHandoffV1, choices = {}) {
   const result = applyHandoff(snapshot, handoff, choices, ids());
   if (result.kind !== "ready") throw new Error("Import was blocked");
   return result.change;
 }
 
-function names(snapshot: SnapshotV3, list: "active" | "held") {
+function names(snapshot: Snapshot, list: "active" | "held") {
   return snapshot.session.queue[list].map(({ singerId }) =>
     snapshot.durable.directory.find(({ id }) => id === singerId)?.username);
 }
@@ -63,7 +63,7 @@ describe("creating a snapshot", () => {
   });
 
   test("leaves out other singers, personal details, record IDs, templates, and settings", () => {
-    const personal: SnapshotV3 = { ...source, durable: { ...source.durable,
+    const personal: Snapshot = { ...source, durable: { ...source.durable,
       templates: [{ id: "t", name: "My template", markdown: "secret markdown" }],
       settings: { ...source.durable.settings, externalWheelUrl: "https://private.example/wheel",
         discordExport: { mode: "id", templateId: "t" } },
@@ -87,7 +87,7 @@ describe("creating a snapshot", () => {
 });
 
 describe("importing a snapshot", () => {
-  const local: SnapshotV3 = (() => {
+  const local: Snapshot = (() => {
     const base = snapshotOf([
       { id: "a", username: "alpha_local", discordUserId: ID_A, nickname: "Lead", aliases: ["alpha"] },
       { id: "b", username: "beta" },
@@ -95,7 +95,7 @@ describe("importing a snapshot", () => {
     ], ["z", "b"], ["a"]);
     return {
       session: { ...base.session, performance: { mode: "solo" } },
-      version: 3,
+      version: 4,
       durable: { ...base.durable,
         templates: [{ id: "t", name: "Mine", markdown: "{{current}}" }],
         settings: { ...base.durable.settings, readinessDurationMs: 45_000, discordExport: { mode: "id", templateId: "t" } },

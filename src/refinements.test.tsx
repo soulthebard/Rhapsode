@@ -10,7 +10,7 @@ import { Dashboard } from "./dashboard";
 import { DirectoryPanel } from "./directory-panel";
 import { WHEEL_URL_MISSING } from "./domain/discord-export";
 import { emptySnapshot } from "./domain/model";
-import type { SnapshotV3 } from "./domain/model";
+import type { Snapshot } from "./domain/model";
 import { readinessView } from "./domain/readiness";
 import { addToSession, updateQueue } from "./domain/session-actions";
 import { ExportPanel } from "./export-panel";
@@ -25,7 +25,7 @@ const render = (markup: Parameters<typeof renderToStaticMarkup>[0]) => {
   return { html, text: html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ") };
 };
 
-function session(active: string[], held: string[] = []): SnapshotV3 {
+function session(active: string[], held: string[] = []): Snapshot {
   const names = [...active, ...held];
   if (!names.length) return emptySnapshot();
   let change = addToSession(emptySnapshot(), [], names.map((username) => ({
@@ -37,11 +37,11 @@ function session(active: string[], held: string[] = []): SnapshotV3 {
   return change.snapshot;
 }
 
-const dashboard = (snapshot: SnapshotV3) => {
+const dashboard = (snapshot: Snapshot) => {
   const view = readinessView({ kind: "inactive" }, 0, 120_000, snapshot.session.queue.active.length > 0);
   return render(<Dashboard snapshot={snapshot} run={() => undefined} feedback={null} openAdd={nothing} addDraftCount={0}
     readiness={<ReadinessPanel control={{ view, run: nothing, soundFailed: false, announcement: "" }} />}
-    openDirectory={nothing} suppressSurfaces={false} holdingOpen setHoldingOpen={nothing} />);
+    openDirectory={nothing} suppressSurfaces={false} holdingOpen setHoldingOpen={nothing} importQueue={nothing} />);
 };
 
 describe("dashboard geometry", () => {
@@ -168,7 +168,7 @@ describe("expanded preview", () => {
 describe("template editor (R-23, R-25)", () => {
   const editor = () => render(<TemplateScreen snapshot={session(["alpha", "bravo"])}
     message={{ text: "x", warnings: [WHEEL_URL_MISSING] }} previewMode="rendered" setPreviewMode={nothing}
-    apply={() => undefined} />);
+    apply={() => undefined} importDesign={nothing} />);
 
   test("describes every insertable field and links each button to its description", () => {
     const { html, text } = editor();
@@ -205,7 +205,7 @@ describe("bulk entry totals (R-17)", () => {
 });
 
 describe("import review and replacement", () => {
-  const review = (snapshot: SnapshotV3, active: string[], held: string[] = []) => render(<ImportReview revision="r1"
+  const review = (snapshot: Snapshot, active: string[], held: string[] = []) => render(<ImportReview revision="r1"
     snapshot={snapshot} incoming={{ key: 1, kind: "review", choices: {}, handoff: {
       format: "rhapsode-session", version: 1, createdAt: "2026-12-01T10:00:00.000Z",
       queue: { active: active.map((username) => ({ username })), held: held.map((username) => ({ username })) },
@@ -223,7 +223,7 @@ describe("import review and replacement", () => {
 
   test("sends conflicts to the identity review and blocks the import (R-28, R-29)", () => {
     const base = session(["alpha"]);
-    const twins: SnapshotV3 = { ...base, durable: { ...base.durable, directory: [
+    const twins: Snapshot = { ...base, durable: { ...base.durable, directory: [
       ...base.durable.directory,
       { id: "t1", username: "twin", discordUserId: "111111111111111111" },
       { id: "t2", username: "twin", discordUserId: "222222222222222222" },

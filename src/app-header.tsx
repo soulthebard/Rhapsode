@@ -4,7 +4,8 @@ import type { IconName } from "./ui/icons";
 import { Menu } from "./ui/menu";
 import type { MenuItem } from "./ui/menu";
 
-export type Screen = "dashboard" | "singers" | "template" | "settings";
+/** "import" is a temporary screen, reached from an entry point rather than the header. */
+export type Screen = "dashboard" | "singers" | "template" | "settings" | "import";
 
 const DESTINATIONS: readonly { screen: "singers" | "settings"; label: string; icon: IconName }[] = [
   { screen: "singers", label: "Singers", icon: "users" },

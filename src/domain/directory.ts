@@ -1,5 +1,5 @@
 import { identityKey, isDiscordUserId, normalizeAlias, normalizeUsername } from "./identity";
-import type { Performance, Queue, Singer, SnapshotV3 } from "./model";
+import type { Performance, Queue, Singer, Snapshot } from "./model";
 import { usernameConflict } from "./queue";
 import type { UndoEntry } from "./queue";
 
@@ -10,7 +10,7 @@ export type DirectoryCommand =
 
 export type DirectoryResult =
   | { kind: "rejected"; message: string }
-  | { kind: "changed"; snapshot: SnapshotV3; history: readonly UndoEntry[] };
+  | { kind: "changed"; snapshot: Snapshot; history: readonly UndoEntry[] };
 
 export function singerLabel(singer: Singer) {
   return [singer.username, singer.nickname && `“${singer.nickname}”`, singer.discordUserId && `ID ${singer.discordUserId}`]
@@ -57,7 +57,7 @@ function replaceCast(performance: Performance, sourceId: string, targetId?: stri
 }
 
 export function changeDirectory(
-  snapshot: SnapshotV3,
+  snapshot: Snapshot,
   history: readonly UndoEntry[],
   command: DirectoryCommand,
 ): DirectoryResult {

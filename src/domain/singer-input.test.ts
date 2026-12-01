@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { emptySnapshot } from "./model";
-import type { Singer, SnapshotV3 } from "./model";
+import type { Singer, Snapshot } from "./model";
 import { addToSession, updateQueue } from "./session-actions";
 import { isProbableSnowflake, parseSingerInput, planAdditions, resolveSinger, suggestSingers, toAddSinger } from "./singer-input";
 import type { PlanEntry, PlanRow, SingerChoice } from "./singer-input";
@@ -15,7 +15,7 @@ const directory: readonly Singer[] = [
   { id: "arg", username: "argos", aliases: ["shared_alias"] },
 ];
 
-function snapshotWith(records: readonly Singer[] = directory): SnapshotV3 {
+function snapshotWith(records: readonly Singer[] = directory): Snapshot {
   const empty = emptySnapshot();
   return { ...empty, durable: { ...empty.durable, directory: records } };
 }
@@ -189,7 +189,7 @@ describe("planning one addition", () => {
     let count = 0;
     const inputs = rows.flatMap((row) => row.status === "ready" ? [toAddSinger(row.addition, () => `real-${count += 1}`)] : []);
     const added = addToSession(snapshot, [], inputs).change!;
-    const names = (current: SnapshotV3) => current.session.queue.active.map(({ singerId }) =>
+    const names = (current: Snapshot) => current.session.queue.active.map(({ singerId }) =>
       current.durable.directory.find(({ id }) => id === singerId)?.username);
     expect(names(added.snapshot)).toEqual(["zeta", "odysseus", "alpha"]);
     expect(added.history).toHaveLength(1);

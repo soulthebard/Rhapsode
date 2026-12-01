@@ -4,7 +4,7 @@
  */
 import { useId, useRef, useState } from "react";
 import { singerLabel } from "./domain/directory";
-import type { SnapshotV3 } from "./domain/model";
+import type { Snapshot } from "./domain/model";
 import type { AddSinger } from "./domain/queue";
 import { describePlace, sessionPlace } from "./domain/session-place";
 import { parseSingerInput, planAdditions, singleTarget, suggestSingers, toAddSinger } from "./domain/singer-input";
@@ -32,7 +32,7 @@ function entriesFor(tokens: readonly SingerToken[], choices: AddDraft["choices"]
 }
 
 /** Bulk entries still waiting for a decision. Skipped duplicates are not unfinished work. */
-export function unfinishedEntries(snapshot: SnapshotV3, draft: AddDraft): number {
+export function unfinishedEntries(snapshot: Snapshot, draft: AddDraft): number {
   const tokens = parseSingerInput(draft.text, snapshot.durable.directory);
   return planAdditions(snapshot, entriesFor(tokens, draft.choices)).filter(({ status }) => status === "attention").length;
 }
@@ -56,12 +56,13 @@ function readySummary(row: PlanRow) {
   return { name: token.raw, detail: "" };
 }
 
-/** Controls for the one decision an entry still needs. */
-function Resolve({ row, choice, change, split }: {
-  row: PlanRow;
+/** Controls for the one decision an entry still needs. The announcement import uses them too. */
+export function Resolve({ row, choice, change, split }: {
+  row: Pick<PlanRow, "resolution" | "token">;
   choice: SingerChoice;
   change: (choice: SingerChoice) => void;
-  split: (parts: readonly string[]) => void;
+  /** Left out where the text cannot be split in place. */
+  split?: (parts: readonly string[]) => void;
 }) {
   const { resolution, token } = row;
   const probable = resolution.kind === "needs-username" && resolution.probable;
@@ -74,9 +75,9 @@ function Resolve({ row, choice, change, split }: {
         <button type="button" className="button button--compact" onClick={() => change({ ...choice, as: "whole" })}>
           One singer: {resolution.whole}
         </button>
-        <button type="button" className="button button--compact" onClick={() => split(resolution.parts)}>
+        {split && <button type="button" className="button button--compact" onClick={() => split(resolution.parts)}>
           Separate: {resolution.parts.join(" and ")}
-        </button>
+        </button>}
       </div>
     </>}
     {askedUsername && resolution.kind !== "known" && resolution.kind !== "new" && <>
@@ -149,11 +150,11 @@ function Entry({ row, choice, change, split, remove, goToHeld }: {
 }
 
 export function AddSingersDialog({ snapshot, draft, setDraft, add, onClose, goToHeld, result }: {
-  snapshot: SnapshotV3;
+  snapshot: Snapshot;
   draft: AddDraft;
   setDraft: (draft: AddDraft) => void;
   /** Saves one addition as a single undo step, then reports what to keep in the draft. */
-  add: (inputs: readonly AddSinger[], after: (saved: SnapshotV3) => AddDraft) => void;
+  add: (inputs: readonly AddSinger[], after: (saved: Snapshot) => AddDraft) => void;
   onClose: () => void;
   goToHeld: (entryId: string) => void;
   /** What the last saved addition did. */

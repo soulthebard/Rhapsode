@@ -1,6 +1,6 @@
 import { matchIdentity } from "./identity";
 import { emptySession } from "./model";
-import type { QueueEntry, Singer, SnapshotV3 } from "./model";
+import type { QueueEntry, Singer, Snapshot } from "./model";
 
 /** Only what another manager needs to recognize a singer. Internal record IDs stay local. */
 export interface SharedSinger {
@@ -19,7 +19,7 @@ export interface SessionHandoffV1 {
   };
 }
 
-export function createHandoff(snapshot: SnapshotV3, createdAt: Date): SessionHandoffV1 {
+export function createHandoff(snapshot: Snapshot, createdAt: Date): SessionHandoffV1 {
   const singers = new Map(snapshot.durable.directory.map((singer) => [singer.id, singer]));
   const share = ({ singerId }: QueueEntry): SharedSinger => {
     const singer = singers.get(singerId);
@@ -35,13 +35,13 @@ export function createHandoff(snapshot: SnapshotV3, createdAt: Date): SessionHan
 }
 
 /** Version 1 carries the queue alone. */
-export function hasUnsharedSessionData(snapshot: SnapshotV3): boolean {
+export function hasUnsharedSessionData(snapshot: Snapshot): boolean {
   const { performance, performedSongIds } = snapshot.session;
   return performance.mode !== "unspecified" || performance.songId !== undefined || performedSongIds.length > 0;
 }
 
 /** Whether replacing this session would discard anything. */
-export function hasLocalSession(snapshot: SnapshotV3): boolean {
+export function hasLocalSession(snapshot: Snapshot): boolean {
   const { active, held } = snapshot.session.queue;
   return active.length > 0 || held.length > 0 || hasUnsharedSessionData(snapshot);
 }
@@ -99,7 +99,7 @@ export function resolveHandoff(
 }
 
 export type HandoffResult =
-  | { readonly kind: "ready"; readonly change: { readonly snapshot: SnapshotV3; readonly history: readonly [] } }
+  | { readonly kind: "ready"; readonly change: { readonly snapshot: Snapshot; readonly history: readonly [] } }
   | { readonly kind: "blocked" };
 
 /**
@@ -107,7 +107,7 @@ export type HandoffResult =
  * catalog, templates, and settings are carried over untouched.
  */
 export function applyHandoff(
-  snapshot: SnapshotV3,
+  snapshot: Snapshot,
   handoff: SessionHandoffV1,
   choices: HandoffChoices,
   newId: () => string,

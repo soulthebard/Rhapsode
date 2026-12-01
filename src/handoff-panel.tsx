@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { singerLabel } from "./domain/directory";
 import { STANDARD_LIMIT } from "./domain/discord-export";
-import { hasLocalSession, hasUnsharedSessionData, resolveHandoff } from "./domain/handoff";
+import { hasLocalSession, resolveHandoff } from "./domain/handoff";
 import type { HandoffRow } from "./domain/handoff";
-import type { SnapshotV3 } from "./domain/model";
-import { sessionSummary } from "./domain/session-place";
+import type { Snapshot } from "./domain/model";
 import type { ExportNotice } from "./export-panel";
+import { plural, REPLACE_TITLE, ReplacementActions, ReplacementDetails } from "./replace-session";
 import type { Revision } from "./storage/indexed-db";
 import type { Incoming } from "./use-incoming-session";
 import { Dialog } from "./ui/dialog";
@@ -157,30 +157,11 @@ function IdentityReview({ rows, choices, disabled, choose }: {
 
 const needsReview = (row: HandoffRow | undefined) => row?.status === "needs-choice" || row?.status === "collision";
 
-const plural = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
-
 /** Moves to a later section of this dialog and focuses its heading. */
 function showSection(id: string) {
   const heading = document.getElementById(id);
   heading?.focus({ preventScroll: true });
   heading?.scrollIntoView({ block: "start" });
-}
-
-/** The two sessions side by side, in the dashboard's own terms. */
-function Comparison({ current, incoming }: {
-  current: ReturnType<typeof sessionSummary>;
-  incoming: ReturnType<typeof sessionSummary>;
-}) {
-  const rows = [
-    ["Now Playing", current.current ?? "No current singer", incoming.current ?? "No current singer"],
-    ["Waiting", String(current.waiting), String(incoming.waiting)],
-    ["Holding", String(current.held), String(incoming.held)],
-  ] as const;
-  return <table className="comparison">
-    <caption className="visually-hidden">The session being replaced and the one replacing it</caption>
-    <thead><tr><td /><th scope="col">Current session</th><th scope="col">Incoming session</th></tr></thead>
-    <tbody>{rows.map(([term, mine, theirs]) => <tr key={term}><th scope="row">{term}</th><td>{mine}</td><td>{theirs}</td></tr>)}</tbody>
-  </table>;
 }
 
 function SharedList({ title, rows, start, empty }: {
@@ -204,7 +185,7 @@ function SharedList({ title, rows, start, empty }: {
 export function ImportReview({ incoming, snapshot, revision, disabled, cancelDisabled, problem, choose, confirm, cancel,
   exportCurrent, editSingers, exportNotice }: {
   incoming: Incoming;
-  snapshot: SnapshotV3 | null;
+  snapshot: Snapshot | null;
   /** The saved revision on screen. Replacement is confirmed against one revision only. */
   revision: Revision;
   disabled: boolean;
@@ -246,12 +227,10 @@ export function ImportReview({ incoming, snapshot, revision, disabled, cancelDis
   </button>;
 
   return <Dialog size="review" focusKey={`${incoming.kind}:${step}`} onDismiss={cancel} dismissible={!cancelDisabled}
-    title={step === "confirm" ? "Replace your current session?" : "Review shared session"}
-    footer={step === "confirm" ? <>
-      <button type="button" className="button" data-autofocus disabled={cancelDisabled} onClick={() => setConfirming(null)}>Back</button>
-      {cancelButton}
-      <button type="button" className="button button--danger" disabled={disabled || !ready} onClick={confirm}>Replace session</button>
-    </> : <>
+    title={step === "confirm" ? REPLACE_TITLE : "Review shared session"}
+    footer={step === "confirm" ?
+      <ReplacementActions back={() => setConfirming(null)} cancel={cancel} confirm={confirm} confirmLabel="Replace session"
+        cancelDisabled={cancelDisabled} confirmDisabled={disabled || !ready} /> : <>
       {cancelButton}
       {review && <button type="button" className="button button--primary" disabled={disabled || !ready}
         aria-describedby={!ready && resolution ? "import-blocked" : undefined}
@@ -266,23 +245,9 @@ export function ImportReview({ incoming, snapshot, revision, disabled, cancelDis
     </Note>}
     {review && !snapshot && <p>Your saved data has to load before this session can be imported.</p>}
 
-    {step === "confirm" && review && snapshot && <>
-      <Comparison current={sessionSummary(snapshot)} incoming={incomingSummary} />
-      <p><strong>Your current Now Playing, waiting list, and Holding will be replaced.</strong> Undo history will be cleared,
-        and the readiness timer will be inactive.
-        {hasUnsharedSessionData(snapshot) && " Your current performance, casting, and performed-song data will be removed too."}</p>
-      <p>Your existing directory records, catalog, templates, and settings stay saved.
-        {added.length > 0 && ` ${plural(added.length, "new singer")} will be added to your directory.`}</p>
-      <section className="safeguard" aria-labelledby="safeguard-heading">
-        <h3 id="safeguard-heading">Keep a copy first (optional)</h3>
-        <p className="muted">A session file holds only Now Playing, Waiting, and Holding, with usernames and known IDs.
-          It does not preserve the timer, Undo history, or anything else.</p>
-        <button type="button" className="button" aria-disabled={disabled ? true : undefined} onClick={exportCurrent}>
-          Export current session file
-        </button>
-        <div role="status">{exportNotice && <Note tone={exportNotice.tone}>{exportNotice.text}</Note>}</div>
-      </section>
-    </>}
+    {step === "confirm" && review && snapshot &&
+      <ReplacementDetails snapshot={snapshot} incoming={incomingSummary} newSingers={added.length} disabled={disabled}
+        exportCurrent={exportCurrent} exportNotice={exportNotice} />}
 
     {step === "review" && review && snapshot && resolution && <>
       {renewed && <Note tone="warning" role="status">Your saved session changed. Review this import again before replacing it.</Note>}

@@ -1,4 +1,4 @@
-import type { SnapshotV3 } from "../domain/model";
+import type { Snapshot } from "../domain/model";
 
 const DB_VERSION = 1;
 const STORE = "snapshots";
@@ -81,7 +81,7 @@ export function readSnapshot(databaseName: string): Promise<StoredSnapshot> {
   });
 }
 
-export function writeSnapshot(databaseName: string, expected: Revision, snapshot: SnapshotV3): Promise<string> {
+export function writeSnapshot(databaseName: string, expected: Revision, snapshot: Snapshot): Promise<string> {
   const revision = crypto.randomUUID();
   return transact(databaseName, "readwrite", (store, done, fail) => {
     const read = store.get(SNAPSHOT_KEY);

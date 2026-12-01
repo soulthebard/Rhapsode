@@ -7,6 +7,7 @@ import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/dashboard.css";
 import "./styles/surfaces.css";
+import "./styles/import.css";
 import { applyTheme } from "./theme-style";
 
 // The signature palette applies until the saved setting has loaded.

@@ -3,7 +3,7 @@
  * additions are checked against the same `addSingers` rules that commit them.
  */
 import { identityKey, isDiscordUserId, matchIdentity, normalizeUsername } from "./identity";
-import type { Singer, SnapshotV3 } from "./model";
+import type { Singer, Snapshot } from "./model";
 import { addSingers } from "./queue";
 import type { AddSinger } from "./queue";
 import { sessionPlace } from "./session-place";
@@ -276,7 +276,7 @@ const PLACE_REASON = { current: "Now Playing", waiting: "In queue", held: "On ho
  * Checks every entry in input order against the session and the entries before
  * it, by running each addition through the queue rules without saving.
  */
-export function planAdditions(snapshot: SnapshotV3, entries: readonly PlanEntry[]): readonly PlanRow[] {
+export function planAdditions(snapshot: Snapshot, entries: readonly PlanEntry[]): readonly PlanRow[] {
   const { queue } = snapshot.session;
   const { directory } = snapshot.durable;
   let state = { queue, directory, history: [] as Parameters<typeof addSingers>[0]["history"] };
@@ -320,7 +320,7 @@ export type SingleTarget =
  * entry, which is the identity the plan resolved. Duplicate rules are the plan's.
  */
 export function singleTarget(
-  snapshot: SnapshotV3, highlighted: Singer | undefined, literal: PlanRow | undefined,
+  snapshot: Snapshot, highlighted: Singer | undefined, literal: PlanRow | undefined,
 ): SingleTarget {
   const known = literal?.resolution.kind === "known" ? literal.resolution.singer : undefined;
   const singer = highlighted ?? (literal?.status === "duplicate" ? known : undefined);

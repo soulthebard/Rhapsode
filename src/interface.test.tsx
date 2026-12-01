@@ -10,7 +10,7 @@ import { AnnouncementView } from "./announcement-preview";
 import { AppHeader } from "./app-header";
 import { Dashboard } from "./dashboard";
 import { emptySnapshot } from "./domain/model";
-import type { SnapshotV3 } from "./domain/model";
+import type { Snapshot } from "./domain/model";
 import { readinessView } from "./domain/readiness";
 import { addToSession, updateQueue } from "./domain/session-actions";
 import { ExportPanel } from "./export-panel";
@@ -21,7 +21,7 @@ import { menuIndex } from "./ui/menu";
 
 const nothing = () => undefined;
 
-function session(active: string[], held: string[] = []): SnapshotV3 {
+function session(active: string[], held: string[] = []): Snapshot {
   const names = [...active, ...held];
   if (!names.length) return emptySnapshot();
   let change = addToSession(emptySnapshot(), [], names.map((username) => ({
@@ -43,9 +43,9 @@ const render = (markup: Parameters<typeof renderToStaticMarkup>[0]) => {
   };
 };
 
-const dashboard = (snapshot: SnapshotV3) => render(<Dashboard snapshot={snapshot} run={() => undefined} readiness={null}
+const dashboard = (snapshot: Snapshot) => render(<Dashboard snapshot={snapshot} run={() => undefined} readiness={null}
   feedback={null} openAdd={nothing} addDraftCount={0} openDirectory={nothing} suppressSurfaces={false}
-  holdingOpen setHoldingOpen={nothing} />);
+  holdingOpen setHoldingOpen={nothing} importQueue={nothing} />);
 
 describe("dashboard", () => {
   test("shows the current singer, the next singer, and numbers the waiting list without repeating Now Playing", () => {
@@ -87,7 +87,7 @@ describe("dashboard", () => {
 
   test("tells apart two accounts that share a username", () => {
     const base = session([]);
-    const snapshot: SnapshotV3 = {
+    const snapshot: Snapshot = {
       ...base,
       durable: { ...base.durable, directory: [
         { id: "a", username: "twin", discordUserId: "111111111111111111" },
@@ -200,7 +200,7 @@ describe("session sharing and import", () => {
     expect(stale.html).toMatch(/disabled=""[^>]*>Copy session link/);
   });
 
-  const review = (snapshot: SnapshotV3, active: string[]) => render(<ImportReview revision="r1" snapshot={snapshot}
+  const review = (snapshot: Snapshot, active: string[]) => render(<ImportReview revision="r1" snapshot={snapshot}
     incoming={{ key: 1, kind: "review", choices: {}, handoff: {
       format: "rhapsode-session", version: 1, createdAt: "2026-12-01T10:00:00.000Z",
       queue: { active: active.map((username) => ({ username })), held: [{ username: "held_one" }] },

@@ -1,9 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnnouncementDialog, AnnouncementView, PREVIEW_MODES } from "./announcement-preview";
 import type { PreviewMode } from "./announcement-preview";
 import { DEFAULT_TEMPLATE, EXPORT_TOKENS, renderDraftExport, selectedTemplate, splitExportNotes } from "./domain/discord-export";
 import type { ExportCommand } from "./domain/discord-export";
-import type { SnapshotV3 } from "./domain/model";
+import { applyStyleEdit } from "./domain/list-style";
+import type { Snapshot, TemplateLists } from "./domain/model";
+import { RowStyleFields } from "./row-style";
 import { Dialog } from "./ui/dialog";
 import { Note, Segmented } from "./ui/feedback";
 import { WheelAdvisory } from "./wheel-advisory";
@@ -17,19 +19,33 @@ export const FIELD_HELP: Record<(typeof EXPORT_TOKENS)[number], string> = {
   wheel_link: "The saved external song wheel URL as a link line. Inserts nothing when no valid URL is saved.",
 };
 
+/** What a styled list field inserts, in place of the default description. */
+const STYLED_HELP: Partial<Record<(typeof EXPORT_TOKENS)[number], string>> = {
+  queue: "The waiting singers, written in this template’s row format below.",
+  held: "Everyone on hold, written in this template’s row format below. No code block is added.",
+};
+
 type Draft = {
   readonly id: string;
   /** The saved text this edit started from. A different saved text retires the edit. */
   readonly baseName: string;
   readonly baseMarkdown: string;
+  readonly baseLists: string;
   readonly name: string;
   readonly markdown: string;
+  /** Row formats saved with this template. Editing the Markdown keeps them. */
+  readonly lists: TemplateLists | undefined;
 };
 
-export function TemplateScreen({ snapshot, message, previewMode, setPreviewMode, apply, suppressed = false }: {
+export function TemplateScreen({
+  snapshot, message, previewMode, setPreviewMode, apply, suppressed = false, importDesign, onDirtyChange,
+}: {
   /** True while the screen is hidden or another modal surface is open. */
   suppressed?: boolean;
-  snapshot: SnapshotV3;
+  /** Opens the announcement importer. Unsaved edits stay here. */
+  importDesign: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  snapshot: Snapshot;
   message: { readonly text: string; readonly warnings: readonly string[] };
   previewMode: PreviewMode;
   setPreviewMode: (mode: PreviewMode) => void;
@@ -51,15 +67,27 @@ export function TemplateScreen({ snapshot, message, previewMode, setPreviewMode,
   const saved = splitExportNotes(message.warnings);
   const showWheelField = () => requestAnimationFrame(() => wheelField.current?.focus());
 
-  const live = draft && draft.id === id && draft.baseName === baseName && draft.baseMarkdown === baseMarkdown ? draft : null;
+  const baseLists = JSON.stringify(selected?.lists ?? null);
+  const live = draft && draft.id === id && draft.baseName === baseName && draft.baseMarkdown === baseMarkdown &&
+    draft.baseLists === baseLists ? draft : null;
   const name = live?.name ?? baseName;
   const markdown = live?.markdown ?? baseMarkdown;
-  const dirty = name !== baseName || markdown !== baseMarkdown;
+  const lists = live ? live.lists : selected?.lists;
+  const dirty = name !== baseName || markdown !== baseMarkdown || JSON.stringify(lists ?? null) !== baseLists;
   const edit = (changes: Partial<Draft>) => {
     setProblem("");
-    setDraft({ id, baseName, baseMarkdown, name, markdown, ...changes });
+    setDraft({ id, baseName, baseMarkdown, baseLists, name, markdown, lists, ...changes });
   };
+  /** A list without a row format of its own returns to the default rows. */
+  const editLists = (next: TemplateLists) => edit({ lists: next.queue || next.held ? next : undefined });
   const run = (command: ExportCommand) => setProblem(apply(command) ?? "");
+  const help = (token: (typeof EXPORT_TOKENS)[number]) =>
+    (token === "queue" && lists?.queue) || (token === "held" && lists?.held) ? STYLED_HELP[token] as string : FIELD_HELP[token];
+
+  const dirtyListener = useRef(onDirtyChange);
+  dirtyListener.current = onDirtyChange;
+  useEffect(() => { dirtyListener.current?.(dirty); }, [dirty]);
+  useEffect(() => () => dirtyListener.current?.(false), []);
 
   function select(next: string) {
     if (dirty) setSwitching(next);
@@ -113,7 +141,8 @@ export function TemplateScreen({ snapshot, message, previewMode, setPreviewMode,
       {!selected && <p className="muted">The default format cannot be changed. Save your version as a named template.</p>}
       <form onSubmit={(event) => {
         event.preventDefault();
-        run({ type: "save-template", create: !selected, template: { id: selected?.id ?? crypto.randomUUID(), name, markdown } });
+        run({ type: "save-template", create: !selected,
+          template: { id: selected?.id ?? crypto.randomUUID(), name, markdown, ...(lists ? { lists } : {}) } });
       }}>
         <label className="field">Template name
           <input value={name} maxLength={80} required onChange={(event) => edit({ name: event.target.value })} />
@@ -125,17 +154,42 @@ export function TemplateScreen({ snapshot, message, previewMode, setPreviewMode,
         <div className="button-row" role="group" aria-label="Insert a field">
           <span className="muted">Insert:</span>
           {EXPORT_TOKENS.map((token) => <button key={token} type="button" className="button button--compact"
-            title={FIELD_HELP[token]} aria-describedby={`field-help-${token}`}
+            title={help(token)} aria-describedby={`field-help-${token}`}
             onClick={() => insert(token)}>{`{{${token}}}`}</button>)}
         </div>
         <details className="field-help">
           <summary>What the fields insert</summary>
           <dl>
             {EXPORT_TOKENS.map((token) => <div key={token}>
-              <dt><code>{`{{${token}}}`}</code></dt><dd id={`field-help-${token}`}>{FIELD_HELP[token]}</dd>
+              <dt><code>{`{{${token}}}`}</code></dt><dd id={`field-help-${token}`}>{help(token)}</dd>
             </div>)}
           </dl>
         </details>
+        {lists && <div className="row-formats">
+          {lists.queue && <RowStyleFields legend="Row format for {{queue}}" style={lists.queue}
+            change={(change) => editLists({ ...lists, queue: {
+              ...applyStyleEdit(lists.queue as NonNullable<TemplateLists["queue"]>, change),
+              includesNext: (lists.queue as NonNullable<TemplateLists["queue"]>).includesNext,
+            } })}>
+            <label className="check">
+              <input type="checkbox" checked={lists.queue.includesNext} onChange={(event) => editLists({
+                ...lists, queue: { ...(lists.queue as NonNullable<TemplateLists["queue"]>), includesNext: event.currentTarget.checked },
+              })} />
+              The list starts with Next in line
+            </label>
+            <button type="button" className="button button--compact" onClick={() => {
+              const { queue: _removed, ...rest } = lists;
+              editLists(rest);
+            }}>Use the default waiting rows</button>
+          </RowStyleFields>}
+          {lists.held && <RowStyleFields legend="Row format for {{held}}" style={lists.held}
+            change={(change) => editLists({ ...lists, held: applyStyleEdit(lists.held as NonNullable<TemplateLists["held"]>, change) })}>
+            <button type="button" className="button button--compact" onClick={() => {
+              const { held: _removed, ...rest } = lists;
+              editLists(rest);
+            }}>Use the default Holding block</button>
+          </RowStyleFields>}
+        </div>}
         <div role="status">
           {problem ? <Note tone="error">{problem}</Note> :
             dirty && <Note tone="warning">Unsaved changes. The preview and Copy use the saved template.</Note>}
@@ -151,6 +205,9 @@ export function TemplateScreen({ snapshot, message, previewMode, setPreviewMode,
           {selected && <button type="button" className="button" onClick={() => run({ type: "delete-template", id: selected.id })}>
             Delete template
           </button>}
+          <button type="button" className="button" data-focus="import-design" onClick={importDesign}>
+            Import Existing Design
+          </button>
         </div>
       </form>
     </section>
@@ -173,7 +230,8 @@ export function TemplateScreen({ snapshot, message, previewMode, setPreviewMode,
 
     {draftView && dirty && !suppressed && <AnnouncementDialog title="Unsaved draft preview"
       explanation={`Your unsaved edits to ${selected?.name ?? "the default format"}, shown with the current queue. Nothing is saved or selected, and Copy still uses the saved template.`}
-      text={renderDraftExport(snapshot, markdown).text} warnings={renderDraftExport(snapshot, markdown).warnings}
+      text={renderDraftExport(snapshot, markdown, lists).text}
+      warnings={renderDraftExport(snapshot, markdown, lists).warnings}
       mode={draftView} setMode={setDraftView} onClose={() => setDraftView(null)}
       configureWheel={() => { setDraftView(null); showWheelField(); }} />}
 

@@ -1,4 +1,4 @@
-import type { Queue, SnapshotV3 } from "./model";
+import type { Queue, Snapshot } from "./model";
 
 export interface SessionPlace {
   readonly where: "current" | "waiting" | "held";
@@ -18,7 +18,7 @@ export function sessionPlace(queue: Queue, singerId: string): SessionPlace | und
 }
 
 /** A session in the words the dashboard uses: Now Playing is counted apart from the waiting list. */
-export function sessionSummary(snapshot: SnapshotV3) {
+export function sessionSummary(snapshot: Snapshot) {
   const { active, held } = snapshot.session.queue;
   return {
     current: snapshot.durable.directory.find(({ id }) => id === active[0]?.singerId)?.username,

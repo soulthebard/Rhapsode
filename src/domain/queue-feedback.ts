@@ -1,15 +1,15 @@
 /** Wording and focus targets for committed queue changes. */
-import type { SnapshotV3 } from "./model";
+import type { Snapshot } from "./model";
 import type { QueueCommand } from "./queue";
 
-function entryName(snapshot: SnapshotV3, entryId: string | undefined) {
+function entryName(snapshot: Snapshot, entryId: string | undefined) {
   const { active, held } = snapshot.session.queue;
   const entry = [...active, ...held].find(({ id }) => id === entryId);
   return snapshot.durable.directory.find(({ id }) => id === entry?.singerId)?.username ?? "The singer";
 }
 
 /** Names the affected singer and where they are now. */
-export function describeQueueChange(before: SnapshotV3, after: SnapshotV3, command: QueueCommand): string {
+export function describeQueueChange(before: Snapshot, after: Snapshot, command: QueueCommand): string {
   const placeAt = (index: number) => index === 0 ? "to Now Playing" : `to queue position ${index}`;
   switch (command.type) {
     case "advance":
@@ -31,7 +31,7 @@ export function describeQueueChange(before: SnapshotV3, after: SnapshotV3, comma
   }
 }
 
-export function describeAddition(before: SnapshotV3, after: SnapshotV3): string {
+export function describeAddition(before: Snapshot, after: Snapshot): string {
   const known = new Set(before.session.queue.active.map(({ id }) => id));
   const added = after.session.queue.active.flatMap((entry, index) => known.has(entry.id) ? [] : [{ entry, index }]);
   const [first] = added;

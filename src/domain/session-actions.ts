@@ -1,12 +1,12 @@
 import { singerLabel } from "./directory";
-import type { SnapshotV3 } from "./model";
+import type { Snapshot } from "./model";
 import { addSingers, applyQueueCommand } from "./queue";
 import type { AddSinger, QueueCommand, QueueIssue, QueueState, UndoEntry } from "./queue";
 
-export type SessionChange = { readonly snapshot: SnapshotV3; readonly history: readonly UndoEntry[] };
+export type SessionChange = { readonly snapshot: Snapshot; readonly history: readonly UndoEntry[] };
 export type SessionResult = { readonly message: string; readonly change?: SessionChange };
 
-function update(snapshot: SnapshotV3, state: QueueState): SessionChange {
+function update(snapshot: Snapshot, state: QueueState): SessionChange {
   return {
     snapshot: {
       ...snapshot,
@@ -40,7 +40,7 @@ function describeIssue(state: QueueState, issue: QueueIssue): string {
   }
 }
 
-export function addToSession(snapshot: SnapshotV3, history: readonly UndoEntry[], inputs: readonly AddSinger[]): SessionResult {
+export function addToSession(snapshot: Snapshot, history: readonly UndoEntry[], inputs: readonly AddSinger[]): SessionResult {
   const state = { queue: snapshot.session.queue, directory: snapshot.durable.directory, history };
   const result = addSingers(state, inputs);
   const rejected = result.rows.flatMap((row, index) =>
@@ -51,7 +51,7 @@ export function addToSession(snapshot: SnapshotV3, history: readonly UndoEntry[]
   return added ? { change: update(snapshot, result.state), message } : { message };
 }
 
-export function updateQueue(snapshot: SnapshotV3, history: readonly UndoEntry[], command: QueueCommand): SessionResult {
+export function updateQueue(snapshot: Snapshot, history: readonly UndoEntry[], command: QueueCommand): SessionResult {
   const state = { queue: snapshot.session.queue, directory: snapshot.durable.directory, history };
   const result = applyQueueCommand(state, command);
   if (result.kind === "rejected") {
@@ -63,7 +63,7 @@ export function updateQueue(snapshot: SnapshotV3, history: readonly UndoEntry[],
 }
 
 /** Translate a drop before an active row (or after the last row) to a final index. */
-export function placeBefore(snapshot: SnapshotV3, entryId: string, beforeId?: string): QueueCommand | undefined {
+export function placeBefore(snapshot: Snapshot, entryId: string, beforeId?: string): QueueCommand | undefined {
   const { active, held } = snapshot.session.queue;
   const before = beforeId === undefined ? active.length : active.findIndex(({ id }) => id === beforeId);
   if (before === -1) return undefined;

@@ -81,7 +81,7 @@ See [discord-feasibility.md](discord-feasibility.md) for the evidence and unreso
 
 ## Working decisions for upcoming phases
 
-The project owner set these working decisions on 2026-11-30. The singer input decisions are implemented in [Phase 4](phase-4.md#singer-entry), and the others are not yet implemented. The [requirements](requirements.md) hold the product rules. For unimplemented work, any approach suggested below remains a proposal.
+The project owner set these working decisions on 2026-11-30. The singer input decisions are implemented in [Phase 4](phase-4.md#singer-entry), the importer formatting decision in [Phase 4.1](phase-4.1.md), and the others are not yet implemented. The [requirements](requirements.md) hold the product rules. For unimplemented work, any approach suggested below remains a proposal.
 
 ### Singer input (Phase 4)
 
@@ -91,8 +91,10 @@ The project owner set these working decisions on 2026-11-30. The singer input de
 
 ### Importer formatting (Phase 4.1)
 
-- The template format may gain customizable repeatable queue and holding-list rows. Today `{{queue}}` renders fixed `- name` rows with underscores escaped, and `{{held}}` renders `- name` rows, or `(none)`, in a code fence.
-- A saved template currently holds only an ID, name, and Markdown, and validation rejects other fields. A new stored field therefore needs a new snapshot version and a validated migration covering saved data and backups. Existing templates should render as they do now, with regression tests. The extension stays within the explicit template language described above.
+Implemented. See the [Phase 4.1 record](phase-4.1.md#template-schema).
+
+- The template format gained optional bounded row formats for the waiting and holding lists, stored as `lists` on a template in snapshot version 4. Before it, `{{queue}}` rendered fixed `- name` rows with underscores escaped, and `{{held}}` rendered `- name` rows, or `(none)`, in a code fence, and both still do for a template without `lists`.
+- The new field needed a new snapshot version and a validated migration. Versions 1 to 3 of saved data and backups migrate in memory, and an executed comparison with the earlier renderer found identical output for templates without `lists`. The extension holds only literal text, with no loops, expressions, or new fields.
 
 ### Wheel links (Phase 6 onward)
 

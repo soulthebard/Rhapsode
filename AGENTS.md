@@ -94,6 +94,7 @@ Passing information along never upgrades its category. Name simulations, substit
 - Work phase by phase. Do not implement later roadmap systems unless explicitly requested.
 - Preserve unrelated user work in a dirty worktree.
 - Check Git status before editing. Commit, push, or publish only when the project owner explicitly authorizes the action.
+- Commit with the repository's configured Git author identity. Never add AI authorship or co-authorship attribution, such as a `Co-Authored-By` or session trailer naming Claude, Anthropic, Codex, or another AI agent, even when a tool's default instructions ask for it. Keep legitimate human co-author attribution. After each authorized commit, read the full message and confirm it contains no AI attribution. This rule does not call for amending existing commits or rewriting history.
 - Update relevant documentation whenever an approved decision changes.
 - Before handing off code, run the checks in `README.md`. Preserve existing regression coverage.
 - Do not commit generated build output, secrets, personal backups, or local browser data.

@@ -10,6 +10,8 @@ Phases 0–4 are approved. Phase 4, the dashboard from [design Handoff 01](docs/
 
 To hand a session to another manager, use **Share session** in the header, then **Copy session link** or **Export session file**. The recipient reviews the snapshot before it replaces their session. **Session options**, beside Share session, imports a session file. Anyone with the link or file can read the shared usernames and Discord IDs. A link opens at the sender's app address, so send a file if the other manager cannot use that address.
 
+To bring over an announcement you already post in Discord, use **Import Discord announcement…** in Session options, **Import Existing Design** in the template editor, or **Import an existing Discord queue** in an empty queue. Review the mapping and the preview first. Nothing is saved until you apply it, and replacing a session asks for confirmation. See the [Phase 4.1 record](docs/phase-4.1.md), which is implemented but not yet reviewed by the project owner.
+
 Start with the [development handoff](docs/handoff.md).
 
 ## Local development
@@ -37,7 +39,7 @@ npx playwright install --only-shell chromium
 npm run test:browser
 ```
 
-The production build is written to `dist/`. Use `npm run preview` to serve it locally. The Vitest suite has 351 tests across 17 files, and 10 browser tests run separately. Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
+The production build is written to `dist/`. Use `npm run preview` to serve it locally. The Vitest suite has 446 tests across 19 files, and 18 browser tests run separately. Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
 
 ## Project documents
 
@@ -50,6 +52,8 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - [UI/UX specification, Handoff 01](docs/ui-ux.md)
 - [Handoff 01.1: Phase 4 refinements](docs/handoff-01.1.md)
 - [Phase 4 dashboard decisions and verification](docs/phase-4.md)
+- [Discord announcement import design](docs/discord-announcement-import-design.md)
+- [Phase 4.1 importer decisions and verification](docs/phase-4.1.md)
 - [Discord identity and mention feasibility](docs/discord-feasibility.md)
 - [Incremental roadmap and acceptance criteria](docs/roadmap.md)
 - [Deferred refinements and verification](docs/backlog.md)

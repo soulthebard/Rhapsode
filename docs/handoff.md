@@ -10,7 +10,9 @@ Phases 0–4 are complete and approved. Phase 4, including the [Handoff 01.1](ha
 - **Announcements and readiness.** Saved Markdown templates, exact preview, and clipboard actions including commit-first Advance & Copy. The timer belongs to Now Playing, uses a deadline, and leaves the queue unchanged on expiration. [Phase 3](phase-3.md)
 - **Session handoff.** A compressed, versioned queue snapshot in a URL fragment, with a session-only JSON file as fallback. Import previews the snapshot, applies the directory identity rules, and replaces the session in one revision-checked write. [Phase 3.5](phase-3.5.md)
 
-The announcement importer, performance and casting interfaces, catalog content and editing, the song wheels, adaptive saga theming and customization, and GitHub Pages deployment are later work.
+- **Announcement importer.** Paste an existing Discord queue announcement, review a section-first mapping and a staged preview, and apply it as a new template, a replacement queue, or both in one write. Templates gained optional literal row formats, stored in snapshot version 4. Implemented and verified, and awaiting the owner's review. [Phase 4.1](phase-4.1.md)
+
+Performance and casting interfaces, catalog content and editing, the song wheels, adaptive saga theming and customization, and GitHub Pages deployment are later work.
 
 ## Roadmap and design handoffs
 
@@ -19,7 +21,7 @@ The announcement importer, performance and casting interfaces, catalog content a
 | Phase | Work |
 | --- | --- |
 | 4 | Complete. Dashboard implementation, including [expanded singer input](requirements.md#singer-input), refined under Handoff 01.1 |
-| 4.1 | [Discord template and queue importer](requirements.md#12-discord-template-and-queue-importer) |
+| 4.1 | Implemented, awaiting owner review. [Discord template and queue importer](requirements.md#12-discord-template-and-queue-importer), under the [approved import design](discord-announcement-import-design.md) |
 | 4.5 | Optional early preview deployment, after Phases 4 and 4.1 |
 | 5 | Song catalog and character casting, including performance modes and the session snapshot extension |
 | 6 | Embedded and standalone song wheels. Completes the wheel functionality and major features |
@@ -31,7 +33,7 @@ Design comes from the Rhapsode Design Lab in two [handoffs](requirements.md#desi
 
 The temporary GiraWheel link stays until the corresponding Rhapsode wheel is [publicly accessible](requirements.md#wheel-link-replacement), even if Phase 6 is already complete.
 
-Before working on a phase, read the [working decisions](technical-plan.md#working-decisions-for-upcoming-phases) for singer input, importer formatting, wheel links, and reduced motion. Only singer input is implemented.
+Before working on a phase, read the [working decisions](technical-plan.md#working-decisions-for-upcoming-phases) for singer input, importer formatting, wheel links, and reduced motion. Singer input and importer formatting are implemented.
 
 ## Architecture and conventions
 
@@ -39,10 +41,10 @@ React with strict TypeScript and Vite builds a static, backend-free app. React `
 
 | Area | Entry points and boundaries |
 | --- | --- |
-| UI and orchestration | [src/app.tsx](../src/app.tsx) owns the workspace, confirmation, save, share, navigation, and focus flow. [dashboard.tsx](../src/dashboard.tsx) and the other panels render and dispatch commands. [use-readiness.ts](../src/use-readiness.ts) holds the timer above the screens, and [use-incoming-session.ts](../src/use-incoming-session.ts) holds a link or file awaiting review. |
+| UI and orchestration | [src/app.tsx](../src/app.tsx) owns the workspace, confirmation, save, share, navigation, and focus flow, and holds the unfinished announcement import. [import-screen.tsx](../src/import-screen.tsx) with its mapping and preview parts renders the importer, and [replace-session.tsx](../src/replace-session.tsx) is the one replacement confirmation. [dashboard.tsx](../src/dashboard.tsx) and the other panels render and dispatch commands. [use-readiness.ts](../src/use-readiness.ts) holds the timer above the screens, and [use-incoming-session.ts](../src/use-incoming-session.ts) holds a link or file awaiting review. |
 | Layout fitting | [layout-fit.ts](../src/layout-fit.ts) holds the tested decisions for Holding size, preview collapse, and line truncation. [use-layout-fit.ts](../src/use-layout-fit.ts) measures the dashboard, and [use-holding-navigation.ts](../src/use-holding-navigation.ts) moves between the two lists. Their media queries match [dashboard.css](../src/styles/dashboard.css). |
 | Components and styles | [src/ui](../src/ui) has the dialog, popover, menu, icon, and feedback pieces. [src/styles](../src/styles) takes every color from the `--color-*` tokens derived in [theme.ts](../src/domain/theme.ts), apart from the dialog backdrop and shadow. Follow [ui-ux.md](ui-ux.md) and [handoff-01.1.md](handoff-01.1.md) for design changes. |
-| Domain | [src/domain](../src/domain) contains pure queue, identity, singer entry, directory, export, preview parsing, handoff, timer, and theme logic. `model.ts` defines session version 1 and snapshot/durable version 3. Queue entries have stable IDs and reference durable singers. Discord IDs remain strings. |
+| Domain | [src/domain](../src/domain) contains pure queue, identity, singer entry, directory, export, preview parsing, handoff, timer, and theme logic. `model.ts` defines session version 1 and snapshot/durable version 4. Announcement recognition, import planning, and template conversion are in the `announcement-*.ts` modules, and `list-style.ts` holds the template row formats. Queue entries have stable IDs and reference durable singers. Discord IDs remain strings. |
 | Persistence and input boundaries | [src/storage](../src/storage) validates and migrates older snapshots, checks cross-references, and commits session and durable data together. Backup envelope version 1 wraps the snapshot. Session snapshot version 1 has its own validator and limits. The IndexedDB transaction compares revisions before writing. Publish mutations to UI state after commit and keep failures visible. |
 | Clipboard | [src/clipboard.ts](../src/clipboard.ts) runs the commit-before-copy sequence. If copying fails after a commit, retry uses the exact committed announcement without another rotation. |
 
@@ -52,11 +54,11 @@ When a later phase adds songs, casting, history, or custom catalog entries to sh
 
 ## Verification baseline
 
-Use Node.js 22.12+ and npm 10+. Phase 4 was verified on Windows with Node 26.9.0 and npm 11.19.1. Use the [README commands](../README.md#local-development) for install, development, lint, strict type-check, tests, and build. There are **351 tests across 17 files**, with lint, type-check, and production build passing. The approved Phase 3.5 baseline was 154 tests across eight files. Vitest uses `fake-indexeddb` for storage integration tests. A native IndexedDB smoke check is available at `/tests/manual/indexed-db.html` on the Vite dev server.
+Use Node.js 22.12+ and npm 10+. Phase 4 was verified on Windows with Node 26.9.0 and npm 11.19.1. Use the [README commands](../README.md#local-development) for install, development, lint, strict type-check, tests, and build. There are **446 tests across 19 files**, with lint, type-check, and production build passing. The Phase 4 baseline was 351 tests across 17 files, and the approved Phase 3.5 baseline was 154 tests across eight files. Vitest uses `fake-indexeddb` for storage integration tests. A native IndexedDB smoke check is available at `/tests/manual/indexed-db.html` on the Vite dev server.
 
 Only the type-checker, the linter, the unit tests, the [browser tests](../tests/browser/README.md), and the build fail mechanically, and only when someone runs them. Type-checking and lint cover `src`, `tests/browser`, and `playwright.config.ts`. The repository has no CI, Git hooks, or agent hooks.
 
-Ten Playwright scenarios, added after Phase 4 and run with `npm run test:browser`, can be reproduced from a checkout. Their [README](../tests/browser/README.md#what-these-tests-do-not-show) states their limits.
+Eighteen Playwright scenarios, ten added after Phase 4 and eight for the Phase 4.1 importer, run with `npm run test:browser` and can be reproduced from a checkout. Their [README](../tests/browser/README.md#what-these-tests-do-not-show) states their limits.
 
 The scripted Phase 4 browser checks reported in the phase record used temporary scripts that are not in the repository. The owner keeps an archived copy outside it, which is a historical record rather than a portable suite. A checkout cannot rerun those checks, so treat their results as reported until reproduced. The new scenarios do not reproduce all of them.
 
@@ -66,6 +68,6 @@ Outstanding checks, including the background-tab run, speaker check, manual Disc
 
 ## Next assignment
 
-[Phase 4](roadmap.md#phase-4--dashboard-implementation) is approved and closed. The next phase is [Phase 4.1](roadmap.md#phase-41--discord-template-and-queue-importer). Its product requirements and interaction design will be finalized separately, so do not start it without authorization. Keep the approved dashboard design, and do not implement the [approved refinements](backlog.md#approved-non-blocking-refinements) without being asked.
+[Phase 4](roadmap.md#phase-4--dashboard-implementation) is approved and closed. [Phase 4.1](roadmap.md#phase-41--discord-template-and-queue-importer) is implemented and verified, and awaits the owner's review of its [record](phase-4.1.md), including its [decisions to confirm](phase-4.1.md#deviations-and-decisions-to-confirm) and the screenshots. Do not begin Phase 4.5 or Phase 5 without authorization. Keep the approved dashboard design, and do not implement the [approved refinements](backlog.md#approved-non-blocking-refinements) without being asked.
 
-The approved code baseline is the local Phase 4 checkpoint `e747031`, `feat: implement Rhapsode dashboard and approved UI refinements (Phase 4)`, which includes the Handoff 01.1 refinements and the record of formal approval. Nothing has been pushed or deployed. Further commits, pushing, and deploying need the owner's authorization.
+The last committed baseline is `4e66df0`, the Playwright regression suite, on top of the Phase 4 checkpoint `e747031`. The Phase 4.1 work, with the owner's pending changes to `AGENTS.md` and `.claude/settings.json` on commit attribution, is in the working tree and is not committed. Nothing has been pushed or deployed. Commits, pushing, and deploying need the owner's authorization.

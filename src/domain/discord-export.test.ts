@@ -2,9 +2,9 @@ import { expect, test } from "vitest";
 import { changeExport, renderDiscordExport, safeWheelUrl } from "./discord-export";
 import type { ExportCommand } from "./discord-export";
 import { emptySnapshot } from "./model";
-import type { SnapshotV3 } from "./model";
+import type { Snapshot } from "./model";
 
-function setup(): SnapshotV3 {
+function setup(): Snapshot {
   const snapshot = emptySnapshot();
   return {
     ...snapshot,
@@ -20,7 +20,7 @@ function setup(): SnapshotV3 {
   };
 }
 
-function changed(snapshot: SnapshotV3, command: ExportCommand) {
+function changed(snapshot: Snapshot, command: ExportCommand) {
   const result = changeExport(snapshot, command);
   if (result.kind === "rejected") throw new Error(result.message);
   return result.snapshot;

@@ -10,13 +10,15 @@ import { copyCommittedAdvance, copyText, writeClipboard } from "./clipboard";
 import type { CopyResult } from "./clipboard";
 import { Dashboard } from "./dashboard";
 import { DirectoryPanel } from "./directory-panel";
+import { usesQueue, usesTemplate } from "./domain/announcement-import";
+import type { ImportMode } from "./domain/announcement-import";
 import { changeDirectory, singerLabel } from "./domain/directory";
 import type { DirectoryCommand } from "./domain/directory";
 import { changeExport, renderDiscordExport } from "./domain/discord-export";
 import type { ExportCommand } from "./domain/discord-export";
 import { applyHandoff, createHandoff, hasUnsharedSessionData } from "./domain/handoff";
 import { emptySession, emptySnapshot } from "./domain/model";
-import type { Settings, SnapshotV3 } from "./domain/model";
+import type { Settings, Snapshot } from "./domain/model";
 import type { AddSinger, QueueCommand, UndoEntry } from "./domain/queue";
 import { describeAddition, describeQueueChange } from "./domain/queue-feedback";
 import { parseReadinessDuration, readinessOwner } from "./domain/readiness";
@@ -27,6 +29,9 @@ import { ExportPanel } from "./export-panel";
 import type { ExportNotice } from "./export-panel";
 import { ImportReview, PREPARING, ShareSurface } from "./handoff-panel";
 import type { ShareState } from "./handoff-panel";
+import { hasImportWork, newImportDraft } from "./import-draft";
+import type { ImportDraft } from "./import-draft";
+import { ImportScreen } from "./import-screen";
 import { ReadinessAnnouncer, ReadinessPanel } from "./readiness-panel";
 import { SettingsScreen } from "./settings-screen";
 import { isQueueUndo } from "./shortcuts";
@@ -133,6 +138,12 @@ export function App() {
   const [reviewPaused, setReviewPaused] = useState<number | null>(null);
   const [importNotice, setImportNotice] = useState<ExportNotice | null>(null);
   const [reveal, setReveal] = useState<{ singerId: string; key: number } | null>(null);
+  /** Kept outside the screens, so leaving the importer or reloading saved data does not lose it. */
+  const [importDraft, setImportDraft] = useState<ImportDraft | null>(null);
+  const [discardingImport, setDiscardingImport] = useState(false);
+  const [templateDirty, setTemplateDirty] = useState(false);
+  /** Remounts the template editor when an import deliberately discards its unsaved edits. */
+  const [templateEpoch, renewTemplateEditor] = useReducer((epoch: number) => epoch + 1, 0);
   const busy = useRef(false);
   /** What each undo step did, for the Undo button's description. */
   const undoLabels = useRef(new WeakMap<UndoEntry, string>());
@@ -307,7 +318,7 @@ export function App() {
     if (ready?.history.length) queueCommand({ type: "undo" }, focus);
   }
 
-  function add(inputs: readonly AddSinger[], after: (saved: SnapshotV3) => AddDraft) {
+  function add(inputs: readonly AddSinger[], after: (saved: Snapshot) => AddDraft) {
     if (!ready || blocked || busy.current) return;
     const result = addToSession(ready.snapshot, ready.history, inputs);
     if (!result.change) {
@@ -456,7 +467,7 @@ export function App() {
   /** Runs a share action on the saved session, refusing if another tab has saved since. */
   async function withSavedSession(
     failure: string, fail: (message: string) => void,
-    action: (session: ReturnType<typeof createHandoff>, snapshot: SnapshotV3, revision: Revision) => Promise<void> | void,
+    action: (session: ReturnType<typeof createHandoff>, snapshot: Snapshot, revision: Revision) => Promise<void> | void,
   ) {
     if (!ready || blocked || busy.current) return;
     busy.current = true;
@@ -562,6 +573,54 @@ export function App() {
     setFocusRequest({ ids: [target ?? (next === "dashboard" ? "now-playing" : "screen-heading")] });
   }
 
+  /** Every entry point opens the same importer. It only chooses the starting mode, and never replaces entered work. */
+  function openImporter(mode: ImportMode) {
+    if (!ready || locked) return;
+    const origin = screen === "import" ? importDraft?.origin ?? "dashboard" : screen;
+    setImportDraft(hasImportWork(importDraft) ?
+      { ...importDraft, note: "This is your unfinished import, in the mode you left it." } : newImportDraft(mode, origin));
+    navigate("import");
+  }
+
+  /** Nothing entered is thrown away without asking. */
+  function cancelAnnouncementImport() {
+    if (hasImportWork(importDraft)) setDiscardingImport(true);
+    else discardAnnouncementImport();
+  }
+
+  function discardAnnouncementImport() {
+    const origin = importDraft?.origin ?? "dashboard";
+    setDiscardingImport(false);
+    setImportDraft(null);
+    if (screen === "import") navigate(origin);
+    if (phase === "idle") report("info", "Import canceled. Your saved data is unchanged.");
+  }
+
+  /** Saves the reviewed import as one change. A failure keeps the draft. */
+  function applyAnnouncementImport(change: Change, mode: ImportMode, templateName: string) {
+    if (!ready || blocked || busy.current) return;
+    const template = `Template “${templateName}” saved and now in use.`;
+    const queue = "The readiness timer is inactive and Undo history is empty.";
+    void save({
+      change, resetTimer: usesQueue(mode),
+      success: mode === "template" ? template : mode === "queue" ? `Queue imported. ${queue}` :
+        `Queue imported. ${template} ${queue}`,
+      focus: usesQueue(mode) ? ["now-playing", "screen-heading"] : ["screen-heading"],
+      onSaved: () => {
+        const next: Screen = usesQueue(mode) ? "dashboard" : "template";
+        setImportDraft(null);
+        if (usesTemplate(mode)) renewTemplateEditor();
+        // Not navigate(), which would clear the success message.
+        setScreen(next);
+        setVisited((seen) => seen.has(next) ? seen : new Set([...seen, next]));
+        if (usesQueue(mode)) {
+          setAddDraft(EMPTY_DRAFT);
+          setAddResult("");
+        }
+      },
+    });
+  }
+
   const incomingKey = handoff.incoming?.key;
   // A new link or file replaces whatever transient surface was open.
   useEffect(() => {
@@ -587,7 +646,7 @@ export function App() {
   }, []);
 
   const importShown = handoff.incoming !== null && pending === null && reviewPaused !== handoff.incoming.key;
-  const modalOpen = pending !== null || importShown;
+  const modalOpen = pending !== null || importShown || discardingImport;
   const lastStep = ready?.history.at(-1);
   const undoDescription = lastStep ? undoLabels.current.get(lastStep) ?? "The last queue change." : undefined;
 
@@ -644,6 +703,9 @@ export function App() {
         { label: "Export session file", onSelect: () => downloadSession("menu"),
           unavailable: (!ready || locked) && "Saved data is not available." },
         "separator",
+        { label: "Import Discord announcement…", onSelect: () => openImporter("queue"),
+          unavailable: (!ready || locked) && "Saved data is not available." },
+        "separator",
         { label: "New session…", onSelect: newSession, unavailable: (!ready || locked) && "Saved data is not available." },
         { label: "Backup and restore", onSelect: () => navigate("settings", "application-data"),
           unavailable: !ready && "Saved data is not available." },
@@ -665,6 +727,17 @@ export function App() {
         <span className="note__actions">
           <button type="button" className="button button--compact" onClick={() => setReviewPaused(null)}>Return to review</button>
           <button type="button" className="button button--compact" onClick={cancelImport}>Cancel import</button>
+        </span>
+      </Note>
+    </div>}
+    {hasImportWork(importDraft) && screen !== "import" && <div className="banner">
+      <Note tone="info" role="status">
+        <span>A Discord announcement import is unfinished. Nothing from it has been saved, and reloading the page discards it.</span>
+        <span className="note__actions">
+          <button type="button" className="button button--compact" onClick={() => openImporter(importDraft.mode)}>
+            Return to import
+          </button>
+          <button type="button" className="button button--compact" onClick={cancelAnnouncementImport}>Discard import…</button>
         </span>
       </Note>
     </div>}
@@ -703,7 +776,8 @@ export function App() {
             feedback={dashboardShown && noticeContent}
             openAdd={() => { setAddResult(""); setAddOpen(true); }}
             addDraftCount={addDraft.text ? unfinishedEntries(ready.snapshot, addDraft) : 0}
-            suppressSurfaces={!dashboardShown || modalOpen} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen} />
+            suppressSurfaces={!dashboardShown || modalOpen} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
+            importQueue={() => openImporter("queue")} />
           <ExportPanel message={announcement} mentionMode={ready.snapshot.durable.settings.discordExport.mode}
             previewMode={previewMode} setPreviewMode={setPreviewMode} notice={exportNotice} canRetry={copyRetry !== null}
             previewCollapsed={previewCollapsed} setPreviewCollapsed={(collapsed) => {
@@ -727,9 +801,17 @@ export function App() {
             suppressed={screen !== "singers" || modalOpen} />
         </div>}
         {visited.has("template") && <div hidden={screen !== "template"}>
-          <TemplateScreen snapshot={ready.snapshot} message={announcement} previewMode={previewMode}
-            setPreviewMode={setPreviewMode} apply={exportCommand} suppressed={screen !== "template" || modalOpen} />
+          <TemplateScreen key={templateEpoch} snapshot={ready.snapshot} message={announcement} previewMode={previewMode}
+            setPreviewMode={setPreviewMode} apply={exportCommand} suppressed={screen !== "template" || modalOpen}
+            importDesign={() => openImporter("template")} onDirtyChange={setTemplateDirty} />
         </div>}
+        {screen === "import" && importDraft && <ImportScreen snapshot={ready.snapshot} history={ready.history}
+          revision={ready.revision} draft={importDraft} setDraft={setImportDraft} disabled={blocked} locked={locked}
+          suppressed={modalOpen} cancel={cancelAnnouncementImport}
+          startOver={() => setImportDraft(newImportDraft(importDraft.mode, importDraft.origin))}
+          apply={applyAnnouncementImport} exportCurrent={() => downloadSession("import")} exportNotice={importNotice}
+          clearExportNotice={() => setImportNotice(null)} templateEditsUnsaved={templateDirty}
+          focus={(id) => setFocusRequest({ ids: [id] })} />}
         {screen === "settings" && <SettingsScreen settings={ready.snapshot.durable.settings} saveDuration={saveDuration}
           saveTheme={(next) => saveSettings({ theme: next }, "Color theme saved.")}
           exportBackup={backup} restoreBackup={(file) => void importBackup(file)} />}
@@ -784,6 +866,15 @@ export function App() {
       <button type="button" className="button button--danger" onClick={() => void save(pending.draft)}>{pending.button}</button>
     </>}>
       <p>{pending.text}</p>
+    </Dialog>}
+
+    {discardingImport && importDraft && !pending && !importShown && <Dialog title="Discard this import?" size="small"
+      onDismiss={() => setDiscardingImport(false)} footer={<>
+        <button type="button" className="button" data-autofocus onClick={() => setDiscardingImport(false)}>Keep import</button>
+        <button type="button" className="button button--danger" onClick={discardAnnouncementImport}>Discard import</button>
+      </>}>
+      <p>The pasted announcement and your corrections are not saved anywhere, so they will be lost. Your saved data is not
+        affected.</p>
     </Dialog>}
 
     {handoff.incoming && importShown && <ImportReview key={handoff.incoming.key} incoming={handoff.incoming}

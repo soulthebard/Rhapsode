@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { editValues, matchSummary, sameValues, visibleRecords } from "./directory-view";
 import { DEFAULT_TEMPLATE, renderDiscordExport, renderDraftExport, splitExportNotes, WHEEL_URL_MISSING } from "./discord-export";
 import { emptySnapshot } from "./model";
-import type { Singer, SnapshotV3 } from "./model";
+import type { Singer, Snapshot } from "./model";
 import { returnTarget } from "./queue-feedback";
 import { sessionSummary } from "./session-place";
 import { parseSingerInput, planAdditions, singleTarget } from "./singer-input";
@@ -16,7 +16,7 @@ const directory: readonly Singer[] = [
 ];
 
 /** alpha is Now Playing, bravo is waiting, charlie is on hold. */
-function session(): SnapshotV3 {
+function session(): Snapshot {
   const base = emptySnapshot();
   return {
     ...base,

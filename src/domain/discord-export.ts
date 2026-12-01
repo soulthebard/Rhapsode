@@ -1,5 +1,6 @@
 import { isDiscordUserId, normalizeUsername } from "./identity";
-import type { ExportTemplate, MentionMode, SnapshotV3 } from "./model";
+import { formatRow, insideCode, isTemplateLists } from "./list-style";
+import type { ExportTemplate, ListStyle, MentionMode, Snapshot, TemplateLists } from "./model";
 
 const DEFAULT_MARKDOWN = [
   "# Now Playing: {{current}}",
@@ -32,9 +33,9 @@ export function splitExportNotes(warnings: readonly string[]) {
 }
 
 /** The announcement a template would produce, without saving or selecting it. */
-export function renderDraftExport(snapshot: SnapshotV3, markdown: string) {
+export function renderDraftExport(snapshot: Snapshot, markdown: string, lists?: TemplateLists) {
   const { settings } = snapshot.durable;
-  const draft = { id: "unsaved-draft", name: "Unsaved draft", markdown };
+  const draft = { id: "unsaved-draft", name: "Unsaved draft", markdown, ...(lists ? { lists } : {}) };
   return renderDiscordExport({
     ...snapshot,
     durable: {
@@ -61,17 +62,19 @@ export function safeWheelUrl(input: string): string | undefined {
   }
 }
 
-export function selectedTemplate(snapshot: SnapshotV3): ExportTemplate | undefined {
+export function selectedTemplate(snapshot: Snapshot): ExportTemplate | undefined {
   const { templates, settings } = snapshot.durable;
   return templates.find(({ id }) => id === settings.discordExport.templateId);
 }
 
-export function renderDiscordExport(snapshot: SnapshotV3) {
+export function renderDiscordExport(snapshot: Snapshot) {
   const { settings, directory } = snapshot.durable;
   const { active, held } = snapshot.session.queue;
   const singers = new Map(directory.map((singer) => [singer.id, singer]));
   const warnings: string[] = [];
-  const markdown = (selectedTemplate(snapshot)?.markdown ?? DEFAULT_MARKDOWN).replace(/\r\n?/g, "\n");
+  const template = selectedTemplate(snapshot);
+  const markdown = (template?.markdown ?? DEFAULT_MARKDOWN).replace(/\r\n?/g, "\n");
+  const lists = template?.lists;
   const tokens = unknownTokens(markdown);
   if (tokens.length) warnings.push("Unknown template fields will be copied verbatim.");
   const wheelUrl = settings.externalWheelUrl ? safeWheelUrl(settings.externalWheelUrl) : undefined;
@@ -106,15 +109,32 @@ export function renderDiscordExport(snapshot: SnapshotV3) {
     return `@${plain(name)}`;
   }
 
-  const text = markdown.replace(TOKEN, (original: string, key: string) => {
+  /** A template's own rows. Used only when it has a list style, so other templates are unaffected. */
+  function styledList(entries: typeof active, style: ListStyle, position: number) {
+    if (!entries.length) return style.empty ?? "";
+    const code = insideCode(markdown, position);
+    return entries.map(({ singerId }, index) => {
+      const name = username(singerId) ?? "(Unknown singer)";
+      // An "@" written before the name must not turn these two into a mass mention.
+      const mass = style.prefix.endsWith("@") && !style.numbering && (name === "everyone" || name === "here");
+      if (mass) warnings.push(`The @ sign was omitted for the reserved name ${name}.`);
+      const row = mass ? { ...style, prefix: style.prefix.slice(0, -1) } : style;
+      return formatRow(row, code ? name : plain(name), index);
+    }).join(style.separator);
+  }
+
+  const text = markdown.replace(TOKEN, (original: string, key: string, position: number) => {
     const token = key.trim();
     used.add(token);
     switch (token) {
       case "current": return mention(0);
       case "next": return mention(1);
       case "queue":
+        if (lists?.queue) return styledList(active.slice(lists.queue.includesNext ? 1 : 2), lists.queue, position);
         return active.slice(2).map(({ singerId }) => `- ${plain(username(singerId) ?? "(Unknown singer)")}`).join("\n");
       case "held": {
+        // A styled list writes only its rows, so the template's own text decides any code block.
+        if (lists?.held) return styledList(held, lists.held, position);
         const rows = held.map(({ singerId }) => `- ${username(singerId) ?? "(Unknown singer)"}`).join("\n");
         return ["```", rows || "(none)", "```"].join("\n");
       }
@@ -139,9 +159,9 @@ export type ExportCommand =
   | { type: "save-template"; template: ExportTemplate; create: boolean }
   | { type: "delete-template"; id: string };
 
-type ExportChange = { kind: "changed"; snapshot: SnapshotV3 } | { kind: "rejected"; message: string };
+type ExportChange = { kind: "changed"; snapshot: Snapshot } | { kind: "rejected"; message: string };
 
-export function changeExport(snapshot: SnapshotV3, command: ExportCommand): ExportChange {
+export function changeExport(snapshot: Snapshot, command: ExportCommand): ExportChange {
   const { settings, templates } = snapshot.durable;
   const config = settings.discordExport;
   const changed = (next: typeof settings, nextTemplates = templates): ExportChange => ({
@@ -164,8 +184,11 @@ export function changeExport(snapshot: SnapshotV3, command: ExportCommand): Expo
       return changed(url ? { ...other, externalWheelUrl: url } : other);
     }
     case "save-template": {
-      const { id, markdown } = command.template;
+      const { id, markdown, lists } = command.template;
       const name = command.template.name.trim();
+      if (lists !== undefined && !isTemplateLists(lists)) {
+        return reject("A list row format is too long or holds characters it cannot use.");
+      }
       if (!name || name.length > 80 || !markdown.trim()) return reject("Enter a template name of up to 80 characters and some Markdown.");
       if (!id || command.create === exists(id)) return reject("The template list changed. Select the template again.");
       const tokens = unknownTokens(markdown);
@@ -173,7 +196,7 @@ export function changeExport(snapshot: SnapshotV3, command: ExportCommand): Expo
       if ([DEFAULT_TEMPLATE, ...templates.filter((template) => template.id !== id)].some(
         (template) => template.name.toLowerCase() === name.toLowerCase(),
       )) return reject("Choose a different template name.");
-      const template = { id, name, markdown };
+      const template = { id, name, markdown, ...(lists?.queue || lists?.held ? { lists } : {}) };
       return withConfig({ ...config, templateId: id }, command.create ? [...templates, template] :
         templates.map((old) => old.id === id ? template : old));
     }

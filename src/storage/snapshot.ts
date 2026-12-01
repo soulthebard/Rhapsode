@@ -1,5 +1,8 @@
 import { identityKey, isDiscordUserId, normalizeAlias, normalizeUsername } from "../domain/identity";
-import type { Character, ExportTemplate, Musical, Performance, Queue, QueueEntry, SettingsV3, Singer, SnapshotV3, Song } from "../domain/model";
+import { isTemplateLists } from "../domain/list-style";
+import type { Character, ExportTemplate, Musical, Performance, Queue, QueueEntry, SettingsV3, Singer, Snapshot, Song } from "../domain/model";
+
+type Version = 1 | 2 | 3 | 4;
 
 export const BACKUP_LIMIT = 5 * 1024 * 1024;
 const FORMAT = "rhapsode-backup";
@@ -26,7 +29,7 @@ function unique<T>(items: readonly T[], key: (item: T) => string) {
   return new Set(items.map(key)).size === items.length;
 }
 
-function singer(value: unknown, version: 1 | 2 | 3): value is Singer {
+function singer(value: unknown, version: Version): value is Singer {
   if (!isRecord(value, ["id", "username", "discordUserId", "nickname", ...(version >= 2 ? ["aliases"] : [])])) return false;
   const { id, username, discordUserId, nickname, aliases } = value;
   return text(id) && text(username) && normalizeUsername(username) === username &&
@@ -55,13 +58,14 @@ function musical(value: unknown): value is Musical {
     list(value.sagas, saga) && unique(value.sagas, (entry) => entry.id);
 }
 
-function template(value: unknown): value is ExportTemplate {
-  return isRecord(value, ["id", "name", "markdown"]) && text(value.id) && text(value.name) &&
-    typeof value.markdown === "string";
+function template(value: unknown, version: Version): value is ExportTemplate {
+  return isRecord(value, ["id", "name", "markdown", ...(version >= 4 ? ["lists"] : [])]) && text(value.id) &&
+    text(value.name) && typeof value.markdown === "string" &&
+    (value.lists === undefined || isTemplateLists(value.lists));
 }
 
-function settings(value: unknown, version: 1 | 2 | 3): SettingsV3 | undefined {
-  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version === 3 ? ["discordExport"] : [])])) return undefined;
+function settings(value: unknown, version: Version): SettingsV3 | undefined {
+  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : [])])) return undefined;
   const { readinessDurationMs, wheelSound, externalWheelUrl, theme } = value;
   if (typeof readinessDurationMs !== "number" || !Number.isSafeInteger(readinessDurationMs) ||
       readinessDurationMs <= 0 || typeof wheelSound !== "boolean" ||
@@ -70,7 +74,7 @@ function settings(value: unknown, version: 1 | 2 | 3): SettingsV3 | undefined {
   const decodedTheme: SettingsV3["theme"] | undefined = theme.mode === "fixed" && text(theme.themeId) ? { mode: "fixed", themeId: theme.themeId } :
     (theme.mode === "adaptive" || theme.mode === "neutral") && theme.themeId === undefined ? { mode: theme.mode } : undefined;
   if (!decodedTheme) return undefined;
-  const exported = version === 3 ? value.discordExport : { mode: "username" };
+  const exported = version >= 3 ? value.discordExport : { mode: "username" };
   if (!isRecord(exported, ["mode", "templateId"]) || (exported.mode !== "username" && exported.mode !== "id") ||
       (exported.templateId !== undefined && !text(exported.templateId))) return undefined;
   return {
@@ -99,10 +103,10 @@ function performance(value: unknown): value is Performance {
       (value.mode === "solo" || value.mode === "unspecified") && value.cast === undefined);
 }
 
-export function decodeSnapshot(value: unknown): SnapshotV3 {
+export function decodeSnapshot(value: unknown): Snapshot {
   if (!isRecord(value) || !("version" in value)) throw new SnapshotError("The saved snapshot has an invalid structure.");
   const { version, session, durable } = value;
-  if (version !== 1 && version !== 2 && version !== 3) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
   if (!isRecord(value, ["version", "session", "durable"])) throw new SnapshotError("The saved snapshot has an invalid structure.");
   if (!isRecord(session, ["version", "queue", "performance", "performedSongIds"]) ||
       !isRecord(durable, ["version", "directory", "catalog", "templates", "settings"])) {
@@ -114,7 +118,8 @@ export function decodeSnapshot(value: unknown): SnapshotV3 {
   }
   const decodedSettings = settings(durable.settings, version);
   if (!list(durable.directory, (item): item is Singer => singer(item, version)) ||
-      !list(durable.catalog, musical) || !list(durable.templates, template) || !decodedSettings) {
+      !list(durable.catalog, musical) || !list(durable.templates, (item): item is ExportTemplate => template(item, version)) ||
+      !decodedSettings) {
     throw new SnapshotError("The directory, catalog, templates, or settings contain invalid values.");
   }
   const { templateId } = decodedSettings.discordExport;
@@ -157,17 +162,17 @@ export function decodeSnapshot(value: unknown): SnapshotV3 {
     throw new SnapshotError("The catalog, templates, or performance contain duplicate or missing IDs.");
   }
   return {
-    version: 3,
+    version: 4,
     session: { version: 1, queue: session.queue, performance: session.performance, performedSongIds: session.performedSongIds },
-    durable: { version: 3, directory, catalog: durable.catalog, templates: durable.templates, settings: decodedSettings },
+    durable: { version: 4, directory, catalog: durable.catalog, templates: durable.templates, settings: decodedSettings },
   };
 }
 
-export function encodeBackup(snapshot: SnapshotV3) {
+export function encodeBackup(snapshot: Snapshot) {
   return JSON.stringify({ format: FORMAT, version: 1, snapshot });
 }
 
-export function decodeBackup(source: string): SnapshotV3 {
+export function decodeBackup(source: string): Snapshot {
   if (new TextEncoder().encode(source).byteLength > BACKUP_LIMIT) throw new SnapshotError("Choose a backup no larger than 5 MiB.");
   let data: unknown;
   try {

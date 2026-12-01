@@ -1,17 +1,17 @@
 import { emptySnapshot } from "../domain/model";
-import type { SnapshotV3 } from "../domain/model";
+import type { Snapshot } from "../domain/model";
 import type { UndoEntry } from "../domain/queue";
 import { readSnapshot, StorageConflict, writeSnapshot } from "./indexed-db";
 import type { Revision } from "./indexed-db";
 import { BACKUP_LIMIT, decodeSnapshot, encodeBackup } from "./snapshot";
 
-export type ReadyWorkspace = { kind: "ready"; revision: Revision; snapshot: SnapshotV3; history: readonly UndoEntry[] };
+export type ReadyWorkspace = { kind: "ready"; revision: Revision; snapshot: Snapshot; history: readonly UndoEntry[] };
 
 export type Workspace =
   | ReadyWorkspace
   | { kind: "recovery"; revision: Revision; raw: unknown; error: string };
 
-export type Change = { readonly snapshot: SnapshotV3; readonly history: readonly UndoEntry[] };
+export type Change = { readonly snapshot: Snapshot; readonly history: readonly UndoEntry[] };
 
 export async function loadWorkspace(name: string): Promise<Workspace> {
   const { revision, raw } = await readSnapshot(name);
@@ -24,7 +24,7 @@ export async function loadWorkspace(name: string): Promise<Workspace> {
 }
 
 /** The saved snapshot, provided it is still the revision this tab is showing. */
-export async function readCommitted(name: string, revision: Revision): Promise<SnapshotV3> {
+export async function readCommitted(name: string, revision: Revision): Promise<Snapshot> {
   const stored = await readSnapshot(name);
   if (stored.revision !== revision) throw new StorageConflict();
   return revision === undefined ? emptySnapshot() : decodeSnapshot(stored.raw);

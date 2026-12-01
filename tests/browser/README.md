@@ -44,6 +44,7 @@ Watching a run in a visible window (`--headed`) also needs the full browser, fro
 | --- | --- |
 | `announcement-recovery.e2e.ts` | A failed Advance & Copy advances once, and Retry copy, on the dashboard and in the expanded preview, writes the same text without advancing again. A later queue or settings change cancels the retry and says so |
 | `import-review.e2e.ts` | Cancel changes nothing and clears a shared link. A save from another tab blocks replacement until it is reviewed again. Replacement keeps order, directory, and settings, adds only new singers, and leaves the timer inactive. A rejected file and an identity conflict change nothing |
+| `discord-import.e2e.ts` | The three entry points start the importer in their modes, and entered work is kept until the manager discards it. Template only saves one new template and changes nothing else, and hostile announcement text stays text. Both saves the session, directory, and template together and shows both in the confirmation, and a write that fails saves none of it. A review made stale by another tab must be checked again. Corrections are made by keyboard, survive a source edit, and a whole import is finished from the keyboard. At 320 px with touch, the review fits and can be tapped through |
 | `data-and-input.e2e.ts` | A reload restores the queue. An exported backup restores the same data. An unsaved, hostile template draft is not saved, creates no elements, and requests nothing remote. A partial bulk add keeps what it could not add and undoes in one step |
 
 ## Conventions
@@ -63,7 +64,8 @@ Watching a run in a visible window (`--headed`) also needs the full browser, fro
 - The clipboard is simulated, so these tests cannot show that a real browser allows a copy.
 - Files are given to the file input, so the system file picker is not exercised. Downloads are captured by Playwright.
 - The app is a local production build. A deployed address, the repository subpath, and a handoff between two browser profiles are not covered.
-- Keyboard reach, focus order, layout capacity, drag and drop, touch, timer expiry, and sound are not covered.
+- Keyboard reach, focus order, layout capacity, drag and drop, touch, timer expiry, and sound are not covered, except that the importer is finished once by keyboard, and its review is tapped through at one narrow size with emulated touch. Neither is an audit of focus order or touch targets.
+- The write failure in the importer tests is made by replacing `IDBObjectStore.put` once inside the page. It shows that nothing is saved when the write fails, not how a real disk or quota failure behaves.
 - Role and name locators are not an accessibility audit. No scanner or screen reader runs, and nothing here establishes WCAG conformance.
 - Discord is not involved.
 - Tests depend on visible wording and accessible names. An intended wording change needs a matching test change.

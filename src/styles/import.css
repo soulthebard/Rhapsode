@@ -1,0 +1,106 @@
+/* The announcement importer and list row formats. Colors come only from the --color-* tokens. */
+
+/* The source step uses the form column. The review is wider, for two columns. */
+.screen.importer { max-width: 48rem; padding-bottom: 1rem; }
+.screen.importer--review { max-width: 70rem; }
+
+.check { display: inline-flex; align-items: center; justify-self: start; gap: 0.5rem; min-height: 1.75rem; cursor: pointer; }
+.check input { width: 1rem; height: 1rem; margin: 0; }
+
+.mode-choices small { margin: 0; }
+.choices .check { padding: 0; }
+
+.importer__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.importer__consequence { flex-basis: 100%; }
+
+.importer__columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.importer__mapping { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
+.importer__preview { min-width: 0; }
+.importer__preview h4 { margin: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; }
+.importer__totals { font-weight: 600; }
+
+/* Kept in reach while a long review scrolls. */
+.importer__footer { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.625rem 0; border-top: 1px solid var(--color-divider); background: var(--color-canvas); }
+.importer__readiness { min-width: 0; font-size: 0.8125rem; font-weight: 600; overflow-wrap: anywhere; }
+.importer__footer .button-row { margin-inline-start: auto; justify-content: flex-end; }
+
+/* Focus targets stay clear of the pinned footer. */
+.importer [tabindex], .importer input, .importer select, .importer button { scroll-margin-block: 1rem 6rem; }
+
+.region-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.region { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.625rem 0.75rem; border: 1px solid var(--color-divider); border-inline-start-width: 3px; border-radius: var(--radius-panel); background: var(--color-surface); }
+.region--attention { border-inline-start-color: var(--color-warning); }
+.region--blocked { border-inline-start-color: var(--color-danger); }
+.region__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.region__where { margin-inline-start: 0.25rem; color: var(--color-secondary-foreground); font-size: 0.8125rem; font-weight: 400; }
+.region__status { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.8125rem; }
+.region--ready .region__status > .icon { color: var(--color-success); }
+.region--attention .region__status > .icon { color: var(--color-warning); }
+.region--blocked .region__status > .icon { color: var(--color-danger); }
+.region--quiet .region__status { color: var(--color-secondary-foreground); }
+.region__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.region__role { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 0; font-weight: 500; }
+.region__role select { width: auto; max-width: 100%; }
+
+/* Source text is shown as written, including its spacing. */
+.source-sample { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
+.source-sample code, .source-lines code, .source-lines__single { font-family: var(--font-ui); font-size: 0.8125rem; line-height: 1.125rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-secondary-foreground); }
+.source-lines { margin: 0; padding: 0.375rem 0.5rem 0.375rem 2.75rem; border: 1px solid var(--color-divider); border-radius: var(--radius-control); background: var(--color-canvas); }
+.source-lines li::marker { color: var(--color-secondary-foreground); font-size: 0.75rem; }
+.source-lines code { color: var(--color-foreground); }
+
+.issue { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; border-radius: var(--radius-control); }
+.issue .note__body strong { margin-inline-end: 0.125rem; }
+.issue__actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; padding-inline-start: 1.5rem; }
+.issue__actions:empty { display: none; }
+.issue__actions .button { min-width: 0; overflow-wrap: anywhere; }
+
+.singer-text { display: flex; flex-wrap: wrap; align-items: flex-end; flex: 1 1 100%; gap: 0.5rem; }
+.singer-text .field { flex: 1 1 12rem; }
+.singer-text > p { flex-basis: 100%; }
+
+.entry__role { width: auto; max-width: 100%; margin-inline-start: auto; font-size: 0.8125rem; }
+.entry__note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; color: var(--color-secondary-foreground); font-size: 0.8125rem; }
+.identity { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.identity:empty { display: none; }
+.identity .entry__resolve, .identity__assign { padding-inline-start: 1.5rem; }
+.entry--quiet .entry__name { color: var(--color-secondary-foreground); font-weight: 400; }
+
+.adjust__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; padding-top: 0.375rem; }
+.adjust__range { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; }
+.adjust__body > .button { justify-self: start; }
+
+.row-style { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem 0.75rem 0.75rem; border: 1px solid var(--color-divider); border-radius: var(--radius-control); }
+.row-style legend { padding: 0 0.25rem; font-weight: 600; overflow-wrap: anywhere; }
+.row-style__sample code { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-ui); font-weight: 600; }
+.row-style__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; align-items: end; }
+.adjust__range { align-items: end; }
+.row-style > .button { justify-self: start; }
+.row-formats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+
+.effects { display: grid; gap: 0.25rem; margin: 0; padding-inline-start: 1.25rem; overflow-wrap: anywhere; }
+.template-source > pre { max-height: 16rem; margin: 0.375rem 0; overflow: auto; padding: 0.375rem 0.75rem; }
+.template-source code { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-ui); }
+
+.queue__empty .queue__import { display: block; margin-top: 0.375rem; padding-inline: 0; text-align: start; }
+
+@media (pointer: coarse) {
+  .check { min-height: 2.75rem; }
+  .importer input:not([type="radio"], [type="checkbox"]), .importer select { min-height: 2.75rem; }
+}
+
+/* Two columns once each has room to be read. */
+@media (min-width: 56em) {
+  .importer__columns { grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); }
+  .importer__to-preview { display: none; }
+}
+
+/* With enough height, the result stays beside the part being corrected. */
+@media (min-width: 56em) and (min-height: 40em) {
+  .importer__preview { position: sticky; top: 0.5rem; max-height: calc(100vh - 5.5rem); max-height: calc(100dvh - 5.5rem); overflow: auto; }
+}
+
+/* In a short window nothing stays pinned over the content. */
+@media (max-height: 30em) {
+  .importer__footer { position: static; }
+}

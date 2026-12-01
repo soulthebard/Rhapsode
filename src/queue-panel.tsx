@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { DragEvent, ReactNode } from "react";
-import type { QueueEntry, Singer, SnapshotV3 } from "./domain/model";
+import type { QueueEntry, Singer, Snapshot } from "./domain/model";
 import { SingerName } from "./singer-surfaces";
 import { useHoldingNavigation } from "./use-holding-navigation";
 import { useHoldingFit } from "./use-layout-fit";
@@ -34,8 +34,12 @@ function Grip({ entry, singer, onEnd }: { entry: QueueEntry; singer: Singer; onE
   </span>;
 }
 
-export function QueuePanel({ snapshot, feedback, holdingOpen, setHoldingOpen, openAdd, addDraftCount, act, openSurface, drop }: {
-  snapshot: SnapshotV3;
+export function QueuePanel({
+  snapshot, feedback, holdingOpen, setHoldingOpen, openAdd, addDraftCount, act, openSurface, drop, importQueue,
+}: {
+  snapshot: Snapshot;
+  /** Offered only while the whole queue is empty. */
+  importQueue: () => void;
   feedback: ReactNode;
   holdingOpen: boolean;
   setHoldingOpen: (open: boolean) => void;
@@ -123,6 +127,8 @@ export function QueuePanel({ snapshot, feedback, holdingOpen, setHoldingOpen, op
           {active.length > 0 ? "No one is waiting after the current singer." :
             held.length > 0 ? "No one is in the rotation. Return a held singer or add one." :
             "The queue is empty. Add a singer to begin."}
+          {active.length === 0 && held.length === 0 && <button type="button" className="link-button queue__import"
+            data-focus="import-queue" onClick={importQueue}>Import an existing Discord queue</button>}
         </p>}
         <ol className="rows" aria-label="Waiting singers">
           {waiting.map((entry, index) => {
