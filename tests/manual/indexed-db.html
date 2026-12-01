@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" />
+  <title>Rhapsode IndexedDB smoke test</title>
+  <main><h1>IndexedDB smoke test</h1><p id="result" role="status">Running</p></main>
+  <script type="module">
+    import { readSnapshot, StorageConflict, writeSnapshot } from "/src/storage/indexed-db.ts";
+    const name = "rhapsode-phase3-smoke-" + crypto.randomUUID();
+    const result = document.getElementById("result");
+    function check(condition, message) {
+      if (!condition) throw new Error(message);
+    }
+    try {
+      const snapshot = {
+        version: 3,
+        session: {
+          version: 1,
+          queue: { active: [{ id: "entry-a", singerId: "singer-a" }], held: [] },
+          performance: { mode: "unspecified" },
+          performedSongIds: [],
+        },
+        durable: {
+          version: 3,
+          directory: [{ id: "singer-a", username: "smoke_test" }],
+          catalog: [],
+          templates: [],
+          settings: {
+            readinessDurationMs: 120000, wheelSound: false, theme: { mode: "neutral" },
+            discordExport: { mode: "username" },
+          },
+        },
+      };
+      check((await readSnapshot(name)).revision === undefined, "New database is not empty.");
+      const revision = await writeSnapshot(name, undefined, snapshot);
+      check(JSON.stringify((await readSnapshot(name)).raw) === JSON.stringify(snapshot), "Reopened snapshot differs.");
+      let rejected = false;
+      try {
+        await writeSnapshot(name, revision, { ...snapshot, uncloneable: () => {} });
+      } catch {
+        rejected = true;
+      }
+      check(rejected, "Invalid transaction unexpectedly committed.");
+      check(JSON.stringify((await readSnapshot(name)).raw) === JSON.stringify(snapshot), "Failed write changed the stored snapshot.");
+      let conflict = false;
+      try {
+        await writeSnapshot(name, undefined, snapshot);
+      } catch (error) {
+        conflict = error instanceof StorageConflict;
+      }
+      check(conflict, "A stale revision unexpectedly committed.");
+      const emptySession = { ...snapshot.session, queue: { active: [], held: [] } };
+      await writeSnapshot(name, revision, { ...snapshot, session: emptySession });
+      check(JSON.stringify((await readSnapshot(name)).raw) === JSON.stringify({ ...snapshot, session: emptySession }), "Session replacement changed durable data.");
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase(name);
+        request.onsuccess = resolve;
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error("Snapshot connection did not close."));
+      });
+      result.textContent = "Passed. Round trip, rejected write, stale revision, session replacement, and connection teardown.";
+    } catch (error) {
+      result.textContent = "Failed. " + error.message;
+    }
+  </script>
+</html>

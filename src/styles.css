@@ -1,0 +1,150 @@
+:root {
+  color-scheme: light dark;
+  --surface: Canvas;
+  --text: CanvasText;
+  --border: color-mix(in srgb, CanvasText 30%, Canvas);
+  --space: 0.75rem;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface);
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: calc(var(--space) * 2);
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+section, form {
+  display: grid;
+  gap: var(--space);
+}
+
+section {
+  margin-block-start: calc(var(--space) * 2);
+}
+
+.workspace {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.entries {
+  display: grid;
+  gap: var(--space);
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.entries > li, .confirmation {
+  border: 1px solid var(--border);
+  padding: var(--space);
+  overflow-wrap: anywhere;
+}
+
+.entries .actions, .entries details, .entries form, label > input, label > textarea {
+  margin-block-start: 0.25rem;
+}
+
+.suggestions {
+  list-style: none;
+  padding: 0;
+}
+
+.suggestions > li {
+  border: 0;
+  padding: 0;
+}
+
+.status {
+  white-space: pre-wrap;
+}
+
+nav {
+  margin-block-start: var(--space);
+}
+
+.primary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 0.4rem;
+  background: var(--surface);
+}
+
+.primary > .actions {
+  align-items: center;
+}
+
+.primary > .status {
+  margin-block-start: 0.25rem;
+}
+
+.readiness h2 {
+  font-size: 1.1rem;
+}
+
+.timer-controls {
+  align-items: center;
+}
+
+.timer-controls strong {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.export-text {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, monospace;
+}
+
+.export-warnings {
+  margin: 0;
+}
+
+#discord-preview {
+  scroll-margin-top: 6rem;
+}
+
+.drag-handle, .drop-zone {
+  border: 1px dashed var(--border);
+  padding: 0.25rem 0.5rem;
+}
+
+.drag-handle {
+  cursor: grab;
+}
+
+label > input, label > textarea {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+}
+
+button, input, select, textarea {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+  max-width: 100%;
+}
+
+input {
+  min-width: 0;
+}
