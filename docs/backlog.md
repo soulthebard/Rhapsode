@@ -70,7 +70,7 @@ Approved for the backlog and not yet implemented. Items without their own date w
 
 - **Pasting a link into Rhapsode.** A field that accepts a pasted link would let a recipient import a link made at another address. Session files cover this today.
 - **Session file name.** Downloads are always `rhapsode-session.json`. Consider adding the creation time if managers keep several.
-- **Browser automation.** Browser checks were run with real key presses and page scripts. Include a two-profile handoff, focus restoration, and drag-and-drop in the focused Playwright coverage planned for Phase 8.
+- **Browser automation.** Browser checks were run with real key presses and page scripts, and none of those scripts are in the repository. Include a two-profile handoff, focus restoration, and drag-and-drop in the focused Playwright coverage planned for Phase 8. Whether to start a smaller suite earlier is an [open decision](technical-plan.md#open-decisions).
 - **Draft preview copy.** The unsaved-draft preview has no copy button. Select all text remains.
 - Consider whether to signal stale tabs proactively. The current revision check already rejects stale writes and asks the manager to load the latest saved data.
 - During Phase 9, observe whether managers need changes to queue placement, keyboard focus after mutations, copy feedback, or half-monitor scrolling. Prioritize what affects a live session.

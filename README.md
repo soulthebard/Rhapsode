@@ -47,6 +47,7 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - [Incremental roadmap and acceptance criteria](docs/roadmap.md)
 - [Deferred refinements and verification](docs/backlog.md)
 - [Repository conventions](AGENTS.md)
+- [Design review and premortem guide](docs/quality-guide.md)
 
 ## Guiding principles
 
@@ -56,4 +57,4 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - Preserve manager discretion; timers and helper actions do not impose automatic penalties.
 - Do not use self-bots, personal Discord tokens, scraping, or unofficial Discord APIs.
 - Keep approved requirements separate from proposed implementation decisions.
-- Add dependencies only when they materially simplify a requirement.
+- Add a dependency only when it materially reduces complexity, implementation risk, accessibility risk, or maintenance burden for an approved requirement.

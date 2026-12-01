@@ -11,7 +11,7 @@ Use a static single-page application with no required backend. Separate four con
 3. **Persistence:** a versioned IndexedDB adapter plus explicit JSON import/export validation.
 4. **UI:** React components that render state and dispatch manager actions.
 
-A useful proposed session representation is one ordered list of active singer entry IDs: index `0` is Now Playing, index `1` is Next, and the remainder is the visible queue. The holding list is separately ordered. This keeps Advance and Skip deterministic, but it should be validated with UI prototypes before it is treated as settled.
+[Phase 1](phase-1.md#queue-and-identity) adopted the session representation proposed here: one ordered list of active entries, in which index `0` is Now Playing, index `1` is Next, and the rest is the visible queue, with a separately ordered holding list.
 
 Singer directory records and session queue entries should have separate internal IDs. A session entry references a directory record so editing a username does not alter position. When a Discord user ID exists, it is the identity key. Otherwise, duplicate detection should use a documented normalized username rule and surface potential collisions for manager review rather than silently merging people.
 
@@ -29,7 +29,7 @@ Singer directory records and session queue entries should have separate internal
 | CSS with theme variables | Adopt | Native CSS variables cover Adaptive, Fixed, and Neutral modes without a styling runtime. Use component-level CSS organization and a compact token set. |
 | Custom SVG or Canvas wheel | Prefer SVG | SVG offers accessible labels, responsive geometry, and straightforward pointer/rotation animation for catalog-sized slice counts. Use CSS/Web Animations for motion; consider Canvas only if measured performance fails with unusually large catalogs. |
 | Vitest | Adopt from Phase 1 | Queue transformations, template rendering, migration, backup validation, filter logic, and winner selection need fast deterministic tests. Use fake timers only for control logic; test elapsed-time calculations directly. |
-| Playwright | Adopt after core flows exist | It is justified for persistence across reloads, clipboard behavior within the web app, drag-and-drop alternatives, fullscreen, and GitHub Pages smoke tests. It cannot establish Discord client paste behavior. |
+| Playwright | Adopt after core flows exist. [Timing awaits a decision](#open-decisions) | It is justified for persistence across reloads, clipboard behavior within the web app, drag-and-drop alternatives, fullscreen, and GitHub Pages smoke tests. It cannot establish Discord client paste behavior. |
 | GitHub Pages | Adopt for deployment | It suits a static local-first application and provides the secure context required by the Clipboard API. No secrets or privileged Discord credentials may be shipped in the bundle. |
 
 ### Package manager
@@ -104,15 +104,24 @@ The project owner set these working decisions on 2026-11-30. The singer input de
 - Target a useful half-monitor layout before optimizing for narrow mobile screens.
 - Do not encode saga identity only by color.
 
-## Proposed open decisions
+## Open decisions
 
 Resolve these through discussion or a focused spike before the affected feature is finalized:
 
-- Exact normalization for username-only duplicate detection and how to handle two unknown IDs with the same entered username.
-- Undo history size and whether a refresh intentionally clears undo history.
-- Default return-from-hold shortcuts in addition to drag placement.
-- Behavior when an export exceeds Discord's message length limit.
+- **Browser verification timing, an upcoming planning decision.** The [stack table](#proposed-stack-evaluation) proposes adopting Playwright after core flows exist, and they now do. The [roadmap](roadmap.md#phase-8--release-verification-and-official-deployment) places focused Playwright coverage in Phase 8. Whether to introduce a smaller suite earlier, and with which tool, is the owner's decision. The roadmap stays unchanged until then.
+- Whether to split an announcement that exceeds Discord's standard message length. See the [backlog](backlog.md#deferred-refinements-and-product-questions).
 - Source, review process, spelling, and any attribution requirements for the built-in EPIC and ILIUM catalogs.
-- The external full-wheel URL.
-- Default saga palettes and the Fixed theme choices.
+- The external full-wheel URL. The [original link](backlog.md#outstanding-verification-and-inputs) is still needed.
 - Whether an optional Discord user-installed app is valuable enough to justify a separately hosted integration in a future phase.
+
+### Settled since the plan was written
+
+The linked records are authoritative.
+
+| Earlier question | Where it was settled |
+| --- | --- |
+| Username normalization, and different IDs entered with the same username | [Phase 1 queue and identity](phase-1.md#queue-and-identity) |
+| Undo history size, and whether a reload clears it | 50 queue changes, cleared on reload. [Phase 2](phase-2.md#queue-and-directory) |
+| Return-from-hold shortcuts besides dragging | [Handoff 01 section 4.5](ui-ux.md#45-placement-and-holding) |
+| What happens when an export exceeds the message limit | A warning, with Copy still available. [Phase 3](phase-3.md#discord-announcement). Automatic splitting is still open, above |
+| Default saga palettes and Fixed theme choices | Handoff 01 [palettes](ui-ux.md#24-canonical-palettes-approved) and [theme modes](ui-ux.md#26-theme-modes-and-customization). [Phase 4](phase-4.md#theme) records the blend base. Adaptive theming and customization remain Phase 7 |

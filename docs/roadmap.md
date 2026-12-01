@@ -300,4 +300,5 @@ For every phase:
 - Test persistence/migration changes against existing fixtures.
 - Update requirements or decision documentation when discussion changes scope.
 - Follow approved design decisions. Raise gaps or conflicts with the owner before departing from them.
+- In the Phase 4.1 and Phase 5 records, add [trial observations](quality-guide.md#trial-in-phases-41-and-5) on the working method.
 - Do not begin a later high-complexity subsystem merely to make an earlier demo look complete.
