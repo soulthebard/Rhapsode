@@ -238,7 +238,7 @@ Create a compact, desktop-first dashboard that works well on half a monitor besi
   - At most three held rows ordinarily show at rest, as whole rows where practical, and Holding never takes space for rows it does not have.
   - Scrolling, collapse, and responsive navigation are unchanged.
   - See the [measured result](phase-4.md#holding-allocation-decision).
-- **Discord announcement import design**, approved before Phase 4.1: [discord-announcement-import-design.md](discord-announcement-import-design.md). It supplements Handoff 01, Handoff 01.1, and the Holding supplement for the [importer](#12-discord-template-and-queue-importer), and its acceptance checks I-01 to I-20 are the Phase 4.1 contract. The [Phase 4.1 record](phase-4.1.md) lists their status.
+- **Discord announcement import design**, approved before Phase 4.1: [discord-announcement-import-design.md](discord-announcement-import-design.md). It supplements Handoff 01, Handoff 01.1, and the Holding supplement for the [importer](#12-discord-template-and-queue-importer), and its acceptance checks I-01 to I-20 are the Phase 4.1 contract. The [Phase 4.1 record](phase-4.1.md) lists their status, and the implementation received formal visual approval on 2026-12-01.
 - Handoff 02 occurs before Phase 7 and consolidates the final visual specification.
 - Both coding agents follow approved design decisions and do not independently redesign the application.
 

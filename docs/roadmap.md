@@ -10,7 +10,7 @@ This is the canonical development roadmap, adopted by the project owner on 2026-
 | 3 | Discord export and readiness timer | Complete |
 | 3.5 | Session portability and manager handoffs | Complete |
 | 4 | Dashboard implementation | Complete |
-| 4.1 | Discord template and queue importer | Implemented, awaiting owner review |
+| 4.1 | Discord template and queue importer | Complete |
 | 4.5 | Optional early preview deployment | Optional |
 | 5 | Song catalog and character casting | Planned |
 | 6 | Embedded and standalone song wheels | Planned. Major feature completion |
@@ -154,9 +154,9 @@ Phase 4 received formal visual approval on 2026-12-01. See the [Phase 4 record](
 
 ## Phase 4.1 — Discord template and queue importer
 
-**Status:** implemented on 2026-12-01 and awaiting the owner's review. The approved contract is the [Discord announcement import design](discord-announcement-import-design.md), and the [Phase 4.1 record](phase-4.1.md) holds its acceptance check results, decisions, and limits. The scope below was the plan before that design.
+**Status:** complete. Implemented on 2026-12-01, and formally approved the same day. The approved contract is the [Discord announcement import design](discord-announcement-import-design.md), and the [Phase 4.1 record](phase-4.1.md) holds its acceptance check results, decisions, limits, and [formal approval](phase-4.1.md#formal-approval). The scope below was the plan before that design. Visual approval does not establish accessibility conformance or release readiness, and the [non-blocking visual concerns](backlog.md#approved-non-blocking-refinements) and the record's limits stay open.
 
-Before this phase, on 2026-12-01, a small [browser regression suite](../tests/browser/README.md) was added with ten scenarios for copy recovery, session import review, saved data, template drafts, and bulk entry. Playwright coverage was previously planned only for Phase 8. This phase kept those scenarios passing and added eight for the importer.
+Before this phase, on 2026-12-01, a small [browser regression suite](../tests/browser/README.md) was added with ten scenarios for copy recovery, session import review, saved data, template drafts, and bulk entry. Playwright coverage was previously planned only for Phase 8. This phase kept those scenarios passing and added nine for the importer.
 
 Scope:
 

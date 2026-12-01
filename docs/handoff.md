@@ -1,6 +1,6 @@
 # Development handoff
 
-Phases 0–4 are complete and approved. Phase 4, including the [Handoff 01.1](handoff-01.1.md) refinements, received [formal visual approval](phase-4.md#formal-approval) on 2026-12-01. That approval does not establish WCAG conformance or release readiness. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), the approved design in [ui-ux.md](ui-ux.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
+Phases 0–4.1 are complete and approved. Phase 4.1, the Discord announcement importer, received [formal visual approval](phase-4.1.md#formal-approval) on 2026-12-01. Phase 4, including the [Handoff 01.1](handoff-01.1.md) refinements, received [formal visual approval](phase-4.md#formal-approval) on 2026-12-01. That approval does not establish WCAG conformance or release readiness. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), the approved design in [ui-ux.md](ui-ux.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
 
 ## Current implementation
 
@@ -10,7 +10,7 @@ Phases 0–4 are complete and approved. Phase 4, including the [Handoff 01.1](ha
 - **Announcements and readiness.** Saved Markdown templates, exact preview, and clipboard actions including commit-first Advance & Copy. The timer belongs to Now Playing, uses a deadline, and leaves the queue unchanged on expiration. [Phase 3](phase-3.md)
 - **Session handoff.** A compressed, versioned queue snapshot in a URL fragment, with a session-only JSON file as fallback. Import previews the snapshot, applies the directory identity rules, and replaces the session in one revision-checked write. [Phase 3.5](phase-3.5.md)
 
-- **Announcement importer.** Paste an existing Discord queue announcement, review a section-first mapping and a staged preview, and apply it as a new template, a replacement queue, or both in one write. Templates gained optional literal row formats, stored in snapshot version 4. Implemented and verified, and awaiting the owner's review. [Phase 4.1](phase-4.1.md)
+- **Announcement importer.** Paste an existing Discord queue announcement, review a section-first mapping and a staged preview, and apply it as a new template, a replacement queue, or both in one write. Templates gained optional literal row formats, stored in snapshot version 4. Complete and formally approved on 2026-12-01. [Phase 4.1](phase-4.1.md)
 
 Performance and casting interfaces, catalog content and editing, the song wheels, adaptive saga theming and customization, and GitHub Pages deployment are later work.
 
@@ -21,7 +21,7 @@ Performance and casting interfaces, catalog content and editing, the song wheels
 | Phase | Work |
 | --- | --- |
 | 4 | Complete. Dashboard implementation, including [expanded singer input](requirements.md#singer-input), refined under Handoff 01.1 |
-| 4.1 | Implemented, awaiting owner review. [Discord template and queue importer](requirements.md#12-discord-template-and-queue-importer), under the [approved import design](discord-announcement-import-design.md) |
+| 4.1 | Complete. [Discord template and queue importer](requirements.md#12-discord-template-and-queue-importer), under the [approved import design](discord-announcement-import-design.md) |
 | 4.5 | Optional early preview deployment, after Phases 4 and 4.1 |
 | 5 | Song catalog and character casting, including performance modes and the session snapshot extension |
 | 6 | Embedded and standalone song wheels. Completes the wheel functionality and major features |
@@ -58,7 +58,7 @@ Use Node.js 22.12+ and npm 10+. Phase 4 was verified on Windows with Node 26.9.0
 
 Only the type-checker, the linter, the unit tests, the [browser tests](../tests/browser/README.md), and the build fail mechanically, and only when someone runs them. Type-checking and lint cover `src`, `tests/browser`, and `playwright.config.ts`. The repository has no CI, Git hooks, or agent hooks.
 
-Eighteen Playwright scenarios, ten added after Phase 4 and eight for the Phase 4.1 importer, run with `npm run test:browser` and can be reproduced from a checkout. Their [README](../tests/browser/README.md#what-these-tests-do-not-show) states their limits.
+Nineteen Playwright scenarios, ten added after Phase 4 and nine for the Phase 4.1 importer, run with `npm run test:browser` and can be reproduced from a checkout. Their [README](../tests/browser/README.md#what-these-tests-do-not-show) states their limits.
 
 The scripted Phase 4 browser checks reported in the phase record used temporary scripts that are not in the repository. The owner keeps an archived copy outside it, which is a historical record rather than a portable suite. A checkout cannot rerun those checks, so treat their results as reported until reproduced. The new scenarios do not reproduce all of them.
 
@@ -68,6 +68,6 @@ Outstanding checks, including the background-tab run, speaker check, manual Disc
 
 ## Next assignment
 
-[Phase 4](roadmap.md#phase-4--dashboard-implementation) is approved and closed. [Phase 4.1](roadmap.md#phase-41--discord-template-and-queue-importer) is implemented and verified, and awaits the owner's review of its [record](phase-4.1.md), including its [decisions to confirm](phase-4.1.md#deviations-and-decisions-to-confirm) and the screenshots. Do not begin Phase 4.5 or Phase 5 without authorization. Keep the approved dashboard design, and do not implement the [approved refinements](backlog.md#approved-non-blocking-refinements) without being asked.
+[Phase 4](roadmap.md#phase-4--dashboard-implementation) is approved and closed. [Phase 4.1](roadmap.md#phase-41--discord-template-and-queue-importer) is complete and was formally approved on 2026-12-01. See its [record](phase-4.1.md). The next step is the optional [Phase 4.5 preview deployment](roadmap.md#phase-45--optional-early-preview-deployment), or Phase 5 if the owner skips it. Do not begin either without authorization. Keep the approved dashboard design, and do not implement the [approved refinements](backlog.md#approved-non-blocking-refinements), including the two importer visual concerns, without being asked.
 
-The last committed baseline is `4e66df0`, the Playwright regression suite, on top of the Phase 4 checkpoint `e747031`. The Phase 4.1 work, with the owner's pending changes to `AGENTS.md` and `.claude/settings.json` on commit attribution, is in the working tree and is not committed. Nothing has been pushed or deployed. Commits, pushing, and deploying need the owner's authorization.
+The Phase 4.1 checkpoint is the local commit `caafa86`, `feat: import Discord queue announcements and templates (Phase 4.1)`, on top of `4e66df0`, the Playwright regression suite, and the Phase 4 checkpoint `e747031`. It includes the owner's rule and setting on AI commit attribution. A later local commit, `test: verify combined import previews and record Phase 4.1 approval`, holds the closeout verification, the added test, and the approval record. Nothing has been pushed or deployed. Commits, pushing, and deploying need the owner's authorization.

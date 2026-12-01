@@ -1,6 +1,28 @@
 # Phase 4.1 implementation: Discord announcement importer
 
-**Status:** implemented and verified as described below. **Not yet reviewed or approved by the project owner.** Nothing is committed, pushed, or deployed.
+**Status:** **closed. Formally approved on 2026-12-01.** See the [formal approval](#formal-approval) and the [closeout verification](#closeout-verification). The implementation is committed locally as `caafa86`. Nothing is pushed or deployed.
+
+## Formal approval
+
+The project owner accepted the implementation report and its five documented decisions, and the Rhapsode Design Lab granted formal visual approval on 2026-12-01 after inspecting all 31 implementation screenshots.
+
+- No further design refinement cycle is required.
+- The accepted decisions are the version 4 snapshot, the global mention format, the unfinished-import banner, the provisional preview names, and the touch field sizes. The [decisions](#deviations-and-decisions-to-confirm) below are unchanged.
+- The global mention preference, the explicit acknowledgement of formatting losses, the snapshot migration, the provisional preview labeling, and the documented accessibility limits are preserved.
+- This is visual approval of an implementation checkpoint. It is not a WCAG conformance claim or a statement of release readiness, and the [limits](#what-is-not-shown) stay open.
+
+Two non-blocking visual concerns were recorded in the [backlog](backlog.md#approved-non-blocking-refinements): narrow-screen preview navigation alignment, and wrapping of long Discord IDs and the labels beside them.
+
+## Closeout verification
+
+Done after approval, with the existing test and screenshot infrastructure.
+
+- **Resolving a provisional identity updates both previews together.** Executed, with one added browser test in Both mode. Before a decision, the queue preview shows the source text with **Needs a decision** and the announcement shows a placeholder, and the result is marked not final. Typing a username changes both to that username in the same step, with the directory impact updated. Accepting the formatting note on the ID mention clears the not-final label without changing the output. Excluding the mention changes both again. The queue preview promotes the next singer to Now Playing, says so, and the announcement shows the same shift.
+- **The Both-mode confirmation names both templates and says the new one is activated.** Executed, with the existing test extended. The table shows **Template in use** as the current template name and the incoming name followed by "(new)". The text says the new template is saved and becomes the template in use, and the action is **Replace session and use template**.
+- **Screenshots.** Actual Both-mode captures were taken for the source, the recognized review, the confirmation, and a review with a provisional identity before and after it is decided. They are named `B1` to `B6` in the review folder. **Correction:** three of the 31 captures sent for review, `02`, `02b`, and `03`, were named "both" but were taken in Queue only mode, so none of them showed the Both-mode confirmation. They are renamed `…queue-only…`. The other captures were taken in the mode their names give. The approval was given on that set, so the Both-mode confirmation was inspected through the new captures after it.
+- **Observation, not changed.** If the manager excludes the only Current mention in Both mode, the staged template has no Current field left, because the excluded text and its field go together. The session still promotes the next singer, and the screen says so, but nothing says the template no longer shows Now Playing. The announcement preview then reads `On the mic:` with nothing after it. The manager can see it in the preview and the template source. No change was made, because this closeout is not a refinement cycle. The owner accepted it as a [non-blocking backlog item](backlog.md#approved-non-blocking-refinements): tell the manager when a correction removes a recognized field, without restoring it or requiring any template to show the current singer.
+
+The standard suite was run again after the test additions, as listed in the [verification](#verification) table.
 
 **Contract:** [Discord announcement import design](discord-announcement-import-design.md), the approved interaction design with acceptance checks I-01 to I-20. It supplements [Handoff 01](ui-ux.md), [Handoff 01.1](handoff-01.1.md), and the [Holding supplement](requirements.md#design-handoffs). The file was copied unchanged from the owner's Downloads folder, where it was named `discord-announcement-import-design.md`, without the "(1)" that the assignment used. No other copy was found.
 
@@ -119,13 +141,13 @@ All run on Windows 11, Node 26.9.0, npm 11.19.1, from this working tree:
 | `npm run typecheck` | Passed, covering `src`, `tests/browser`, and `playwright.config.ts` |
 | `npm test` | **446 tests in 19 files** passed, 95 more than the 351 before |
 | `npm run build` | Passed |
-| `npm run test:browser` | **18 tests** passed, 8 more than the 10 before |
+| `npm run test:browser` | **19 tests** passed, 9 more than the 10 before |
 
 The new tests:
 
 - [announcement-import.test.ts](../src/domain/announcement-import.test.ts), 82 tests. Realistic announcements that vary in headings, bullets, numbering, emoji, separators, inline lists, mention syntax, aliases, nicknames, and raw IDs, including formats the recognizer is not expected to understand. Also the Next conventions, duplicates and conflicts, formatting disclosures, hostile input, mode isolation, and correction changes.
 - [announcement-import.test.ts](../src/storage/announcement-import.test.ts) in storage, 13 tests. Version 3 data and backups migrate and render as before, version 4 round trips, invalid row formats are rejected, and each mode commits as one record that reloads exactly.
-- [discord-import.e2e.ts](../tests/browser/discord-import.e2e.ts), 8 tests. Entry points and draft handling, each mode's effect on saved data, a failed write in Both, a stale review, corrections by keyboard, a keyboard-only import, a narrow touch screen, and a first queue.
+- [discord-import.e2e.ts](../tests/browser/discord-import.e2e.ts), 9 tests. Entry points and draft handling, each mode's effect on saved data, a failed write in Both, provisional identities in both previews, a stale review, corrections by keyboard, a keyboard-only import, a narrow touch screen, and a first queue.
 
 Screenshots for review are outside the repository, in `D:\Roger\Documents\Rhapsode-Phase4.1-Review`.
 

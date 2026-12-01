@@ -6,11 +6,11 @@ Participants continue to interact through Discord. Rhapsode is a manager-facing 
 
 ## Project status
 
-Phases 0–4 are approved. Phase 4, the dashboard from [design Handoff 01](docs/ui-ux.md) with the [Handoff 01.1 refinements](docs/handoff-01.1.md), received [formal visual approval](docs/phase-4.md#formal-approval) on 2026-12-01. That approval is not a WCAG conformance claim or a statement of release readiness, and the app is not deployed. [Outstanding checks](docs/backlog.md) remain. The current build includes the queue dashboard, single and bulk singer entry, singer directory, local persistence, JSON backup and restore, Discord Markdown export, readiness timer, and session handoffs. Saved data belongs to the current browser profile and site address. Export a backup before switching browsers or site addresses.
+Phases 0–4.1 are approved. Phase 4.1 is the Discord announcement importer, described below. Phase 4, the dashboard from [design Handoff 01](docs/ui-ux.md) with the [Handoff 01.1 refinements](docs/handoff-01.1.md), received [formal visual approval](docs/phase-4.md#formal-approval) on 2026-12-01. That approval is not a WCAG conformance claim or a statement of release readiness, and the app is not deployed. [Outstanding checks](docs/backlog.md) remain. The current build includes the queue dashboard, single and bulk singer entry, singer directory, local persistence, JSON backup and restore, Discord Markdown export, readiness timer, and session handoffs. Saved data belongs to the current browser profile and site address. Export a backup before switching browsers or site addresses.
 
 To hand a session to another manager, use **Share session** in the header, then **Copy session link** or **Export session file**. The recipient reviews the snapshot before it replaces their session. **Session options**, beside Share session, imports a session file. Anyone with the link or file can read the shared usernames and Discord IDs. A link opens at the sender's app address, so send a file if the other manager cannot use that address.
 
-To bring over an announcement you already post in Discord, use **Import Discord announcement…** in Session options, **Import Existing Design** in the template editor, or **Import an existing Discord queue** in an empty queue. Review the mapping and the preview first. Nothing is saved until you apply it, and replacing a session asks for confirmation. See the [Phase 4.1 record](docs/phase-4.1.md), which is implemented but not yet reviewed by the project owner.
+To bring over an announcement you already post in Discord, use **Import Discord announcement…** in Session options, **Import Existing Design** in the template editor, or **Import an existing Discord queue** in an empty queue. Review the mapping and the preview first. Nothing is saved until you apply it, and replacing a session asks for confirmation. See the [Phase 4.1 record](docs/phase-4.1.md), which was formally approved on 2026-12-01.
 
 Start with the [development handoff](docs/handoff.md).
 
@@ -39,7 +39,7 @@ npx playwright install --only-shell chromium
 npm run test:browser
 ```
 
-The production build is written to `dist/`. Use `npm run preview` to serve it locally. The Vitest suite has 446 tests across 19 files, and 18 browser tests run separately. Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
+The production build is written to `dist/`. Use `npm run preview` to serve it locally. The Vitest suite has 446 tests across 19 files, and 19 browser tests run separately. Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
 
 ## Project documents
 

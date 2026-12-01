@@ -206,6 +206,8 @@ test("Both replaces the session and uses the template together, and a failed sav
   await expect(row("Waiting").getByRole("cell")).toHaveText(["4", "3"]);
   await expect(row("Holding").getByRole("cell")).toHaveText(["1", "1"]);
   await expect(row("Template in use").getByRole("cell")).toHaveText(["House format", "Tonight (new)"]);
+  await expect(confirm).toContainText("The new template “Tonight” is saved and becomes the template in use.");
+  await expect(confirm.getByRole("button", { name: "Replace session and use template" })).toBeVisible();
   await expect(confirm).toContainText("1 new singer will be added to your directory.");
   await expect(confirm).not.toContainText("performance");
 
@@ -267,6 +269,61 @@ test("Both replaces the session and uses the template together, and a failed sav
   const { snapshot: renamed } = await savedRecord(page);
   expect(templates(renamed)[1]?.lists).toEqual(templates(after)[1]?.lists);
   await expect(saved).toContainText("• glass_trireme");
+});
+
+test("in Both, resolving a provisional identity updates the queue and the announcement previews together", async ({ page }) => {
+  await openSeededApp(page);
+  await openFromMenu(page);
+  await mode(page, "Both").check();
+  await recognize(page, [
+    "On the mic: <@123456789012345678>",
+    "Up next: tidewright",
+    "Waiting:",
+    "- novaharp",
+  ].join("\n"));
+
+  const preview = page.getByRole("region", { name: "Preview", exact: true });
+  const queue = preview.locator("dl");
+  const announcement = page.getByRole("region", { name: "Imported announcement preview" });
+  const showing = async (current: string, announced: string) => {
+    await expect(queue).toContainText(`Now Playing${current}`);
+    await expect(announcement).toContainText(`On the mic: ${announced}`);
+  };
+
+  await test.step("until it is decided, both previews say so and the result is not final", async () => {
+    await expect(preview).toContainText("Not final.");
+    await expect(queue).toContainText("Needs a decision");
+    await showing("<@123456789012345678>Needs a decision", "@unresolved_singer_1");
+  });
+
+  await test.step("a username changes both at once, and accepting the formatting note makes it final", async () => {
+    await page.getByRole("textbox", { name: "Username for Discord ID 123456789012345678" }).fill("ember.glow");
+    await expect(queue).not.toContainText("Needs a decision");
+    await showing("ember.glow", "@ember.glow");
+    await expect(preview).toContainText("2 matched · 1 new singer");
+    // The ID mention still needs the manager's acceptance, which does not change the output.
+    await expect(preview).toContainText("Not final. 1 item still needs a decision");
+    await page.getByRole("button", { name: "Accept this change" }).click();
+    await expect(preview.getByText("Not final.")).toHaveCount(0);
+    await showing("ember.glow", "@ember.glow");
+    // The Exact view is the same text.
+    await page.getByRole("radio", { name: "Exact text" }).check();
+    await expect(announcement).toContainText("On the mic: @ember.glow");
+    await page.getByRole("radio", { name: "Rendered" }).check();
+  });
+
+  await test.step("excluding it changes both, and says that the next singer is promoted", async () => {
+    await page.getByRole("button", { name: /^Change the decision for / }).click();
+    await page.getByRole("button", { name: /^Exclude/ }).first().click();
+    await expect(queue).toContainText("Now Playingtidewright");
+    await expect(queue).toContainText("Next in linenovaharp");
+    await expect(page.getByText("No current singer is mapped.")).toBeVisible();
+    // The announcement follows the same session: Next in line moves to novaharp, and nothing of the
+    // excluded singer remains. Its template has no Current field left, because that was the one excluded.
+    await expect(announcement).toContainText("Up next: @novaharp");
+    await expect(announcement).not.toContainText("ember.glow");
+    await expect(announcement).not.toContainText("unresolved");
+  });
 });
 
 test("a Queue only review that goes stale is checked again before it can replace anything", async ({ context, page }) => {
