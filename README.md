@@ -6,13 +6,24 @@ Participants continue to interact through Discord. Rhapsode is a manager-facing 
 
 ## Project status
 
-Phases 0–4.1 are approved. Phase 4.1 is the Discord announcement importer, described below. Phase 4, the dashboard from [design Handoff 01](docs/ui-ux.md) with the [Handoff 01.1 refinements](docs/handoff-01.1.md), received [formal visual approval](docs/phase-4.md#formal-approval) on 2026-12-01. That approval is not a WCAG conformance claim or a statement of release readiness, and the app is not deployed. [Outstanding checks](docs/backlog.md) remain. The current build includes the queue dashboard, single and bulk singer entry, singer directory, local persistence, JSON backup and restore, Discord Markdown export, readiness timer, and session handoffs. Saved data belongs to the current browser profile and site address. Export a backup before switching browsers or site addresses.
+Phases 0–4.1 are approved. Phase 4.1 is the Discord announcement importer, described below. Phase 4, the dashboard from [design Handoff 01](docs/ui-ux.md) with the [Handoff 01.1 refinements](docs/handoff-01.1.md), received [formal visual approval](docs/phase-4.md#formal-approval) on 2026-12-01. That approval is not a WCAG conformance claim or a statement of release readiness. An [early preview](#early-preview) is live, and it is not version 1.0. [Outstanding checks](docs/backlog.md) remain. The current build includes the queue dashboard, single and bulk singer entry, singer directory, local persistence, JSON backup and restore, Discord Markdown export, readiness timer, and session handoffs. Saved data belongs to the current browser profile and site address. Export a backup before switching browsers or site addresses.
 
 To hand a session to another manager, use **Share session** in the header, then **Copy session link** or **Export session file**. The recipient reviews the snapshot before it replaces their session. **Session options**, beside Share session, imports a session file. Anyone with the link or file can read the shared usernames and Discord IDs. A link opens at the sender's app address, so send a file if the other manager cannot use that address.
 
 To bring over an announcement you already post in Discord, use **Import Discord announcement…** in Session options, **Import Existing Design** in the template editor, or **Import an existing Discord queue** in an empty queue. Review the mapping and the preview first. Nothing is saved until you apply it, and replacing a session asks for confirmation. See the [Phase 4.1 record](docs/phase-4.1.md), which was formally approved on 2026-12-01.
 
 Start with the [development handoff](docs/handoff.md).
+
+## Early preview
+
+- **Live application:** <https://soulthebard.github.io/Rhapsode/>
+- **Public repository:** <https://github.com/soulthebard/Rhapsode>
+
+This is an early preview for trying the app and giving feedback. It is **not version 1.0**, and it is not the official release. It has the queue dashboard, singer entry and directory, Discord announcement export and import, the readiness timer, session handoffs, and backup and restore. The song catalog, casting, and song wheels are not built yet. Nothing has been tested in Discord itself, so how a copied announcement behaves in the Discord composer is not verified.
+
+Everything stays in your browser. Saved data belongs to one browser profile and one site address, so the live address starts empty, and data from `localhost` does not appear there. To move it, use **Settings**, then **Export saved backup**, at the old address, and **Restore JSON backup** at the new one. The [Phase 4.5 record](docs/phase-4.5.md#moving-data-from-localhost) has the steps and cautions. Backups contain Discord usernames and IDs, so keep them private.
+
+**Deployment.** Pushing to `main` runs [a workflow](.github/workflows/pages.yml) that lints, type-checks, tests, builds with the `/Rhapsode/` base path, and publishes to GitHub Pages. It can also be run by hand from the Actions tab. Pages must be enabled with GitHub Actions as its source. Local development and `npm run build` keep the root path. See the [Phase 4.5 record](docs/phase-4.5.md) for what was verified on the live site and what was not.
 
 ## Local development
 
@@ -54,6 +65,7 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - [Phase 4 dashboard decisions and verification](docs/phase-4.md)
 - [Discord announcement import design](docs/discord-announcement-import-design.md)
 - [Phase 4.1 importer decisions and verification](docs/phase-4.1.md)
+- [Phase 4.5 early preview deployment](docs/phase-4.5.md)
 - [Discord identity and mention feasibility](docs/discord-feasibility.md)
 - [Incremental roadmap and acceptance criteria](docs/roadmap.md)
 - [Deferred refinements and verification](docs/backlog.md)

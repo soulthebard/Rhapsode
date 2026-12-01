@@ -69,7 +69,7 @@ Watching a run in a visible window (`--headed`) also needs the full browser, fro
 - Role and name locators are not an accessibility audit. No scanner or screen reader runs, and nothing here establishes WCAG conformance.
 - Discord is not involved.
 - Tests depend on visible wording and accessible names. An intended wording change needs a matching test change.
-- There is no CI. The tests run only when someone runs them.
+- These tests are not in CI. The deployment workflow runs lint, type-check, the unit tests, and the build, but not these. They run only when someone runs them.
 
 When added, they had been run on one Windows 11 computer, including a clean copy of the repository on that computer. They had not been run on another computer or operating system.
 

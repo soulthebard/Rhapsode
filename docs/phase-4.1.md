@@ -1,6 +1,6 @@
 # Phase 4.1 implementation: Discord announcement importer
 
-**Status:** **closed. Formally approved on 2026-12-01.** See the [formal approval](#formal-approval) and the [closeout verification](#closeout-verification). The implementation is committed locally as `caafa86`. Nothing is pushed or deployed.
+**Status:** **closed. Formally approved on 2026-12-01.** See the [formal approval](#formal-approval) and the [closeout verification](#closeout-verification). The implementation was committed as `caafa86`, and later published and deployed in [Phase 4.5](phase-4.5.md).
 
 ## Formal approval
 

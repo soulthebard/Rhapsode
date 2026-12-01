@@ -11,7 +11,7 @@ This is the canonical development roadmap, adopted by the project owner on 2026-
 | 3.5 | Session portability and manager handoffs | Complete |
 | 4 | Dashboard implementation | Complete |
 | 4.1 | Discord template and queue importer | Complete |
-| 4.5 | Optional early preview deployment | Optional |
+| 4.5 | Optional early preview deployment | Complete. Live at [soulthebard.github.io/Rhapsode](https://soulthebard.github.io/Rhapsode/) |
 | 5 | Song catalog and character casting | Planned |
 | 6 | Embedded and standalone song wheels | Planned. Major feature completion |
 | 7 | Visual identity and adaptive themes | Planned. Needs design Handoff 02 |
@@ -183,9 +183,18 @@ See the [importer formatting working decision](technical-plan.md#importer-format
 
 An optional GitHub Pages preview may be deployed after Phases 4 and 4.1, so managers can test session handoffs and queue management in practice before the official release. Skipping it does not block later phases. It is not the official release and does not replace Phase 8 verification.
 
-It needs the repository remote, the final base path, and the owner's authorization to push and deploy.
+**Status:** complete. Deployed on 2026-12-01 as an early preview, not version 1.0, at <https://soulthebard.github.io/Rhapsode/> from the public repository <https://github.com/soulthebard/Rhapsode>, under the [0BSD license](../LICENSE). The [Phase 4.5 record](phase-4.5.md) has the pre-publication audit, the workflow, the checks run on the live site, the limits, and the steps for moving data from `localhost`. It was not a release, and Phase 8 verification and the official deployment are unchanged.
 
-Acceptance criteria, if deployed:
+It needed the repository remote, the final base path, and the owner's authorization to push and deploy, which were given.
+
+Acceptance criteria, if deployed, and how the [record](phase-4.5.md#verification) shows each was met:
+
+- Met: the build under the subpath loads, reloads, persists locally, and uses the Clipboard API from HTTPS.
+- Met: a session link made on the preview imports in a second browser profile, on the same computer.
+- Met: the bundle has no secrets and makes no Discord request.
+- Met in the README, not inside the app: testers are told it is a preview, that data stays in their browser profile, and how to back up and restore. The app itself does not say it is a preview.
+
+The criteria as first written:
 
 - The production build under the repository subpath loads, reloads, persists locally, and uses the Clipboard API from HTTPS.
 - A session link created on the preview imports in a second browser profile.

@@ -66,7 +66,7 @@ Approved for the backlog and not yet implemented. Items without their own date w
 
 ## Deployment
 
-- [ ] **Optional early preview, Phase 4.5.** A GitHub Pages preview may be deployed after Phases 4 and 4.1. See its [prerequisites and checks](roadmap.md#phase-45--optional-early-preview-deployment). Until managers share an app address, use session files between setups.
+- [x] **Optional early preview, Phase 4.5.** Deployed on 2026-12-01 at <https://soulthebard.github.io/Rhapsode/>. See the [record](phase-4.5.md). Managers can now share that address, so session links work between setups, and session files remain the fallback.
 - [ ] **Official deployment, Phase 8.** Complete [release verification](roadmap.md#phase-8--release-verification-and-official-deployment), including a handoff on the deployed site.
 
 ## Deferred refinements and product questions
