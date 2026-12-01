@@ -156,6 +156,8 @@ Phase 4 received formal visual approval on 2026-12-01. See the [Phase 4 record](
 
 Not started. The owner will finalize its product requirements and interaction design separately before implementation. The scope below is the current plan.
 
+Before this phase, on 2026-12-01, a small [browser regression suite](../tests/browser/README.md) was added with ten scenarios for copy recovery, session import review, saved data, template drafts, and bulk entry. Playwright coverage was previously planned only for Phase 8. This phase keeps those scenarios passing and adds one where a new workflow cannot be covered by Vitest.
+
 Scope:
 
 - Let a manager paste an existing Discord queue announcement and import it as a template, as the active queue, or both, as set out in the [importer requirements](requirements.md#12-discord-template-and-queue-importer).
@@ -264,7 +266,7 @@ This is the formal release.
 
 Scope:
 
-- Add focused Playwright coverage for the manager's critical path, including a handoff between two browser profiles.
+- Extend the [browser regression suite](../tests/browser/README.md) begun before Phase 4.1 into focused coverage of the manager's critical path, including a handoff between two browser profiles. The early suite drives one engine against a local build and does not replace this phase's cross-browser, accessibility, or deployed-site verification.
 - Audit accessibility, half-monitor layout, failure states, migrations, backup compatibility, and performance.
 - Complete the verification still [open in the backlog](backlog.md#outstanding-verification-and-inputs), including real-browser, clipboard, file-picker, Discord, and cross-browser checks. Record any check that cannot be completed for the owner's decision.
 - Configure the official GitHub Pages deployment only after the repository remote and final base path are known. Deployment needs the owner's authorization.
@@ -297,6 +299,7 @@ For every phase:
 
 - Add tests at the domain boundary first for new state transitions.
 - Verify accessible alternatives for pointer-only interactions.
+- Run the [browser regression tests](../tests/browser/README.md) when app behavior or screens change. Grow them only with workflows that need a browser.
 - Test persistence/migration changes against existing fixtures.
 - Update requirements or decision documentation when discussion changes scope.
 - Follow approved design decisions. Raise gaps or conflicts with the owner before departing from them.

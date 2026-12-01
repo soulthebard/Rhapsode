@@ -1,0 +1,74 @@
+# Browser regression tests
+
+A small set of end-to-end checks for whole-app behavior that the Node tests cannot reach: what a manager does, what gets saved, and what gets copied. Rules for queues, identity, parsing, export, and storage are tested with Vitest under `src/`. Add them there.
+
+## Commands
+
+Run these from the repository root. One-time setup after `npm ci` downloads Playwright's headless Chromium:
+
+```powershell
+npx playwright install --only-shell chromium
+```
+
+Run all browser tests:
+
+```powershell
+npm run test:browser
+```
+
+Run one file:
+
+```powershell
+npm run test:browser -- import-review
+```
+
+Look into a failure, using the path printed with it:
+
+```powershell
+npx playwright show-trace test-results/<folder>/trace.zip
+```
+
+Each run makes a production build, serves it on port 4319, and stops that server afterward. It will not reuse a server that is already on the port. To use another port, set `RHAPSODE_E2E_PORT`:
+
+```powershell
+$env:RHAPSODE_E2E_PORT = '4555'
+```
+
+Watching a run in a visible window (`--headed`) also needs the full browser, from `npx playwright install chromium`. The installer may remove cached browser builds that no installed copy of Playwright uses. Set `PLAYWRIGHT_SKIP_BROWSER_GC=1` to keep them.
+
+`npm test` runs only Vitest. `npm run typecheck` and `npm run lint` cover this folder and `playwright.config.ts`.
+
+## What is covered
+
+| File | Scenarios |
+| --- | --- |
+| `announcement-recovery.e2e.ts` | A failed Advance & Copy advances once, and Retry copy, on the dashboard and in the expanded preview, writes the same text without advancing again. A later queue or settings change cancels the retry and says so |
+| `import-review.e2e.ts` | Cancel changes nothing and clears a shared link. A save from another tab blocks replacement until it is reviewed again. Replacement keeps order, directory, and settings, adds only new singers, and leaves the timer inactive. A rejected file and an identity conflict change nothing |
+| `data-and-input.e2e.ts` | A reload restores the queue. An exported backup restores the same data. An unsaved, hostile template draft is not saved, creates no elements, and requests nothing remote. A partial bulk add keeps what it could not add and undoes in one step |
+
+## Conventions
+
+- **Isolation.** Each test gets a new browser context with its own IndexedDB and local storage. No persistent context or personal browser profile is used.
+- **Fictional data only.** Fixtures are in `fixtures/`. Tests seed the app by restoring `workspace.backup.json` through Settings, as a manager would, so seeding uses the app's own validation.
+- **Guards.** Every test also fails on a page error, a console error, or a request outside the app's address. Such requests are blocked before they leave.
+- **Clipboard.** `writeText` is replaced inside the page, can be made to fail, and records what it was given. The system clipboard is never read or written.
+- **Assertions.** Check behavior through roles, accessible names, visible messages, copied text, and saved data. Do not assert pixel sizes. Wait with Playwright's assertions rather than fixed delays. Retries are off, so a flaky test shows up.
+- **Saved data.** `savedRecord` reads IndexedDB directly, so "nothing changed" means nothing was written. It is the one place that depends on the storage layout.
+- **Names.** Use `*.e2e.ts`. Vitest would also run `*.test.ts` or `*.spec.ts`.
+- **No Node types.** The project does not install `@types/node`. Fixture paths are relative to the repository root. Add the dependency only with the owner's approval.
+
+## What these tests do not show
+
+- Only Playwright's headless Chromium is driven. Firefox, Safari, desktop Chrome, and Edge are not.
+- The clipboard is simulated, so these tests cannot show that a real browser allows a copy.
+- Files are given to the file input, so the system file picker is not exercised. Downloads are captured by Playwright.
+- The app is a local production build. A deployed address, the repository subpath, and a handoff between two browser profiles are not covered.
+- Keyboard reach, focus order, layout capacity, drag and drop, touch, timer expiry, and sound are not covered.
+- Role and name locators are not an accessibility audit. No scanner or screen reader runs, and nothing here establishes WCAG conformance.
+- Discord is not involved.
+- Tests depend on visible wording and accessible names. An intended wording change needs a matching test change.
+- There is no CI. The tests run only when someone runs them.
+
+When added, they had been run on one Windows 11 computer, including a clean copy of the repository on that computer. They had not been run on another computer or operating system.
+
+Keyboard and focus checks and dashboard capacity checks were deferred until later work needs them. See the [backlog](../../docs/backlog.md#deferred-refinements-and-product-questions). Broader release verification remains [Phase 8](../../docs/roadmap.md#phase-8--release-verification-and-official-deployment).

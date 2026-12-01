@@ -65,7 +65,7 @@ These instructions guide judgment; they enforce nothing. Scale them to the task'
 - Cover empty, boundary, duplicate, and identity-collision cases.
 - Use deterministic time and randomness seams; do not make correctness tests depend on real delays or nondeterministic wheel outcomes.
 - Add persistence migration and backup round-trip fixtures when schemas change.
-- Use end-to-end tests for a few critical manager workflows, not as a substitute for domain tests.
+- Use end-to-end tests for a few critical manager workflows, not as a substitute for domain tests. Read `tests/browser/README.md` before changing the browser tests.
 - Manual Discord client tests remain manual and must record client/platform/date; Playwright does not prove Discord composer behavior.
 - Prioritize observable behavior, domain contracts, regression risks, failure paths, and acceptance criteria. Do not add redundant or low-value assertions to raise counts.
 - For UI changes, also inspect representative rendered states and exercise real workflows where possible. A passing build does not prove behavior, passing behavior tests do not grant visual approval, and automated accessibility checks do not establish WCAG conformance.

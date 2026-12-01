@@ -1,0 +1,9 @@
+{
+  "format": "rhapsode-session",
+  "version": 1,
+  "createdAt": "2026-01-15T20:00:00.000Z",
+  "queue": {
+    "active": [{ "username": "novaharp", "discordUserId": "100000000000000999" }],
+    "held": []
+  }
+}

@@ -29,7 +29,7 @@ Singer directory records and session queue entries should have separate internal
 | CSS with theme variables | Adopt | Native CSS variables cover Adaptive, Fixed, and Neutral modes without a styling runtime. Use component-level CSS organization and a compact token set. |
 | Custom SVG or Canvas wheel | Prefer SVG | SVG offers accessible labels, responsive geometry, and straightforward pointer/rotation animation for catalog-sized slice counts. Use CSS/Web Animations for motion; consider Canvas only if measured performance fails with unusually large catalogs. |
 | Vitest | Adopt from Phase 1 | Queue transformations, template rendering, migration, backup validation, filter logic, and winner selection need fast deterministic tests. Use fake timers only for control logic; test elapsed-time calculations directly. |
-| Playwright | Adopt after core flows exist. [Timing awaits a decision](#open-decisions) | It is justified for persistence across reloads, clipboard behavior within the web app, drag-and-drop alternatives, fullscreen, and GitHub Pages smoke tests. It cannot establish Discord client paste behavior. |
+| Playwright | Adopted before Phase 4.1 for a small [regression suite](../tests/browser/README.md) | Covers persistence across reloads and clipboard behavior within the web app. Drag-and-drop alternatives, fullscreen, and GitHub Pages smoke tests remain for later phases. It cannot establish Discord client paste behavior. |
 | GitHub Pages | Adopt for deployment | It suits a static local-first application and provides the secure context required by the Clipboard API. No secrets or privileged Discord credentials may be shipped in the bundle. |
 
 ### Package manager
@@ -39,6 +39,22 @@ The approved package manager is npm. The repository records the dependency graph
 ### Additional dependencies
 
 Phase 4 added the two font packages recorded in its [dependency table](phase-4.md#dependencies). It uses native dialog, popover, and drag-and-drop APIs and its own icons, so dnd-kit and Lucide have not been added.
+
+#### Browser testing dependency
+
+The project owner approved this development dependency on 2026-12-01, bringing part of the Playwright coverage planned for Phase 8 forward.
+
+| Question | Record |
+| --- | --- |
+| Package | `@playwright/test` 1.65.1, pinned exactly, because each version expects a matching browser build. It adds `playwright` and `playwright-core` to the lockfile |
+| Requirement | Browser coverage of critical manager workflows before the Phase 4.1 importer changes templates and queue replacement |
+| Why the existing stack is insufficient | Vitest runs in Node without a page. No test imports `src/app.tsx`, which connects saving, copying, and import review. The component tests render static markup |
+| Bundle and runtime | Development only. Nothing is added to the shipped app. The headless Chromium it downloads sits outside the repository and used about 287 MB on Windows |
+| Maintenance signal, checked 2026-12-01 | 1.65.1 was the current release in the npm registry. Apache-2.0, published from Microsoft's repository, and `npm` reported no known vulnerabilities at installation |
+
+No Node type package was added. Continuous integration, an accessibility scanner, and other browser engines were not part of the approval.
+
+#### Later additions
 
 Add a router if secondary screens need URL navigation. Readiness timing should use timestamps and the browser's monotonic clock where appropriate. Revisit a component testing library when there are UI flows that warrant it.
 
@@ -108,7 +124,6 @@ The project owner set these working decisions on 2026-11-30. The singer input de
 
 Resolve these through discussion or a focused spike before the affected feature is finalized:
 
-- **Browser verification timing, an upcoming planning decision.** The [stack table](#proposed-stack-evaluation) proposes adopting Playwright after core flows exist, and they now do. The [roadmap](roadmap.md#phase-8--release-verification-and-official-deployment) places focused Playwright coverage in Phase 8. Whether to introduce a smaller suite earlier, and with which tool, is the owner's decision. The roadmap stays unchanged until then.
 - Whether to split an announcement that exceeds Discord's standard message length. See the [backlog](backlog.md#deferred-refinements-and-product-questions).
 - Source, review process, spelling, and any attribution requirements for the built-in EPIC and ILIUM catalogs.
 - The external full-wheel URL. The [original link](backlog.md#outstanding-verification-and-inputs) is still needed.
@@ -120,6 +135,7 @@ The linked records are authoritative.
 
 | Earlier question | Where it was settled |
 | --- | --- |
+| When to introduce browser testing, and with which tool | A small Playwright suite before Phase 4.1, decided on 2026-12-01. [Dependency record](#browser-testing-dependency). Broader release verification stays in [Phase 8](roadmap.md#phase-8--release-verification-and-official-deployment) |
 | Username normalization, and different IDs entered with the same username | [Phase 1 queue and identity](phase-1.md#queue-and-identity) |
 | Undo history size, and whether a reload clears it | 50 queue changes, cleared on reload. [Phase 2](phase-2.md#queue-and-directory) |
 | Return-from-hold shortcuts besides dragging | [Handoff 01 section 4.5](ui-ux.md#45-placement-and-holding) |

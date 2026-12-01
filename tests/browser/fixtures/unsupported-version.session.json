@@ -1,0 +1,6 @@
+{
+  "format": "rhapsode-session",
+  "version": 99,
+  "createdAt": "2026-01-15T20:00:00.000Z",
+  "queue": { "active": [{ "username": "ode_newcomer" }], "held": [] }
+}

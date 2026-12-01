@@ -1,0 +1,13 @@
+{
+  "format": "rhapsode-session",
+  "version": 1,
+  "createdAt": "2026-01-15T20:00:00.000Z",
+  "queue": {
+    "active": [
+      { "username": "saffron.sails" },
+      { "username": "novaharp" },
+      { "username": "ode_newcomer" }
+    ],
+    "held": [{ "username": "quill_ember", "discordUserId": "100000000000000102" }]
+  }
+}

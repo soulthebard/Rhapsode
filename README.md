@@ -30,7 +30,14 @@ npm test
 npm run build
 ```
 
-The production build is written to `dist/`. Use `npm run preview` to serve it locally. The suite has 351 tests across 17 files. Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
+For changes to app behavior or its screens, also run the [browser regression tests](tests/browser/README.md). Download their browser once, then run them:
+
+```sh
+npx playwright install --only-shell chromium
+npm run test:browser
+```
+
+The production build is written to `dist/`. Use `npm run preview` to serve it locally. The Vitest suite has 351 tests across 17 files, and 10 browser tests run separately. Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
 
 ## Project documents
 
@@ -48,6 +55,7 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - [Deferred refinements and verification](docs/backlog.md)
 - [Repository conventions](AGENTS.md)
 - [Design review and premortem guide](docs/quality-guide.md)
+- [Browser regression tests](tests/browser/README.md)
 
 ## Guiding principles
 
