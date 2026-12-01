@@ -1,8 +1,31 @@
 # Incremental implementation roadmap
 
-Phases 0–3.5 are approved. Later phases describe planned scope. Phase 4 starts after the structural UI/UX specification is introduced.
+This is the canonical development roadmap, adopted by the project owner on 2026-11-30. Completed phases keep their scope and acceptance criteria as a record. Later phases describe planned scope.
 
-## Phase 0 — Initialization and decisions
+| Phase | Name | Status |
+| --- | --- | --- |
+| 0 | Initialization and feasibility | Complete |
+| 1 | Domain foundations and queue engine | Complete |
+| 2 | Directory and persistence | Complete |
+| 3 | Discord export and readiness timer | Complete |
+| 3.5 | Session portability and manager handoffs | Complete |
+| 4 | Dashboard implementation | Blocked pending design Handoff 01 |
+| 4.1 | Discord template and queue importer | Planned |
+| 4.5 | Optional early preview deployment | Optional |
+| 5 | Song catalog and character casting | Planned |
+| 6 | Embedded and standalone song wheels | Planned. Major feature completion |
+| 7 | Visual identity and adaptive themes | Planned. Needs design Handoff 02 |
+| 8 | Release verification and official deployment | Planned. Formal release |
+| 9 | Real-world testing and refinement | Planned |
+
+## Design handoffs
+
+- **Handoff 01**, before Phase 4, establishes the structural UI/UX specification.
+- **Handoff 02**, before Phase 7, consolidates the final visual specification.
+
+Both coding agents follow approved design decisions and do not independently redesign the application. See the [approved requirement](requirements.md#design-handoffs).
+
+## Phase 0 — Initialization and feasibility
 
 Deliverables:
 
@@ -19,7 +42,7 @@ Acceptance criteria:
 - No application framework or feature implementation has been added.
 - The project owner reviews open decisions and authorizes Phase 1.
 
-## Phase 1 — Application shell and domain foundation
+## Phase 1 — Domain foundations and queue engine
 
 Scope:
 
@@ -36,7 +59,7 @@ Acceptance criteria:
 - Session and persistent data have explicit versioned boundaries.
 - No Discord credentials or network dependency exist.
 
-## Phase 2 — Queue dashboard, directory, and local restoration
+## Phase 2 — Directory and persistence
 
 Scope:
 
@@ -60,7 +83,7 @@ Acceptance criteria:
 - ID matches take precedence, ambiguous aliases require selection or correction, and merges require confirmation.
 - A backup round trip preserves supported data. Invalid inputs, failed writes, and stale tabs leave the last committed state intact.
 
-## Phase 3 — Discord exporter and readiness timer
+## Phase 3 — Discord export and readiness timer
 
 Scope:
 
@@ -78,7 +101,7 @@ Acceptance criteria:
 
 Phase 3 is approved with the checks in [the backlog](backlog.md#outstanding-verification-and-inputs) carried forward.
 
-## Phase 3.5 — Session Portability and Manager Handoffs
+## Phase 3.5 — Session portability and manager handoffs
 
 A manager can copy a shareable URL containing a snapshot of the active singing queue. Another manager can open the link in their own browser and continue managing the received session locally. Rhapsode remains local-first and backend-free.
 
@@ -101,7 +124,69 @@ Acceptance criteria:
 
 Phase 3.5 is approved. See the [Phase 3.5 decision record](phase-3.5.md).
 
-## Phase 4 — Performance modes, catalog, and casting
+## Phase 4 — Dashboard implementation
+
+Prerequisite: the structural UI/UX specification from design Handoff 01. Do not start this phase before it is introduced.
+
+Scope:
+
+- Implement the dashboard according to the Handoff 01 specification, within the [UI and UX direction](requirements.md#ui-and-ux-direction). The specification supplies the detailed layout scope and any further acceptance criteria.
+- Expand singer entry to meet the [singer input requirements](requirements.md#singer-input), reviewing and extending the existing bulk add.
+- Keep the neutral prototype appearance. Final visual identity and themes belong to Phase 7.
+
+Acceptance criteria:
+
+- The dashboard follows the approved structural specification.
+- Existing queue, directory, readiness, export, backup, and session handoff workflows keep working, with their regression coverage preserved.
+- The dashboard is usable at half-monitor width, and pointer actions have keyboard or button alternatives.
+- Singer entry accepts one username; comma-separated, newline-separated, and mixed-separator lists; usernames with or without `@`; raw Discord IDs; ID-based mention markup; and mixtures of usernames and IDs.
+- Exact Discord ID matches take precedence. An unknown ID waits for the manager to associate a username.
+- An unmatched probable Discord ID never silently becomes a numeric username. The manager can choose whether ambiguous input is a username or an ID.
+- Entries resolved and added in the same operation keep their input order. Entries resolved and added later join the bottom of the current queue, and manual reordering remains available.
+- Quoted entries preserve literal commas where needed. Unambiguous exact known aliases are preferred, ambiguous input is shown for correction, and ordinary bulk entry is not significantly complicated.
+- Duplicates are detected across Now Playing, the active queue, and the holding list, and within the input.
+- Unresolved and invalid entries get actionable feedback and stay available while valid entries are added.
+- Each completed bulk addition is one undo step. Adding a single singer takes no more steps than before.
+
+See the [singer input working decisions](technical-plan.md#singer-input-phase-4).
+
+## Phase 4.1 — Discord template and queue importer
+
+Scope:
+
+- Let a manager paste an existing Discord queue announcement and import it as a template, as the active queue, or both, as set out in the [importer requirements](requirements.md#12-discord-template-and-queue-importer).
+- Suggest mappings for the current singer, next singer, active queue, and holding sections, with manual mapping and correction.
+- Convert dynamic content into Rhapsode template variables while keeping the surrounding formatting.
+- Extend the template format, where needed, to support customizable repeatable queue and holding-list rows.
+- Reuse the existing parsing, identity-resolution, validation, and atomic persistence mechanisms, including singer parsing from Phase 4.
+
+Acceptance criteria:
+
+- All three import modes work, and a template-only import leaves the session unchanged. A queue-only import leaves templates unchanged.
+- Markdown, headings, emojis, decorative elements, instructions, links, list formatting, and repeatable queue-entry formatting are preserved wherever possible.
+- The manager can correct every suggested mapping, including for unconventional or ambiguous announcements. Perfect automatic recognition is not required.
+- Usernames and Discord mention syntax are recognized. An ambiguous nickname is never silently treated as a verified identity.
+- The result is previewed before it is applied. Replacing existing session data or templates requires confirmation.
+- Cancellation, invalid content, unresolved identity review, and failed writes change nothing. Unrelated durable data is preserved.
+- Imported content is handled as untrusted data. The importer works locally with no backend or external AI service.
+- Existing saved templates remain compatible and are never silently discarded or rewritten. Any stored format change has a validated, tested migration.
+
+See the [importer formatting working decision](technical-plan.md#importer-formatting-phase-41).
+
+## Phase 4.5 — Optional early preview deployment
+
+An optional GitHub Pages preview may be deployed after Phases 4 and 4.1, so managers can test session handoffs and queue management in practice before the official release. Skipping it does not block later phases. It is not the official release and does not replace Phase 8 verification.
+
+It needs the repository remote, the final base path, and the owner's authorization to push and deploy.
+
+Acceptance criteria, if deployed:
+
+- The production build under the repository subpath loads, reloads, persists locally, and uses the Clipboard API from HTTPS.
+- A session link created on the preview imports in a second browser profile.
+- The shipped bundle contains no authentication secrets and makes no unauthorized Discord request.
+- Testers are told that it is a preview, that data stays in their browser profile, and how to back up and restore it.
+
+## Phase 5 — Song catalog and character casting
 
 Scope:
 
@@ -110,6 +195,7 @@ Scope:
 - Add catalog/custom musical/song/character editing.
 - Add casting for queued singers, guests, multiple roles, unassigned roles, and custom characters.
 - Add independent casting copy and optional queue-export inclusion.
+- Extend session snapshots with the relevant performance, casting, performance history, and referenced custom catalog data as a new snapshot version.
 
 Acceptance criteria:
 
@@ -119,18 +205,22 @@ Acceptance criteria:
 - Casting can be copied independently and conditionally included in the main preview.
 - Catalog edits persist and survive backup/restore.
 - Performed-song tracking resets with New Session and is not retained as historical analytics.
+- A handoff carries the new session data and referenced custom catalog entries without overwriting unrelated durable data. Version 1 snapshots still import.
 
-### Optional preview deployment after Phase 4
+## Phase 6 — Embedded and standalone song wheels
 
-An early GitHub Pages preview may follow Phase 4 so that session handoffs and queue management can be tested in practice before the official release. It is optional, does not replace release verification, and needs the repository remote, the final base path, and the owner's authorization to push and deploy. The [backlog](backlog.md#deployment) records an open question about which phase holds the formal release milestone.
-
-## Phase 5 — Animated song wheel
+This phase completes the embedded and standalone wheel functionality, and with it the major features. Replacing the temporary GiraWheel link also requires the corresponding Rhapsode wheel to be publicly accessible, so it can happen after the phase is complete. The [wheel requirements](requirements.md#9-randomized-song-wheel) apply to both views.
 
 Scope:
 
 - Build an SVG wheel with saga colors, pointer, seeded/testable winner selection, animated rotation, and gradual deceleration.
 - Add musical, saga, and character filters; performed-song exclusion; custom include/exclude; optional sounds; and expanded/fullscreen mode.
+- Add entry shuffle and restore-original-order controls.
 - Add an explicit confirmation step before assigning a winning song.
+- Embed the wheel in the dashboard and build the standalone public wheel from the same component, selection logic, and catalog.
+- Support Discord export links to the Rhapsode wheel for the selected musical or configured song selection. Keep the temporary GiraWheel link until the corresponding Rhapsode wheel is [publicly accessible](requirements.md#wheel-link-replacement).
+- Provide a reduced-motion presentation, which the Design Lab can refine before this phase.
+- Resolve the external wheel link and wording discrepancy.
 
 Acceptance criteria:
 
@@ -138,36 +228,60 @@ Acceptance criteria:
 - The pointer's final slice and the announced winner always agree under deterministic tests.
 - Filters compose correctly, including performed and custom-song rules; an empty result has a clear recovery path.
 - Canceling assignment leaves the current performance unchanged.
-- Reduced-motion mode remains understandable and yields the same selected winner.
+- Reduced-motion mode simplifies or eliminates substantial rotation, remains understandable, and yields the same selected winner.
 - Fullscreen/expanded mode is usable for screen sharing and returns cleanly to the dashboard.
 - Sound failures do not block or change selection.
+- Every spin on the dashboard and public wheels lasts exactly 3,000 milliseconds, including in reduced-motion mode, and presents the result immediately at the end. Both wheels support shuffling the physical entry order and restoring the original order.
+- The public wheel opens directly without a manager workspace. Opening or using it leaves the manager's queue and private session data inaccessible and unchanged.
+- Rhapsode wheel links open the intended wheel and song selection in a production build served under a subpath.
+- Exports keep the GiraWheel link until the corresponding Rhapsode wheel is publicly accessible. A functional public wheel link is never replaced with a localhost or otherwise inaccessible URL.
 
-## Phase 6 — Themes, hardening, and GitHub Pages release
+Phase 8 verifies the links on the official deployment. See the [wheel link](technical-plan.md#wheel-links-phase-6-onward) and [reduced-motion](technical-plan.md#reduced-motion-phase-6) working decisions.
+
+## Phase 7 — Visual identity and adaptive themes
+
+Prerequisite: the final visual specification from design Handoff 02.
 
 Scope:
 
+- Apply the approved visual identity.
 - Complete Adaptive, Fixed, and Neutral themes.
-- Publish the standalone public Rhapsode song wheel using the dashboard wheel's component, selection logic, and catalog.
-- Point Discord exports to the Rhapsode wheel for the selected musical or configured song selection. Retain GiraWheel as a temporary fallback until Phase 6 is complete, then retire the fallback.
-- Add focused Playwright coverage for the manager's critical path.
-- Audit accessibility, half-monitor layout, failure states, migrations, backup compatibility, and performance.
-- Configure GitHub Pages only after the repository remote and final base path are known.
 
 Acceptance criteria:
 
-- Critical flows pass in supported browsers: restore/add/reorder/hold/return/advance/copy/timer/casting/wheel/backup.
+- The application follows the approved visual specification, within the [visual identity requirements](requirements.md#visual-identity).
 - Text, focus, and status cues remain readable in every theme; saga meaning is not color-only.
+- Adaptive colors follow the selected song's saga, a Fixed theme stays as chosen, and Neutral stays available.
+- Typography, spacing, control placement, and half-monitor operation stay consistent across themes.
+
+## Phase 8 — Release verification and official deployment
+
+This is the formal release.
+
+Scope:
+
+- Add focused Playwright coverage for the manager's critical path, including a handoff between two browser profiles.
+- Audit accessibility, half-monitor layout, failure states, migrations, backup compatibility, and performance.
+- Complete the verification still [open in the backlog](backlog.md#outstanding-verification-and-inputs), including real-browser, clipboard, file-picker, Discord, and cross-browser checks. Record any check that cannot be completed for the owner's decision.
+- Configure the official GitHub Pages deployment only after the repository remote and final base path are known. Deployment needs the owner's authorization.
+- If the temporary GiraWheel link is still in use, replace it once the corresponding Rhapsode wheel is confirmed publicly accessible.
+
+Acceptance criteria:
+
+- Critical flows pass in supported browsers: restore/add/reorder/hold/return/advance/copy/timer/import/casting/wheel/handoff/backup.
+- Text, focus, and status cues remain readable in every theme.
 - The dashboard remains operational at the agreed half-monitor viewport.
-- The dashboard and public wheels spin for exactly 3,000 milliseconds, present the result immediately at the end, and support shuffling the physical entry order and restoring the original order.
-- The public wheel opens directly without a manager workspace. Opening or using it leaves the manager's queue and private session data inaccessible and unchanged.
-- Discord exports resolve to the intended Rhapsode wheel and song selection in the deployed build. The Phase 6 release no longer depends on GiraWheel.
+- The deployed dashboard and public wheels meet the Phase 6 timing, ordering, and isolation criteria.
+- Discord exports resolve to the intended Rhapsode wheel and song selection in the deployed build. The release does not depend on GiraWheel.
 - A production build deployed under the repository subpath loads, reloads, persists locally, and uses the Clipboard API from HTTPS.
+- A session link created on the deployed site imports in a second browser profile.
+- Data saved by earlier builds, including any preview, still opens or has a documented backup and restore path.
 - The shipped bundle contains no authentication secrets and makes no unauthorized Discord request.
 - Release notes disclose that data is local to the current browser profile and explain backup/restore.
 
-## Phase 9 — Real-World Testing and Refinement
+## Phase 9 — Real-world testing and refinement
 
-This phase follows the GitHub Pages deployment in Phase 6. Phases 7 and 8 are currently unassigned.
+This phase follows the official deployment in Phase 8.
 
 - Run representative singing VC sessions with managers using the deployed app. Include live queue changes, manager handoffs, Discord announcements, and timer use.
 - Record reproducible issues with browser, device, and workflow context. Prioritize regressions, data integrity, and friction in time-sensitive actions.
@@ -181,4 +295,5 @@ For every phase:
 - Verify accessible alternatives for pointer-only interactions.
 - Test persistence/migration changes against existing fixtures.
 - Update requirements or decision documentation when discussion changes scope.
+- Follow approved design decisions. Raise gaps or conflicts with the owner before departing from them.
 - Do not begin a later high-complexity subsystem merely to make an earlier demo look complete.

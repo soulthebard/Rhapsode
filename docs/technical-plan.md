@@ -61,6 +61,31 @@ Identity formatting policy should be explicit per singer:
 
 See [discord-feasibility.md](discord-feasibility.md) for the evidence and unresolved client behavior.
 
+## Working decisions for upcoming phases
+
+The project owner set these working decisions on 2026-11-30. None is implemented yet. The [requirements](requirements.md) hold the product rules. The notes below describe the current code, and any approach they suggest remains a proposal.
+
+### Singer input (Phase 4)
+
+- **Probable Discord IDs.** An unmatched probable ID never silently becomes a numeric username, and the manager can choose how to read ambiguous input. The rule for "likely snowflake" is to be defined and tested in Phase 4. The current checks overlap: usernames allow 2–32 digits, and the ID format check allows 1–20 digits, so neither can classify input alone. Keep IDs as strings throughout.
+- **Partial additions.** Entries added together keep their relative input order. Entries resolved later join the bottom as a separate undoable addition, so no original-position bookkeeping is needed.
+- **Commas.** Historical `Name#1234` aliases can contain commas. Quoting preserves them. Parsing should stay in a pure domain function that Phase 4.1 can reuse, with tests for quoted, unquoted, known-alias, and ambiguous input.
+
+### Importer formatting (Phase 4.1)
+
+- The template format may gain customizable repeatable queue and holding-list rows. Today `{{queue}}` renders fixed `- name` rows with underscores escaped, and `{{held}}` renders `- name` rows, or `(none)`, in a code fence.
+- A saved template currently holds only an ID, name, and Markdown, and validation rejects other fields. A new stored field therefore needs a new snapshot version and a validated migration covering saved data and backups. Existing templates should render as they do now, with regression tests. The extension stays within the explicit template language described above.
+
+### Wheel links (Phase 6 onward)
+
+- Phase 6 completes the wheel functionality. The temporary GiraWheel link stays until the corresponding Rhapsode wheel is publicly accessible.
+- A link derived from the manager's current page address can point to localhost. Proposal: build exported wheel links from an explicitly configured public wheel address that has been verified, and keep the fallback when none applies. How accessibility is established is to be designed in Phase 6.
+
+### Reduced motion (Phase 6)
+
+- Every spin lasts exactly 3,000 milliseconds. Reduced-motion mode simplifies or eliminates substantial rotation and keeps the same selection interval and immediate result.
+- Duration and winner selection should not depend on the visual treatment, so both modes share the same tests. The Design Lab can refine the reduced-motion presentation before Phase 6.
+
 ## Security and privacy
 
 - No bot token, user token, OAuth client secret, or other credential may appear in source, build output, IndexedDB, backups, or GitHub Pages configuration.
@@ -73,7 +98,7 @@ See [discord-feasibility.md](discord-feasibility.md) for the evidence and unreso
 
 - All operations must work without drag-and-drop.
 - Keep visible focus, logical tab order, semantic labels, and adequate contrast across themes.
-- Respect reduced-motion preferences; the wheel may shorten or simplify animation while still showing the selected result.
+- Respect reduced-motion preferences. The wheel simplifies or eliminates substantial rotation while every spin keeps its fixed 3,000-millisecond duration and presents the selected result immediately at the end.
 - Target a useful half-monitor layout before optimizing for narrow mobile screens.
 - Do not encode saga identity only by color.
 

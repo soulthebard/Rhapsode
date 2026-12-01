@@ -11,7 +11,7 @@ The owner accepted the implementation decisions, payload limits, identity confli
 - Neither identity update happens automatically.
 - Session snapshots gain relevant performance, casting, and catalog data as those features are implemented.
 
-The external wheel link and wording discrepancy is to be resolved during Phase 6. Outstanding real-browser, clipboard, file-picker, Discord, and cross-browser checks move to later testing. An [early GitHub Pages preview](backlog.md#deployment) after Phase 4 is optional. Nothing was deployed.
+The external wheel link and wording discrepancy is to be resolved during Phase 6. Outstanding real-browser, clipboard, file-picker, Discord, and cross-browser checks move to later testing. An [early GitHub Pages preview](backlog.md#deployment) is optional. The [roadmap](roadmap.md) adopted after this approval places it in Phase 4.5, after Phases 4 and 4.1, and the formal release in Phase 8. Nothing was deployed.
 
 ## Snapshot format
 

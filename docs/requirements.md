@@ -34,6 +34,33 @@ The queue application is manager-facing. Participants interact with the singing 
 - Allow usernames to be corrected without losing queue position.
 - Allow queue operations to be undone.
 
+### Singer input
+
+The Add Singer interface accepts:
+
+- Individual usernames.
+- Comma-separated entries.
+- Newline-separated entries.
+- Mixed comma and newline separators.
+- Usernames with or without an `@` prefix.
+- Raw Discord user IDs.
+- Discord ID-based mention markup.
+- Mixed usernames and IDs.
+
+Singer input follows these rules:
+
+- Resolve known identities against the persistent singer directory, prioritizing exact Discord IDs.
+- Recognize likely Discord snowflake IDs and prioritize exact directory matches. Do not silently create a numeric username from an unmatched probable Discord ID.
+- Where input is ambiguous, let the manager explicitly interpret it as either a username or a Discord ID.
+- Require the manager to associate a username with an unknown ID until an authorized automatic lookup mechanism becomes available.
+- Preserve input order among entries resolved and added in the same operation. When unresolved entries are resolved and added later, append them to the bottom of the current queue without retroactively inserting them at their original positions. Manual reordering remains available.
+- Support quoted entries where necessary to preserve literal commas, such as in a legacy handle. Prefer exact known aliases where interpretation is unambiguous, and surface ambiguous input for manager correction. Do not significantly complicate ordinary bulk entry to accommodate uncommon legacy handles.
+- Detect duplicates across all session states.
+- Give actionable feedback for unresolved or invalid entries.
+- Allow valid entries to be added without discarding unresolved input.
+- Make each completed bulk addition a single undoable operation.
+- Preserve the efficiency of ordinary single-singer entry.
+
 ## 2. Skip, Hold, and Boot
 
 - Skip moves a singer to the bottom of the active queue.
@@ -78,7 +105,7 @@ Advance & Copy rotates the queue and copies the resulting queue in one action.
 - Support editable, persistent Markdown export templates.
 - Ping the current and next singers by default.
 - List remaining singers by username.
-- Link to the standalone Rhapsode wheel matching the selected musical or configured song selection. Until Phase 6 is complete, keep the existing external GiraWheel link as a temporary fallback.
+- Link to the standalone Rhapsode wheel matching the selected musical or configured song selection. Until that wheel is publicly accessible, keep the existing external GiraWheel link as a temporary fallback. See [wheel link replacement](#wheel-link-replacement).
 - Do not assume that a plain `@username` string creates a functional Discord mention.
 - Investigate actual Discord mention behavior before finalizing the exporter.
 
@@ -136,8 +163,9 @@ Solo means the current singer performs all parts. Group enables character castin
 
 Provide an animated spinning wheel in the dashboard and a standalone public Rhapsode wheel that replaces GiraWheel. Both views must use the same wheel component, selection logic, and song catalog. The public wheel must operate independently of the manager workspace, without accessing, exposing, or changing the queue or private session data.
 
-- Animate rotation with gradual deceleration.
-- Use a fixed animation duration of exactly 3,000 milliseconds for every spin and present the result immediately when the animation ends.
+- Animate rotation with gradual deceleration, except where reduced-motion mode simplifies it.
+- Use a fixed duration of exactly 3,000 milliseconds for every spin, including in reduced-motion mode, and present the result immediately when it ends.
+- In reduced-motion mode, simplify or eliminate substantial rotational movement while keeping the three-second selection interval and immediate result presentation. The exact presentation can be refined in the Design Lab before Phase 6.
 - Show a visible selection pointer.
 - Color-code song slices by saga.
 - Let users shuffle the physical order of wheel entries and restore the original order.
@@ -147,7 +175,12 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Support optional sound effects.
 - Provide expanded or fullscreen display for screen sharing.
 - Require explicit confirmation before assigning the winning song to the current performance.
-- Keep GiraWheel as a temporary export fallback until the standalone Rhapsode wheel takes over in Phase 6.
+
+### Wheel link replacement
+
+- Phase 6 completes the embedded and standalone wheel functionality.
+- Retain the temporary GiraWheel link until the corresponding Rhapsode wheel is publicly accessible. Replacement depends on deployment availability, not on Phase 6 completion alone.
+- Never replace a functional public wheel link with a localhost or otherwise inaccessible URL.
 
 ## 10. Persistence
 
@@ -167,9 +200,40 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Preview before importing, explain that the active local session will be replaced, and require confirmation. Apply the directory identity rules, preserve unrelated durable data, and commit atomically. An imported readiness timer is inactive.
 - Later phases extend the snapshot with selected songs, performance modes, casting, performance history, and referenced custom catalog entries.
 
+## 12. Discord template and queue importer
+
+Let managers paste existing Discord queue announcements and import them in one of three modes:
+
+- Import as template.
+- Import as active queue.
+- Import both template and queue.
+
+The importer meets these requirements:
+
+- Preserve existing Markdown, headings, emojis, decorative elements, instructions, links, and list formatting wherever possible.
+- Automatically suggest mappings for the current singer, next singer, active queue, and holding sections.
+- Provide manual mapping and correction for unconventional or ambiguous designs. Assisted interpretation with manager correction is the intended behavior, and perfect automatic recognition is not required.
+- Convert dynamic content into reusable Rhapsode template variables.
+- Preserve repeatable queue-entry formatting. The existing template format may be extended to support customizable repeatable queue and holding-list rows.
+- Keep existing saved templates backward compatible. If the stored format changes, provide a validated migration. Never silently discard or rewrite existing template designs.
+- Recognize usernames and Discord mention syntax.
+- Never silently interpret ambiguous nicknames as verified identities.
+- Preview the result before applying it.
+- Require confirmation before replacing existing session data or templates.
+- Reuse existing parsing, identity-resolution, validation, and atomic persistence mechanisms.
+- Preserve unrelated durable data.
+- Remain local-first and backend-free, with no external AI service required.
+- Treat all imported content as untrusted data.
+
 ## UI and UX direction
 
 Create a compact, desktop-first dashboard that works well on half a monitor beside Discord.
+
+### Design handoffs
+
+- Handoff 01 occurs before Phase 4 and establishes the structural UI/UX specification.
+- Handoff 02 occurs before Phase 7 and consolidates the final visual specification.
+- Both coding agents follow approved design decisions and do not independently redesign the application.
 
 ### Main dashboard
 

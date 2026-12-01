@@ -1,6 +1,6 @@
 # Development handoff
 
-Phases 0–3.5 are approved. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
+Phases 0–3.5 are complete and approved. Phase 4 is blocked pending design Handoff 01. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
 
 ## Current implementation
 
@@ -9,7 +9,28 @@ Phases 0–3.5 are approved. Shared instructions live in [AGENTS.md](../AGENTS.m
 - **Announcements and readiness.** Saved Markdown templates, exact preview, and clipboard actions including commit-first Advance & Copy. The timer belongs to Now Playing, uses a deadline, and leaves the queue unchanged on expiration. [Phase 3](phase-3.md)
 - **Session handoff.** A compressed, versioned queue snapshot in a URL fragment, with a session-only JSON file as fallback. Import previews the snapshot, applies the directory identity rules, and replaces the session in one revision-checked write. [Phase 3.5](phase-3.5.md)
 
-The app uses its neutral prototype appearance pending the Rhapsode Design Lab specification before Phase 4. Performance and casting interfaces, catalog content and editing, the song wheel, and GitHub Pages deployment are later work.
+The app uses its neutral prototype appearance. Expanded singer input, the announcement importer, performance and casting interfaces, catalog content and editing, the song wheels, themes, and GitHub Pages deployment are later work.
+
+## Roadmap and design handoffs
+
+[roadmap.md](roadmap.md) is the canonical phase order:
+
+| Phase | Work |
+| --- | --- |
+| 4 | Dashboard implementation, including [expanded singer input](requirements.md#singer-input) |
+| 4.1 | [Discord template and queue importer](requirements.md#12-discord-template-and-queue-importer) |
+| 4.5 | Optional early preview deployment, after Phases 4 and 4.1 |
+| 5 | Song catalog and character casting, including performance modes and the session snapshot extension |
+| 6 | Embedded and standalone song wheels. Completes the wheel functionality and major features |
+| 7 | Visual identity and adaptive themes |
+| 8 | Release verification and official deployment, the formal release |
+| 9 | Real-world testing and refinement |
+
+Design comes from the Rhapsode Design Lab in two [handoffs](requirements.md#design-handoffs). Handoff 01, before Phase 4, establishes the structural UI/UX specification. Handoff 02, before Phase 7, consolidates the final visual specification. Both coding agents follow approved design decisions and do not independently redesign the application.
+
+The temporary GiraWheel link stays until the corresponding Rhapsode wheel is [publicly accessible](requirements.md#wheel-link-replacement), even if Phase 6 is already complete.
+
+Before working on a phase, read the [working decisions](technical-plan.md#working-decisions-for-upcoming-phases) for singer input, importer formatting, wheel links, and reduced motion. None is implemented yet. In particular, the current input still saves an unmatched raw Discord ID as an all-digit username.
 
 ## Architecture and conventions
 
@@ -36,6 +57,6 @@ Outstanding checks, including the background-tab run, speaker check, manual Disc
 
 ## Next assignment
 
-Phase 4 waits for the structural UI/UX specification being prepared in the Rhapsode Design Lab. That specification must be introduced before dashboard implementation begins. Do not start Phase 4 before then.
+[Phase 4](roadmap.md#phase-4--dashboard-implementation) is blocked pending the structural UI/UX specification from the Rhapsode Design Lab (Handoff 01). That specification must be introduced before dashboard implementation begins. Do not start Phase 4 before then.
 
-The approved baseline is the local checkpoint `feat: add session links and files for manager handoffs (Phase 3.5)`. Pushing and deploying need the owner's authorization. An [optional GitHub Pages preview](backlog.md#deployment) may follow Phase 4, and the same backlog section records an open question about the formal release milestone.
+The approved code baseline is the local checkpoint `fac1d40`, `feat: add session links and files for manager handoffs (Phase 3.5)`. Committing, pushing, and deploying need the owner's authorization.
