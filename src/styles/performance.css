@@ -78,6 +78,20 @@
 }
 
 /*
+ * Pinned shell, panel in its own column: the song browser takes all the room the panel has. The search box and
+ * source button stay at the top, Confirm song and the discard warning at the bottom, and only the results
+ * scroll. The panel's height is still set by the row, so the browser never makes the dashboard taller. Where the
+ * page scrolls instead (narrow or short windows), the results keep their fixed maximum height above.
+ */
+@media (min-width: 52.5em) and (min-height: 37.5em) {
+  .performance__body, .performance--collapsed .performance__body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+  .performance__body > * { flex: none; }
+  .performance__body > .picker { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+  .picker > * { flex: none; }
+  .picker > .picker__list { flex: 1 1 0; min-height: 4.5rem; max-height: none; }
+}
+
+/*
  * Pinned shell, stacked panel (640 to 839 px): the queue keeps scrolling inside itself, as it always has, so the
  * primary actions stay in view. The panel takes what is left, up to its own height, and scrolls inside when it
  * cannot have more. Collapsing it gives all of that room back to the queue.
