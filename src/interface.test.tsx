@@ -112,7 +112,10 @@ describe("dashboard", () => {
     expect(markup).not.toContain("<select");
     expect(markup).not.toMatch(/>Cancel</);
     expect(markup).not.toMatch(/Unspecified|Browsing does not change|Pick a song|they sing it solo/);
-    expect(markup).not.toMatch(/wheel|fullscreen|import existing/i);
+    expect(markup).not.toMatch(/fullscreen|import existing/i);
+    // The wheel is only a launcher here. The working wheel opens in a modal, so no Spin control is on the dashboard.
+    expect(markup).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>[\s\S]*?Song wheel/);
+    expect(markup).not.toMatch(/>Spin|>Pick 3</);
   });
 
   test("a committed song has icon buttons beside its title, the mode buttons, and no Edit cast or Copy cast", () => {

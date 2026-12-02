@@ -18,7 +18,14 @@ function waitingRowHeight(scope: Element): number {
   const row = scope.querySelector<HTMLElement>(WAITING_ROWS);
   if (row?.offsetHeight) return row.offsetHeight;
   const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
-  return root * (matchMedia("(pointer: coarse)").matches ? 3.0625 : 2.375);
+  if (matchMedia("(pointer: coarse)").matches) return root * 3.0625;
+  // The standard row height is a fluid size, so it is read from the stylesheet rather than repeated here.
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;visibility:hidden;height:var(--row-height)";
+  scope.append(probe);
+  const height = probe.offsetHeight;
+  probe.remove();
+  return height || root * 2.375;
 }
 
 /**

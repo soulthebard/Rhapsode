@@ -1,6 +1,6 @@
 # Development handoff
 
-Phases 0–4.1 are complete and approved. Phase 5 is implemented and deployed to the early preview (see below). Phase 4.1, the Discord announcement importer, received [formal visual approval](phase-4.1.md#formal-approval) on 2026-12-01. Phase 4, including the [Handoff 01.1](handoff-01.1.md) refinements, received [formal visual approval](phase-4.md#formal-approval) on 2026-12-01. That approval does not establish WCAG conformance or release readiness. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), the approved design in [ui-ux.md](ui-ux.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
+Phases 0–4.1 are complete and approved. Phase 5 is implemented and deployed to the early preview (see below). **Phase 6 is implemented in the working tree and awaiting targeted Design Lab review. It is not committed, pushed or deployed.** See its [record](phase-6.md). Phase 4.1, the Discord announcement importer, received [formal visual approval](phase-4.1.md#formal-approval) on 2026-12-01. Phase 4, including the [Handoff 01.1](handoff-01.1.md) refinements, received [formal visual approval](phase-4.md#formal-approval) on 2026-12-01. That approval does not establish WCAG conformance or release readiness. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), the approved design in [ui-ux.md](ui-ux.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
 
 ## Current implementation
 
@@ -15,7 +15,9 @@ Phases 0–4.1 are complete and approved. Phase 5 is implemented and deployed to
 
 - **Song catalog and casting (Phase 5).** The bundled EPIC catalog and an unofficial Cut Song Saga, a song panel beside the queue, Solo and Group performances with a casting dialog, performance-specific custom roles, a copyable cast announcement and a `{{cast}}` template field, completed-song history, a Songs screen for editing, Holding return positions with a manager preference, and session snapshot version 2. Snapshot version 6. Implemented, reviewed and deployed to the early preview on 2026-12-01 (commit `b2d6c2a`). [Phase 5](phase-5.md)
 
-The song wheels, ILIUM catalog data, and adaptive section theming and customization are later work.
+- **Dashboard refinement, song wheel and type scale (Phase 6, awaiting review).** Two desktop workspaces, with the Song workspace level with Now Playing and as tall as the queue, a two-part Now Playing, and a fluid `rem` type scale with a 1680 px maximum width. The wheel opens from a launcher in a large modal with fullscreen, in place of an embedded wheel, and a public wheel is a second page at `/wheel/` that shares the implementation and has no access to manager data. Every spin lasts 3,000 ms and Pick 3 draws three distinct songs. No schema changed. [Phase 6](phase-6.md)
+
+ILIUM catalog data and adaptive section theming and customization are later work.
 
 ## Roadmap and design handoffs
 
@@ -27,7 +29,7 @@ The song wheels, ILIUM catalog data, and adaptive section theming and customizat
 | 4.1 | Complete. [Discord template and queue importer](requirements.md#12-discord-template-and-queue-importer), under the [approved import design](discord-announcement-import-design.md) |
 | 4.5 | Complete. Early preview deployed on 2026-12-01 ([record](phase-4.5.md)) |
 | 5 | Complete and in the early preview ([record](phase-5.md)). Song catalog and character casting, including performance modes and the session snapshot extension |
-| 6 | Embedded and standalone song wheels. Completes the wheel functionality and major features |
+| 6 | Implemented, awaiting Design Lab review before deployment ([record](phase-6.md)). Song wheel in a modal from a dashboard launcher, a standalone public wheel, the two-workspace desktop dashboard, and the typography refinement |
 | 7 | Visual identity and adaptive themes |
 | 8 | Release verification and official deployment, the formal release |
 | 9 | Real-world testing and refinement |
@@ -57,7 +59,7 @@ Phase 5 added the song, cast, history and custom catalog records as session snap
 
 ## Verification baseline
 
-Use Node.js 22.12+ and npm 10+. Phase 4 was verified on Windows with Node 26.9.0 and npm 11.19.1. Use the [README commands](../README.md#local-development) for install, development, lint, strict type-check, tests, and build. There are **768 tests across 29 files** and 63 browser tests, with lint, type-check, and production build passing. The Phase 4 baseline was 351 tests across 17 files, and the approved Phase 3.5 baseline was 154 tests across eight files. Vitest uses `fake-indexeddb` for storage integration tests. A native IndexedDB smoke check is available at `/tests/manual/indexed-db.html` on the Vite dev server.
+Use Node.js 22.12+ and npm 10+. Phase 4 was verified on Windows with Node 26.9.0 and npm 11.19.1. Use the [README commands](../README.md#local-development) for install, development, lint, strict type-check, tests, and build. There are **794 tests across 31 files** (one more is skipped) and 81 browser tests, with lint, type-check, and production build passing. Before Phase 6 there were 768 across 29 files and 63 browser tests. The Phase 4 baseline was 351 tests across 17 files, and the approved Phase 3.5 baseline was 154 tests across eight files. Vitest uses `fake-indexeddb` for storage integration tests. A native IndexedDB smoke check is available at `/tests/manual/indexed-db.html` on the Vite dev server.
 
 Only the type-checker, the linter, the unit tests, the [browser tests](../tests/browser/README.md), and the build fail mechanically. Type-checking and lint cover `src`, `tests/browser`, and `playwright.config.ts`. The one workflow, [pages.yml](../.github/workflows/pages.yml), runs lint, type-check, the unit tests, and the build on every push to `main`, and deploys only if they pass. The browser tests are not in it, so they run only when someone runs them. The repository has no other CI, Git hooks, or agent hooks.
 
@@ -70,6 +72,8 @@ The scripted Phase 4 browser checks reported in the phase record used temporary 
 Outstanding checks, including the background-tab run, speaker check, manual Discord tests, real-browser handoff checks, and original external song-wheel URL, are tracked in [backlog.md](backlog.md). Now Playing and Next in Line are always an ID mention when the singer has an ID, and an unescaped `@username` otherwise. That follows the owner's reported manual test, which is recorded with its gaps in [discord-feasibility.md](discord-feasibility.md#manual-test-result-and-the-mention-rule-2026-12-01). Notification delivery and other clients are not verified. The Holding section is left out of an announcement while nobody is held.
 
 ## Next assignment
+
+**Phase 6 review.** The Design Lab reviews the dashboard, the launcher choice (`LAUNCHER` in [dashboard.tsx](../src/dashboard.tsx), the thumbnail by default), the wheel and the type scale, using the [Phase 6 record](phase-6.md), its measurements and its open items. Commit, push and deployment wait for that review and the owner's authorization. After deployment, check `/wheel/` on the live site, and decide separately whether the Discord export should link to it.
 
 [Phase 4](roadmap.md#phase-4--dashboard-implementation) is approved and closed. [Phase 4.1](roadmap.md#phase-41--discord-template-and-queue-importer) is complete and was formally approved on 2026-12-01. See its [record](phase-4.1.md). [Phase 4.5](roadmap.md#phase-45--optional-early-preview-deployment), the early preview deployment, is complete. See its [record](phase-4.5.md), including the [remaining manual checks](phase-4.5.md#limits-and-remaining-manual-checks) and how to [move data from localhost](phase-4.5.md#moving-data-from-localhost). The next phase is Phase 5, and it needs the owner's authorization. Keep the approved dashboard design, and do not implement the [approved refinements](backlog.md#approved-non-blocking-refinements), including the two importer visual concerns, without being asked.
 

@@ -44,6 +44,18 @@ The timer's [background-tab run and speaker check](#outstanding-verification-and
 
 ## Phase 6 wheel checks
 
+Phase 6 is built and awaiting review (see [its record](phase-6.md#open-items)). Still open from it:
+
+- [ ] Design Lab review of the dashboard, the launcher treatment, the wheel and the type scale, before deployment.
+- [ ] Check `/wheel/` on the live Pages site after deployment, and decide whether the Discord export links to it.
+- [ ] Wheel links that open a chosen selection. Not built.
+- [ ] A character filter as its own control. Searching matches roles instead.
+- [ ] Listen to the wheel's synthesised sounds on a real speaker, and decide whether the unused `wheelSound` setting should drive the mute button.
+- [ ] Exercise the browser's real fullscreen, Firefox and Safari, a screen reader, and physical touch on the wheel.
+- [ ] Walk through Pick 3, the checkbox tree's partial states, the result radios and Choose by keyboard alone, and measure contrast of the result cards and the launcher.
+
+The older items below remain as written:
+
 - [ ] Verify the dashboard and public wheel use the same component, selection logic, and catalog. Check the exact 3,000-millisecond spin, immediate result, shuffle, and original-order restore in both views.
 - [ ] Open exported Rhapsode wheel links for different musicals and configured song selections. Verify the public wheel works in a clean browser profile and leaves manager data inaccessible and unchanged in a browser profile with a saved session.
 - [ ] Resolve the external wheel link and wording discrepancy. [Requirements section 5](requirements.md#5-discord-export) shows "Open the song wheel for this selection." The default export still uses the earlier full-Epic-wheel wording for the temporary external link.

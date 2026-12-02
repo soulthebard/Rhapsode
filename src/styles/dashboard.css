@@ -1,24 +1,25 @@
 /*
- * The dashboard: Now Playing, the queue workspace, and the operations area.
- * By default the page scrolls. With enough width and height the shell pins its
- * outer regions and the queue scrolls inside. The song panel is a second column
- * beside the queue from 52.5em, and stacks under it below that (see performance.css).
+ * The dashboard: two workspaces and the operations area beneath them. Queue management (Now Playing, the waiting
+ * list, Holding) is the left column, and performance management (the song, its cast, the wheel) is the right one,
+ * from 52.5em; below that they stack in that order (see performance.css). By default the page scrolls. With enough
+ * width and height the shell pins its outer regions and each workspace scrolls inside itself.
  */
 .dashboard {
+  --dashboard-gap: 0.5rem;
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--dashboard-gap);
   width: 100%;
-  max-width: 1440px;
+  max-width: var(--content-max);
   margin-inline: auto;
   padding: 0 1rem;
 }
 
 /*
- * Now Playing is one compact row when it is wide enough: the current singer with
- * the actions that apply to them, then Next in line, then the timer. Narrower, it
- * becomes two rows, and then a single column.
+ * Now Playing has two parts when its column is wide enough: the current singer with the actions that apply to
+ * them, and the readiness timer. Stacked windows keep a third part, Next in line, which the desktop leaves to
+ * the highlighted first waiting singer. Narrower, it becomes two rows, and then a single column.
  */
 .now-playing {
   container: now-playing / inline-size;
@@ -36,7 +37,7 @@
   gap: 0.375rem 1rem;
 }
 
-.now-playing .eyebrow { font-size: 0.75rem; line-height: 1rem; }
+.now-playing .eyebrow { font-size: 0.8125rem; line-height: 1rem; }
 .now-playing__singer { grid-area: singer; display: grid; align-content: start; min-width: 0; }
 
 .now-playing__name {
@@ -45,8 +46,8 @@
   align-items: baseline;
   gap: 0 0.5rem;
   margin-top: 0.125rem;
-  font-size: 1.5rem;
-  line-height: 1.875rem;
+  font-size: var(--text-current-singer);
+  line-height: 1.2;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -76,7 +77,7 @@
 .readiness { grid-area: timer; display: grid; align-content: start; gap: 0.25rem; max-width: 22rem; min-width: 0; }
 /* A long label wraps beside the digits, within their height, rather than below them. */
 .readiness__reading { display: flex; align-items: center; justify-content: space-between; gap: 0 0.5rem; }
-.readiness__time { flex: none; font-size: 2rem; line-height: 2.25rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.readiness__time { flex: none; font-size: var(--text-timer); line-height: 1.15; font-weight: 500; font-variant-numeric: tabular-nums; }
 .readiness__state { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8125rem; }
 .readiness__bar { height: 4px; overflow: hidden; border-radius: var(--radius-small); background: var(--color-divider); }
 .readiness__fill { height: 100%; background: var(--color-accent); }
@@ -101,6 +102,18 @@
   .readiness { width: 15rem; }
 }
 
+/*
+ * Desktop: the current singer on the left and the timer on the right. Next in line is left out here, because the
+ * highlighted first row of the waiting list already says it, and the announcement still names the next singer.
+ */
+@media (min-width: 52.5em) {
+  .now-playing__next { display: none; }
+  @container now-playing (min-width: 36rem) {
+    .now-playing__layout { grid-template-columns: minmax(20.5rem, 1fr) 15rem; grid-template-areas: "singer timer"; grid-template-rows: auto; }
+    .readiness { width: 15rem; }
+  }
+}
+
 /* Queue workspace */
 .queue {
   display: flex;
@@ -116,6 +129,8 @@
 .queue__header { container: queue-heading / inline-size; flex: none; padding: 0.1875rem 0.75rem; border-bottom: 1px solid var(--color-divider); }
 .queue__bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "title status jump add"; align-items: center; column-gap: 0.5rem; min-height: 2.25rem; }
 .queue__bar h2 { grid-area: title; }
+/* Section headings are larger than the body text they head. Each panel's own heading uses the same size. */
+.queue__bar h2, .performance__header h2 { font-size: var(--text-section-heading); line-height: 1.3; }
 .queue__status { grid-area: status; min-width: 0; }
 .queue__status .note { align-items: center; gap: 0.375rem; font-size: 0.8125rem; line-height: 1.125rem; }
 .queue__status .note:not(.note--error, .note--warning) { padding: 0; border: 0; background: none; }
@@ -146,7 +161,7 @@
   grid-template-columns: 1.75rem 2rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.25rem;
-  min-height: 2.375rem;
+  min-height: var(--row-height);
   padding: 0.125rem 0.5rem;
   border-bottom: 1px solid var(--color-divider);
   scroll-margin-block: 0.5rem;
@@ -177,8 +192,8 @@
   content: "";
 }
 
-.row__position { color: var(--color-secondary-foreground); font-size: 0.8125rem; font-variant-numeric: tabular-nums; text-align: end; }
-.row__name { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; padding-inline-start: 0.25rem; font-size: 0.9375rem; font-weight: 500; }
+.row__position { color: var(--color-secondary-foreground); font-size: 0.875rem; font-variant-numeric: tabular-nums; text-align: end; }
+.row__name { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; padding-inline-start: 0.25rem; font-size: var(--text-queue-name); line-height: 1.3; font-weight: 500; }
 .row .button--icon { border-color: transparent; background: transparent; }
 .row .button--icon:hover:not(:disabled), .row .button--icon[aria-expanded="true"] { background: var(--color-pressed-surface); }
 
@@ -191,7 +206,7 @@
 
 .holding { flex: none; border-top: 1px solid var(--color-control-outline); scroll-margin-block: 0.5rem; }
 .holding__heading { padding: 0.125rem 0.5rem; }
-.holding__toggle { display: flex; align-items: center; gap: 0.375rem; width: 100%; min-height: 1.75rem; padding: 0 0.25rem; border: 0; border-radius: var(--radius-control); background: none; font-weight: 600; text-align: start; cursor: pointer; }
+.holding__toggle { display: flex; align-items: center; gap: 0.375rem; width: 100%; min-height: 1.75rem; padding: 0 0.25rem; font-size: var(--text-section-heading); line-height: 1.2; border: 0; border-radius: var(--radius-control); background: none; font-weight: 600; text-align: start; cursor: pointer; }
 .holding__toggle:hover { background: var(--color-hover-surface); }
 .holding__empty { padding: 0 0.75rem 0.375rem 2.25rem; color: var(--color-secondary-foreground); font-size: 0.8125rem; }
 
@@ -305,7 +320,7 @@ html { scroll-padding-bottom: 4rem; }
   .queue__scroll { overflow: hidden; }
   .queue__waiting { flex: 1 1 0; min-height: 4.75rem; overflow: auto; }
   /* Rest on whole rows. The measured height replaces this starting value. */
-  .holding__body { max-height: calc(3 * 2.375rem); overflow: auto; scroll-snap-type: y mandatory; }
+  .holding__body { max-height: calc(3 * var(--row-height)); overflow: auto; scroll-snap-type: y mandatory; }
   .row--held { scroll-snap-align: start; scroll-margin-block: 0; }
   /* Too short for two scrollers: Holding joins the waiting list's scroll. */
   .queue--shared .queue__scroll { overflow: auto; }
@@ -317,7 +332,7 @@ html { scroll-padding-bottom: 4rem; }
   .now-playing { padding-block: 0.375rem; }
   .export__body { height: 2.75rem; }
   .action-bar { padding-block: 0.375rem; }
-  .dashboard { gap: 0.375rem; }
+  .dashboard { --dashboard-gap: 0.375rem; }
 }
 
 @media (max-height: 37.49em) {

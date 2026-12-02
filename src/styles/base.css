@@ -7,6 +7,20 @@
   --font-ui: "IBM Plex Sans", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-display: "Marcellus", Georgia, "Times New Roman", serif;
   --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.4);
+  /*
+   * The dashboard's reading sizes. Each grows from its lower bound at a 900 px window to its upper bound at 1700 px,
+   * and is written in rem, so the browser's font size and zoom always enlarge it and nothing here shrinks text to fit.
+   */
+  --text-current-singer: clamp(1.75rem, 1.469rem + 0.5vw, 2rem);
+  --text-queue-name: clamp(1.0625rem, 0.992rem + 0.125vw, 1.125rem);
+  --text-section-heading: clamp(1.125rem, 0.984rem + 0.25vw, 1.25rem);
+  --text-song-title: clamp(1.5rem, 1.219rem + 0.5vw, 1.75rem);
+  --text-timer: clamp(2rem, 1.719rem + 0.5vw, 2.25rem);
+  /* Rows also follow the window's height, so a short window keeps the compact 38 px row and its capacity. */
+  --row-height: clamp(2.375rem, min(2.094rem + 0.5vw, 1.875rem + 1vh), 2.625rem);
+  /* The widest the dashboard, header and notices grow. Wider windows keep the margin. */
+  --content-max: 105rem;
+  --dashboard-gap: 0.5rem;
   --feedback-time: 120ms;
   color-scheme: dark;
   font-family: var(--font-ui);

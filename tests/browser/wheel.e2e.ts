@@ -1,0 +1,421 @@
+/**
+ * The song wheel on the dashboard and on its public page: what is eligible, the exact length of a draw, Pick 3, reduced
+ * motion, choosing a result, the turn's lifecycle, fullscreen, and the public wheel's independence.
+ *
+ * Time is controlled with Playwright's clock, so "3,000 ms" is checked exactly and no test waits on a real delay.
+ */
+import type { Page } from "@playwright/test";
+import { clipboardAttempts, expect, expectMode, openSeededApp, savedRecord, test } from "./support/app";
+
+const panel = (page: Page) => page.getByRole("region", { name: "Song" });
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Song wheel" });
+const spinButton = (scope: Page | ReturnType<typeof dialog>) => scope.getByRole("button", { name: /^(Spin|Spinning…)$/ });
+const pickButton = (scope: Page | ReturnType<typeof dialog>) => scope.getByRole("button", { name: /^(Pick 3|Spinning \d of 3)/ });
+const wheelImage = (scope: Page | ReturnType<typeof dialog>) => scope.getByRole("img", { name: /^Song wheel with / });
+
+async function openWheel(page: Page) {
+  await panel(page).getByRole("button", { name: /Song wheel/ }).first().click();
+  await expect(dialog(page)).toBeVisible();
+}
+
+/**
+ * React schedules its work on message events, which the fake clock does not control. A few round trips let a pending
+ * render and its effects finish, so a timer set by one is set before the clock moves again.
+ */
+async function settle(page: Page) {
+  for (let hop = 0; hop < 4; hop += 1) {
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => resolve();
+      channel.port2.postMessage(0);
+    }));
+  }
+}
+
+/** Freezes the clock, so the next draw advances only when the test says so. */
+async function freezeClock(page: Page) {
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  await settle(page);
+}
+
+async function advance(page: Page, ms: number) {
+  await page.clock.runFor(ms);
+  await settle(page);
+}
+
+/** Where the pointer is, as a fraction of the landed segment, counted from its leading edge. Inside it is between 0 and 1. */
+const pointerWithinLanded = (page: Page) => page.evaluate(() => {
+  const disc = document.querySelector(".wheel__disc");
+  const outline = disc?.querySelector('path[stroke="#FFFFFF"]');
+  if (!disc || !outline) return null;
+  const rotation = Number(/rotate\(([^)]+)\)/.exec(disc.getAttribute("transform") ?? "")?.[1]);
+  const wedges = [...disc.children].filter((element) => element.tagName === "path" && element.getAttribute("stroke-width") === "1").length;
+  const start = /L(-?[\d.]+) (-?[\d.]+)/.exec(outline.getAttribute("d") ?? "");
+  if (!start || !wedges) return null;
+  const leading = ((Math.atan2(Number(start[1]), -Number(start[2])) * 180) / Math.PI + 360) % 360;
+  const pointer = (((-rotation) % 360) + 360) % 360;
+  return (((pointer - leading) % 360 + 360) % 360) / (360 / wedges);
+});
+
+const wheelRotation = (page: Page) => page.locator(".wheel__disc").getAttribute("transform");
+
+/** A pool with exactly one song, so what the wheel draws is known without controlling randomness. */
+async function onlySong(page: Page, search: string, title: string) {
+  const wheel = dialog(page);
+  await wheel.getByRole("button", { name: "Clear all" }).click();
+  await wheel.getByRole("searchbox", { name: "Search filters" }).fill(search);
+  await wheel.getByRole("button", { name: "Include shown" }).click();
+  await expect(wheel.getByRole("checkbox", { name: title })).toBeChecked();
+  await expect(wheel.getByText("1 song on the wheel")).toBeVisible();
+}
+
+test("the dashboard offers the wheel through a launcher that opens a modal and never spins or chooses", async ({ page }) => {
+  await openSeededApp(page);
+  const before = await savedRecord(page);
+  await expect(page.getByRole("button", { name: /^Spin/ })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: /^Song wheel with / })).toHaveCount(0);
+
+  await openWheel(page);
+  await expect(dialog(page).getByRole("button", { name: "Spin", exact: true })).toBeFocused();
+  await expect(wheelImage(dialog(page))).toHaveAccessibleName("Song wheel with 40 songs");
+  // Opening it drew nothing and chose nothing.
+  await expect(dialog(page).getByText("40 songs on the wheel")).toBeVisible();
+  expect(await savedRecord(page)).toEqual(before);
+
+  await dialog(page).getByRole("button", { name: "Close wheel" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(panel(page).getByRole("button", { name: /Song wheel/ }).first()).toBeFocused();
+  expect(await savedRecord(page)).toEqual(before);
+});
+
+test("the defaults are the 40 released songs, with Cut Song Saga available and unchecked, and every checkbox says all, some, or none", async ({ page }) => {
+  await openSeededApp(page);
+  await openWheel(page);
+  const wheel = dialog(page);
+  await expect(wheel.getByRole("button", { name: /^Filters/ })).toContainText("40 of 50 songs on the wheel");
+  await expect(wheel.getByRole("checkbox", { name: "EPIC: The Musical" })).toHaveJSProperty("indeterminate", true);
+  await expect(wheel.getByRole("checkbox", { name: "Troy Saga" })).toBeChecked();
+  const cut = wheel.getByRole("checkbox", { name: "Cut Song Saga (unofficial)" });
+  await expect(cut).not.toBeChecked();
+
+  await cut.check();
+  await expect(wheel.getByRole("button", { name: /^Filters/ })).toContainText("50 of 50 songs on the wheel");
+  await expect(wheel.getByRole("checkbox", { name: "EPIC: The Musical" })).toBeChecked();
+  await expect(wheel.getByRole("checkbox", { name: "EPIC: The Musical" })).toHaveJSProperty("indeterminate", false);
+  await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 50 songs");
+});
+
+test("searching the filters changes what is listed and never what is eligible, and the empty and small pools say why", async ({ page }) => {
+  await openSeededApp(page);
+  await openWheel(page);
+  const wheel = dialog(page);
+  await wheel.getByRole("searchbox", { name: "Search filters" }).fill("monster");
+  await expect(wheel.getByText(/1 song matches/)).toBeVisible();
+  await expect(wheel.getByRole("button", { name: /^Filters/ })).toContainText("40 of 50 songs on the wheel");
+  await wheel.getByRole("searchbox", { name: "Search filters" }).fill("");
+
+  await wheel.getByRole("button", { name: "Clear all" }).click();
+  await expect(wheel.getByRole("button", { name: /^Filters/ })).toContainText("0 of 50 songs on the wheel");
+  await expect(wheel.getByText("No songs are eligible, so there is nothing to spin.")).toBeVisible();
+  await expect(spinButton(wheel)).toBeDisabled();
+  await expect(pickButton(wheel)).toBeDisabled();
+  await wheel.getByRole("button", { name: "Restore the default songs" }).click();
+  await expect(wheel.getByText("40 songs on the wheel")).toBeVisible();
+
+  // Two songs can be spun, and three are needed for Pick 3.
+  await wheel.getByRole("button", { name: "Clear all" }).click();
+  // Songs are listed under their sections, which a search opens.
+  const search = wheel.getByRole("searchbox", { name: "Search filters" });
+  const include = async (title: string) => {
+    await search.fill(title);
+    await wheel.getByRole("checkbox", { name: new RegExp(`^${title}( track \\d+)?$`) }).check();
+  };
+  await include("Monster");
+  await include("Scylla");
+  await expect(spinButton(wheel)).toBeEnabled();
+  await expect(pickButton(wheel)).toBeDisabled();
+  await expect(wheel.getByText("Pick 3 needs at least 3 songs on the wheel.")).toBeVisible();
+  await include("Mutiny");
+  await expect(pickButton(wheel)).toBeEnabled();
+});
+
+test("a spin lasts exactly 3,000 ms, lands under the pointer, and commits nothing until a song is chosen", async ({ page }) => {
+  await page.clock.install();
+  await openSeededApp(page);
+  const before = await savedRecord(page);
+  await openWheel(page);
+  const wheel = dialog(page);
+  const start = await wheelRotation(page);
+  await freezeClock(page);
+
+  await spinButton(wheel).click();
+  await settle(page);
+  await expect(spinButton(wheel)).toHaveText("Spinning…");
+  await expect(spinButton(wheel)).toBeDisabled();
+  // Filters cannot change while the wheel is turning.
+  await expect(wheel.getByRole("button", { name: "Clear all" })).toBeDisabled();
+  await advance(page, 1500);
+  expect(await wheelRotation(page)).not.toBe(start);
+  await advance(page, 1499);
+  await expect(spinButton(wheel)).toHaveText("Spinning…");
+  await expect(spinButton(wheel)).toBeDisabled();
+
+  await advance(page, 1);
+  await expect(spinButton(wheel)).toBeEnabled();
+  await expect(wheel.getByRole("region", { name: "Latest: Spin" }).getByRole("radio")).toHaveCount(1);
+  const fraction = await pointerWithinLanded(page);
+  expect(fraction).not.toBeNull();
+  expect(fraction as number).toBeGreaterThan(0.05);
+  expect(fraction as number).toBeLessThan(0.95);
+  // A result is shown and chosen in the list, but nothing was written.
+  expect(await savedRecord(page)).toEqual(before);
+  await expectMode(panel(page), "Unspecified");
+});
+
+test("Pick 3 is three consecutive 3-second spins of three different songs, and the full wheel returns", async ({ page }) => {
+  await page.clock.install();
+  await openSeededApp(page);
+  await openWheel(page);
+  const wheel = dialog(page);
+  await freezeClock(page);
+
+  await pickButton(wheel).click();
+  await settle(page);
+  const sizes: string[] = [];
+  for (const step of [1, 2, 3]) {
+    await expect(wheel.getByRole("button", { name: `Spinning ${step} of 3…` })).toBeDisabled();
+    // Songs already drawn are off the wheel while the batch is going.
+    sizes.push(await wheelImage(wheel).getAttribute("aria-label") ?? "");
+    await advance(page, 2999);
+    await expect(wheel.getByRole("button", { name: `Spinning ${step} of 3…` })).toBeDisabled();
+    await advance(page, 1);
+  }
+  expect(sizes).toEqual(["Song wheel with 40 songs", "Song wheel with 39 songs", "Song wheel with 38 songs"]);
+
+  await expect(pickButton(wheel)).toHaveText("Pick 3");
+  await expect(pickButton(wheel)).toBeEnabled();
+  await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 40 songs");
+  const results = wheel.getByRole("region", { name: "Latest: Pick 3" }).getByRole("radio");
+  await expect(results).toHaveCount(3);
+  const titles = await wheel.getByRole("region", { name: "Latest: Pick 3" }).locator(".wheel-result__title").allTextContents();
+  expect(new Set(titles).size).toBe(3);
+  // All three are equally selectable, and none is chosen for the manager.
+  for (let index = 0; index < 3; index += 1) await expect(results.nth(index)).not.toBeChecked();
+  await expect(wheel.getByRole("button", { name: /^Choose$/ })).toBeDisabled();
+  await expect(wheel.getByRole("button", { name: "Go to the three results" })).toBeVisible();
+  // The last winner is back under the pointer on the restored wheel.
+  const fraction = await pointerWithinLanded(page);
+  expect(fraction as number).toBeGreaterThan(0.05);
+  expect(fraction as number).toBeLessThan(0.95);
+
+  // A later spin makes a batch of its own, and the earlier results stay selectable.
+  await spinButton(wheel).click();
+  await settle(page);
+  await advance(page, 3000);
+  await expect(wheel.getByRole("heading", { name: "Earlier results" })).toBeVisible();
+  await wheel.getByRole("radio", { name: new RegExp(titles[1] as string) }).check();
+  await expect(wheel.getByRole("button", { name: `Choose “${titles[1]}”` })).toBeEnabled();
+});
+
+test("with reduced motion the wheel holds still, counts down, and still takes exactly 3,000 ms", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await openSeededApp(page);
+  await openWheel(page);
+  const wheel = dialog(page);
+  const start = await wheelRotation(page);
+  await freezeClock(page);
+
+  await spinButton(wheel).click();
+  await settle(page);
+  await expect(wheel.getByText("Choosing. The result appears in 3 s.")).toBeVisible();
+  await advance(page, 1500);
+  expect(await wheelRotation(page)).toBe(start);
+  await advance(page, 1499);
+  await expect(spinButton(wheel)).toHaveText("Spinning…");
+  await expect(spinButton(wheel)).toBeDisabled();
+  expect(await wheelRotation(page)).toBe(start);
+  await advance(page, 1);
+  await expect(spinButton(wheel)).toBeEnabled();
+  await expect(wheel.getByRole("region", { name: "Latest: Spin" })).toBeVisible();
+  expect(await wheelRotation(page)).not.toBe(start);
+});
+
+test("choosing a result commits it and returns to the dashboard, while spinning and filtering commit nothing", async ({ page }) => {
+  await openSeededApp(page);
+  await openWheel(page);
+  const wheel = dialog(page);
+  await onlySong(page, "monster", "Monster");
+  const before = await savedRecord(page);
+  await spinButton(wheel).click();
+  await expect(wheel.getByRole("button", { name: "Choose “Monster”" })).toBeEnabled({ timeout: 8000 });
+  expect(await savedRecord(page)).toEqual(before);
+
+  await wheel.getByRole("button", { name: "Choose “Monster”" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(panel(page).getByText("Monster", { exact: true })).toBeVisible();
+  await expectMode(panel(page), "Solo");
+  expect((await savedRecord(page)).snapshot).toMatchObject({ session: { performance: { songId: "epic:song:monster" } } });
+});
+
+test("choosing a different song over a saved cast warns first, and the same song is not offered again", async ({ page }) => {
+  await openSeededApp(page);
+  const search = panel(page).getByRole("combobox", { name: "Search songs" });
+  await search.fill("full speed");
+  await panel(page).getByRole("option", { name: /Full Speed Ahead/ }).click();
+  await panel(page).getByRole("button", { name: "Confirm song" }).click();
+  await panel(page).getByRole("button", { name: "Group" }).click();
+  const cast = page.getByRole("dialog", { name: "Cast “Full Speed Ahead”" });
+  const field = page.getByRole("combobox", { name: "Add singer to Eurylochus", exact: true });
+  await field.fill("tidewright");
+  await field.press("Enter");
+  await cast.getByRole("button", { name: "Save and copy cast" }).click();
+  await expect(cast).toHaveCount(0);
+  const committed = await savedRecord(page);
+
+  await openWheel(page);
+  const wheel = dialog(page);
+  await onlySong(page, "monster", "Monster");
+  await spinButton(wheel).click();
+  await expect(wheel.getByRole("button", { name: "Choose “Monster”" })).toBeEnabled({ timeout: 8000 });
+  await expect(wheel.getByText(/discards this cast/)).toBeVisible();
+  expect(await savedRecord(page)).toEqual(committed);
+
+  // The same song that is already committed has nothing to choose.
+  await wheel.getByRole("button", { name: /^Filters/ }).click();
+  await wheel.getByRole("button", { name: "Clear all" }).click();
+  await wheel.getByRole("searchbox", { name: "Search filters" }).fill("full speed");
+  await wheel.getByRole("button", { name: "Include shown" }).click();
+  await spinButton(wheel).click();
+  await expect(wheel.getByText("Full Speed Ahead is already the selected song.")).toBeVisible({ timeout: 8000 });
+  await expect(wheel.getByRole("button", { name: /^Choose / })).toBeDisabled();
+  expect(await savedRecord(page)).toEqual(committed);
+});
+
+test("closing and reopening keeps the songs and the order and clears the results, and a new turn starts over", async ({ page }) => {
+  await openSeededApp(page);
+  await openWheel(page);
+  let wheel = dialog(page);
+  await wheel.getByRole("checkbox", { name: "Cut Song Saga (unofficial)" }).check();
+  await wheel.getByRole("button", { name: "Shuffle" }).click();
+  await expect(wheel.getByText("50 songs on the wheel, shuffled")).toBeVisible();
+  await spinButton(wheel).click();
+  await expect(wheel.getByRole("region", { name: "Latest: Spin" })).toBeVisible({ timeout: 8000 });
+  await wheel.getByRole("button", { name: "Close wheel" }).click();
+
+  await openWheel(page);
+  wheel = dialog(page);
+  await expect(wheel.getByText("50 songs on the wheel, shuffled")).toBeVisible();
+  await expect(wheel.getByRole("button", { name: "Restore original order" })).toBeEnabled();
+  await wheel.getByRole("button", { name: /^Results/ }).click();
+  await expect(wheel.getByText("No results yet.", { exact: false })).toBeVisible();
+
+  // Advancing to the next singer restores the defaults, the original order, and empty results.
+  await wheel.getByRole("button", { name: "Close wheel" }).click();
+  await page.getByRole("button", { name: "Advance", exact: true }).click();
+  await openWheel(page);
+  wheel = dialog(page);
+  await expect(wheel.getByText("40 songs on the wheel")).toBeVisible();
+  await expect(wheel.getByText("shuffled")).toHaveCount(0);
+  await expect(wheel.getByRole("button", { name: "Restore original order" })).toBeDisabled();
+  await expect(wheel.getByRole("checkbox", { name: "Cut Song Saga (unofficial)" })).not.toBeChecked();
+});
+
+test("fullscreen enlarges the same wheel, keeps its state, and a resize or a rotation draws nothing", async ({ page }) => {
+  // This browser is made to refuse fullscreen, which is the case the fallback is for.
+  await page.addInitScript(() => { HTMLElement.prototype.requestFullscreen = () => Promise.reject(new Error("Not allowed.")); });
+  await openSeededApp(page);
+  await openWheel(page);
+  const wheel = dialog(page);
+  await onlySong(page, "monster", "Monster");
+  await spinButton(wheel).click();
+  await expect(wheel.getByRole("button", { name: "Choose “Monster”" })).toBeEnabled({ timeout: 8000 });
+  const rotation = await wheelRotation(page);
+
+  await wheel.getByRole("button", { name: "Fullscreen" }).click();
+  await expect(wheel).toHaveAttribute("data-expanded", "true");
+  await expect(wheel.getByText(/did not allow fullscreen/)).toBeVisible();
+  // The same wheel: the result and the rotation are as they were.
+  await expect(wheel.getByRole("button", { name: "Choose “Monster”" })).toBeEnabled();
+  expect(await wheelRotation(page)).toBe(rotation);
+
+  await page.setViewportSize({ width: 800, height: 1000 });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(await wheelRotation(page)).toBe(rotation);
+  await expect(wheel.getByRole("region", { name: "Latest: Spin" })).toHaveCount(1);
+  await expect(spinButton(wheel)).toBeEnabled();
+
+  // Escape leaves the larger view first, and only then closes the wheel.
+  await page.keyboard.press("Escape");
+  await expect(wheel).not.toHaveAttribute("data-expanded", "true");
+  await expect(wheel).toBeVisible();
+  await wheel.getByRole("button", { name: "Fullscreen" }).click();
+  await wheel.getByRole("button", { name: "Exit fullscreen" }).click();
+  await expect(wheel).not.toHaveAttribute("data-expanded", "true");
+  expect(await wheelRotation(page)).toBe(rotation);
+});
+
+test("the wheel stacks above its filters in a narrow window and keeps working", async ({ page }) => {
+  await openSeededApp(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await panel(page).getByRole("button", { name: /Song wheel/ }).first().click();
+  const wheel = dialog(page);
+  await expect(wheel).toBeVisible();
+  const disc = await wheelImage(wheel).boundingBox();
+  const filters = await wheel.getByRole("button", { name: /^Filters/ }).boundingBox();
+  if (!disc || !filters) throw new Error("Not rendered");
+  expect(filters.y).toBeGreaterThan(disc.y + disc.height - 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(spinButton(wheel)).toBeVisible();
+});
+
+test.describe("the public wheel", () => {
+  test("runs on its own, chooses only locally, copies a title, and resets without touching anything a manager saved", async ({ page }) => {
+    await page.clock.install();
+    await openSeededApp(page);
+    const saved = await savedRecord(page);
+
+    await page.goto("/wheel/");
+    await expect(page.getByRole("heading", { name: "Song wheel", level: 1 })).toBeVisible();
+    // No queue, no session, no manager controls.
+    await expect(page.getByRole("region", { name: "Now playing" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Advance", exact: true })).toHaveCount(0);
+    await expect(wheelImage(page)).toHaveAccessibleName("Song wheel with 40 songs");
+
+    await freezeClock(page);
+    await spinButton(page).click();
+    await settle(page);
+    await advance(page, 3000);
+    const title = (await page.locator(".wheel-result--latest .wheel-result__title").first().textContent()) ?? "";
+    expect(title).not.toBe("");
+    await page.getByRole("button", { name: `Select “${title}”` }).click();
+    await expect(page.getByRole("region", { name: "Chosen song" })).toContainText(title);
+    await page.getByRole("button", { name: "Copy title" }).click();
+    expect((await clipboardAttempts(page)).map(({ text }) => text)).toEqual([title]);
+
+    await page.getByRole("button", { name: "Reset wheel" }).click();
+    await expect(page.getByRole("region", { name: "Chosen song" })).toHaveCount(0);
+    await expect(page.getByText("40 songs on the wheel")).toBeVisible();
+    await expect(page.getByRole("region", { name: /^(Latest: )?Spin$/ })).toHaveCount(0);
+
+    // The manager's saved data is exactly as it was.
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Now playing" })).toBeAttached();
+    expect(await savedRecord(page)).toEqual(saved);
+  });
+
+  test("opens no database and keeps nothing but the sound preference", async ({ page }) => {
+    await page.addInitScript(() => {
+      const open = indexedDB.open.bind(indexedDB);
+      const opened: string[] = [];
+      Object.assign(window, { __opened: opened });
+      indexedDB.open = (...args: Parameters<IDBFactory["open"]>) => { opened.push(String(args[0])); return open(...args); };
+    });
+    await page.goto("/wheel/");
+    await expect(wheelImage(page)).toBeVisible();
+    await page.getByRole("button", { name: /^Wheel sounds are on/ }).click();
+    await expect(page.getByRole("button", { name: /^Wheel sounds are muted/ })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).toEqual([]);
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["rhapsode.wheel-muted"]);
+  });
+});

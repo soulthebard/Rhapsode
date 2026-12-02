@@ -52,8 +52,9 @@ test("a singer's username, ID, aliases and dashboard name are edited together, w
   await expect(row).toContainText("@tidewright");
   expect(await rowHeight(page, "Captain Pancakes")).toBe(heightBefore);
   expect(await rowHeight(page, "Captain Pancakes")).toBe(await rowHeight(page, "novaharp"));
-  await expect(nowPlaying(page)).toContainText("Next in line");
-  await expect(nowPlaying(page)).toContainText("Captain Pancakes");
+  // The desktop Now Playing panel no longer repeats who is next. The first waiting row carries that marker, with the chosen name.
+  await expect(nowPlaying(page).getByText("Next in line")).toBeHidden();
+  await expect(row).toHaveClass(/row--next/);
   // Order, the removal mark and Holding are untouched.
   // Same order as before, with the chosen name in the first row.
   await expect(page.getByRole("list", { name: "Waiting singers" }).getByRole("listitem")).toContainText(["Captain Pancakes", "quill_ember", "novaharp", "brinecaller"]);

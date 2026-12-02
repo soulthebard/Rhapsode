@@ -226,6 +226,8 @@ Acceptance criteria:
 
 ## Phase 6 — Embedded and standalone song wheels
 
+**Status (2026-12-02): implemented, awaiting targeted Design Lab review, not deployed.** Under the Phase 6 design approval the permanently embedded wheel became a launcher that opens the wheel in a modal, with fullscreen, and the desktop dashboard became two workspaces. What was built, what was left out (a separate character filter, links that open a chosen selection) and the open items are in the [Phase 6 record](phase-6.md).
+
 This phase completes the embedded and standalone wheel functionality, and with it the major features. Replacing the temporary GiraWheel link also requires the corresponding Rhapsode wheel to be publicly accessible, so it can happen after the phase is complete. The [wheel requirements](requirements.md#9-randomized-song-wheel) apply to both views.
 
 Scope:

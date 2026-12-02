@@ -6,6 +6,8 @@
 **Audience:** Claude Code, Codex, and future Rhapsode contributors  
 **Scope:** First formal design handoff; not an implementation report or authorization to change phase scope.
 
+> **Phase 6 supplement (2026-12-02).** The desktop dashboard composition, the type sizes for the current singer, queue names, section headings, the committed song title and the timer, the row height, the maximum content width, and the placement of the wheel were revised under the Phase 6 approval. Where this document describes them differently, [the Phase 6 record](phase-6.md) governs. Identity, interaction, accessibility and the mobile composition are unchanged.
+
 ## 0. Reading this specification
 
 This document consolidates the eight approved Design Lab rounds and the earlier approved visual identity, typography and palette decisions. It supersedes conflicting exploratory mockups. It is self-contained as a design reference; the repository's canonical roadmap, decision records, schemas and tested functional contracts remain authoritative for actual domain behavior.

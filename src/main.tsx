@@ -9,6 +9,7 @@ import "./styles/dashboard.css";
 import "./styles/surfaces.css";
 import "./styles/import.css";
 import "./styles/performance.css";
+import "./styles/wheel.css";
 import { applyTheme } from "./theme-style";
 
 // The signature palette applies until the saved setting has loaded.

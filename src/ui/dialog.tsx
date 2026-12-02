@@ -27,10 +27,15 @@ function containTab(event: KeyboardEvent<HTMLDialogElement>) {
  * closes from a backdrop click. Focus starts on `data-autofocus` when present and
  * returns to the previous element on close.
  */
-export function Dialog({ title, size, onDismiss, dismissible = true, children, footer, focusKey, className = "" }: {
+export function Dialog({ title, size, onDismiss, dismissible = true, children, footer, focusKey, className = "", headerActions, elementRef, ...data }: {
   title: string;
-  size: "small" | "add" | "review";
+  size: "small" | "add" | "review" | "wheel";
   className?: string;
+  /** Controls beside the title, such as a fullscreen toggle. */
+  headerActions?: ReactNode;
+  /** Gives the caller the dialog element, for what only the element can do, such as going fullscreen. */
+  elementRef?: (element: HTMLDialogElement | null) => void;
+  "data-expanded"?: string | undefined;
   onDismiss: () => void;
   dismissible?: boolean;
   children: ReactNode;
@@ -57,8 +62,8 @@ export function Dialog({ title, size, onDismiss, dismissible = true, children, f
     (element?.querySelector<HTMLElement>("[data-autofocus]") ?? element)?.focus();
   }, [focusKey]);
 
-  return <dialog ref={dialog} className={`dialog dialog--${size} ${className}`} aria-labelledby={titleId} tabIndex={-1}
-    onKeyDown={containTab}
+  return <dialog ref={(element) => { dialog.current = element; elementRef?.(element); }} className={`dialog dialog--${size} ${className}`}
+    aria-labelledby={titleId} tabIndex={-1} {...data} onKeyDown={containTab}
     onCancel={(event) => {
       event.preventDefault();
       if (dismissible) onDismiss();
@@ -67,7 +72,9 @@ export function Dialog({ title, size, onDismiss, dismissible = true, children, f
       // Ignore the event left over from a close that was followed by reopening.
       if (dialog.current && !dialog.current.open) onDismiss();
     }}>
-    <h2 id={titleId} className="dialog__title">{title}</h2>
+    {headerActions ?
+      <div className="dialog__header"><h2 id={titleId} className="dialog__title">{title}</h2>{headerActions}</div> :
+      <h2 id={titleId} className="dialog__title">{title}</h2>}
     <div className="dialog__body">{children}</div>
     {footer && <div className="dialog__footer">{footer}</div>}
   </dialog>;

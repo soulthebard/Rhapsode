@@ -8,6 +8,8 @@ import { Note } from "./ui/feedback";
 import { Icon } from "./ui/icons";
 import { Menu } from "./ui/menu";
 import type { MenuItem } from "./ui/menu";
+import { WheelHeaderButton, WheelLauncherButton } from "./wheel/wheel-launcher";
+import type { LauncherTreatment } from "./wheel/wheel-launcher";
 
 const sagaLabel = (catalog: Catalog, sagaId: string) => {
   const saga = catalog.saga(sagaId);
@@ -21,6 +23,26 @@ function discards({ title, assignedRoles, customRoles, mode }: NonNullable<Param
     customRoles > 0 ? `${customRoles} performance-specific ${customRoles === 1 ? "role" : "roles"}` : "",
   ].filter(Boolean).join(" and ");
   return `“${title}” has ${parts}${mode === "solo" ? ", kept while you are in Solo" : ""}, and they are cleared when the new song is chosen.`;
+}
+
+/** What the committed song is, and what choosing a different one would discard. */
+export type CommittedSong = NonNullable<Parameters<typeof SongPicker>[0]["committed"]>;
+
+export function committedSong(catalog: Catalog, performance: Performance): CommittedSong | undefined {
+  if (performance.mode === "unspecified") return undefined;
+  const song = catalog.song(performance.songId);
+  if (!song) return undefined;
+  return {
+    songId: song.id, title: song.title, mode: performance.mode,
+    assignedRoles: performance.cast.filter(({ singerIds }) => singerIds.length > 0).length,
+    customRoles: performance.customRoles.length,
+  };
+}
+
+/** The warning shown before a different song replaces a cast. The song browser and the wheel share it. */
+export function discardWarning(committed: CommittedSong | undefined) {
+  if (!committed || (committed.assignedRoles === 0 && committed.customRoles === 0)) return null;
+  return <Note tone="warning"><strong>Choosing a different song discards this cast.</strong> {discards(committed)}</Note>;
 }
 
 type Source = { readonly musicalId?: string; readonly sagaId?: string };
@@ -125,9 +147,7 @@ export function SongPicker({ catalog, choose, onClose, autoFocus, committed }: {
       {candidate ? (alreadyChosen ? `${candidate.title} is already the selected song.` : `Picked ${candidate.title}.`) :
         songs.length === 1 ? "1 song" : `${songs.length} songs`}
     </p>
-    {discarding && <Note tone="warning">
-      <strong>Choosing a different song discards this cast.</strong> {discards(committed)}
-    </Note>}
+    {discarding && discardWarning(committed)}
     <button type="button" className="button button--primary picker__confirm" disabled={!candidate || alreadyChosen}
       onClick={() => { if (candidate) choose(candidate.id); }}>Confirm song</button>
   </div>;
@@ -161,8 +181,11 @@ function startsCollapsed(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(STACKED_IN_PINNED_SHELL).matches;
 }
 
-export function PerformancePanel({ catalog, performance, directory, current, disabled, choose, clearSong, selectSolo, openCast }: {
+export function PerformancePanel({ catalog, performance, directory, current, disabled, choose, clearSong, selectSolo, openCast, openWheel, launcher }: {
   catalog: Catalog;
+  /** Opens the song wheel. The panel only offers it: the wheel itself lives beside the dashboard. */
+  openWheel: (trigger: HTMLElement) => void;
+  launcher: LauncherTreatment;
   performance: Performance;
   directory: readonly Singer[];
   current: Singer | undefined;
@@ -179,6 +202,8 @@ export function PerformancePanel({ catalog, performance, directory, current, dis
   const bodyId = useId();
   const song = performance.mode === "unspecified" ? undefined : catalog.song(performance.songId);
   const mode = performance.mode === "group" ? "Group" : "Solo";
+  // While the song browser is showing it takes the whole panel. The title row stays, and the mode and cast wait.
+  const browsing = current !== undefined && (!song || changing);
   const retained = performance.mode === "solo" ?
     performance.cast.filter(({ singerIds }) => singerIds.length).length + performance.customRoles.length : 0;
 
@@ -189,6 +214,7 @@ export function PerformancePanel({ catalog, performance, directory, current, dis
       {/* The collapsed panel still says which song is committed and in which mode. */}
       {song && collapsed && <span className="performance__current" title={song.title}>{song.title}</span>}
       {song && collapsed && <span className="badge performance__state" aria-label={`Performance: ${mode}`}>{mode}</span>}
+      {launcher === "thumbnail" && <WheelHeaderButton open={openWheel} />}
       <button type="button" className="button button--quiet button--icon performance__toggle"
         aria-expanded={!collapsed} aria-controls={bodyId} aria-label={collapsed ? "Show song panel" : "Hide song panel"}
         title={collapsed ? "Show song panel" : "Hide song panel"} onClick={() => setCollapsed(!collapsed)}>
@@ -216,17 +242,17 @@ export function PerformancePanel({ catalog, performance, directory, current, dis
           </div>
           <p className="muted">{sagaLabel(catalog, song.sagaId)}{song.track !== undefined && ` · track ${song.track}`}</p>
         </div>
-        <div className="performance__mode" role="group" aria-label="Performance mode">
+        {!changing && <div className="performance__mode" role="group" aria-label="Performance mode">
           <button type="button" className="button" aria-pressed={performance.mode === "solo"} disabled={disabled}
             data-focus="performance-solo" onClick={selectSolo}>Solo</button>
           <button type="button" className="button" aria-pressed={performance.mode === "group"} disabled={disabled}
             data-focus="performance-group" aria-haspopup="dialog" title="Cast a group"
             onClick={(event) => openCast(event.currentTarget)}>Group</button>
-        </div>
-        {performance.mode === "solo" && retained > 0 && <p className="muted performance__hint">
+        </div>}
+        {!changing && performance.mode === "solo" && retained > 0 && <p className="muted performance__hint">
           The group cast is kept ({retained} assigned). Group uses it again.
         </p>}
-        {performance.mode === "group" && <CastSummary performance={performance} catalog={catalog} directory={directory} />}
+        {!changing && performance.mode === "group" && <CastSummary performance={performance} catalog={catalog} directory={directory} />}
         {changing && <SongPicker catalog={catalog} autoFocus onClose={() => setChanging(false)}
           committed={{
             songId: song.id, title: song.title, mode: performance.mode === "group" ? "group" : "solo",
@@ -235,6 +261,7 @@ export function PerformancePanel({ catalog, performance, directory, current, dis
           }}
           choose={(songId) => { setChanging(false); choose(songId); }} />}
       </>}
+      <WheelLauncherButton treatment={launcher} open={openWheel} spare={!browsing} />
     </div>
   </section>;
 }

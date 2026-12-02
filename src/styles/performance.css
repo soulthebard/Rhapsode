@@ -3,8 +3,10 @@
  * Wide enough, the panel is a second column that scrolls on its own and never displaces the queue or the
  * primary actions. Narrower, it stacks under the queue and can be put away.
  */
-.stage { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.5rem; width: 100%; min-width: 0; }
-.stage > .queue { flex: 1 1 auto; min-width: 0; }
+.stage { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--dashboard-gap); width: 100%; min-width: 0; }
+/* Queue management: Now Playing, the waiting list, and Holding. */
+.stage__queue { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--dashboard-gap); min-width: 0; }
+.stage__queue > .queue { flex: 1 1 auto; min-width: 0; }
 
 .performance {
   display: flex;
@@ -30,7 +32,7 @@
   .performance--collapsed .performance__current { display: block; flex: 0 1 auto; }
 }
 .performance--collapsed .performance__body { display: none; }
-.performance__title { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.5rem; overflow-wrap: anywhere; }
+.performance__title { margin: 0; font-size: var(--text-song-title); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .performance__title:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .performance__song > p { margin: 0; }
 .performance__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.25rem; }
@@ -69,8 +71,8 @@
 }
 
 @media (min-width: 52.5em) {
-  .stage { flex-direction: row; align-items: stretch; min-height: 11rem; }
-  .stage > .queue { flex: 65 1 0; min-width: 22.5rem; }
+  .stage { flex-direction: row; align-items: stretch; }
+  .stage > .stage__queue { flex: 65 1 0; min-width: 22.5rem; }
   .stage > .performance { flex: 35 1 0; min-width: 20rem; min-height: 0; overflow: auto; }
   .performance__toggle { display: none; }
   /* The panel is always open when it has its own column. */
@@ -97,8 +99,8 @@
  * cannot have more. Collapsing it gives all of that room back to the queue.
  */
 @media (min-width: 40em) and (min-height: 37.5em) and (max-width: 52.49em) {
-  .stage { flex: 1 1 0; min-height: 12rem; }
-  .stage > .queue { flex: 1 1 0; min-height: 11rem; }
+  .stage { flex: 1 1 0; }
+  .stage > .stage__queue { flex: 1 1 0; }
   .stage > .performance { flex: 0 1 auto; min-height: 2.5rem; max-height: 42%; overflow: auto; }
 }
 

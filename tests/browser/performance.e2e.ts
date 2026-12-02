@@ -1,7 +1,7 @@
 /** Phase 5 workflows: choosing a song, casting a group, the saved cast, and where a held singer returns. */
 import type { Page } from "@playwright/test";
 import {
-  clipboardAttempts, expect, expectMode, expectQueue, goToDashboard, goToSettings, nowPlaying, openSeededApp, savedRecord,
+  clipboardAttempts, expect, expectMode, expectQueue, goToDashboard, goToSettings, openSeededApp, savedRecord,
   setClipboardFailing, test,
 } from "./support/app";
 
@@ -155,7 +155,8 @@ test("Return from hold follows the saved preference, which keeps its place throu
   await page.getByRole("button", { name: "Return harbor.hymn" }).click();
   await expect(returnDialog.getByRole("radio", { name: /^Front/ })).toBeChecked().catch(() => undefined);
   await page.getByRole("dialog", { name: "Return harbor.hymn from hold" }).getByRole("button", { name: "Return", exact: true }).click();
-  await expect(nowPlaying(page)).toContainText("Next in line");
+  // The returned singer is first in the waiting list, which is where "next in line" is marked on the desktop.
+  await expect(page.getByRole("list", { name: "Waiting singers" }).getByRole("listitem").first()).toHaveClass(/row--next/);
   await expectQueue(page, { current: "quill_ember", waiting: ["harbor.hymn", "brinecaller", "marrow.lark", "novaharp", "tidewright"], held: [] });
 });
 
@@ -201,7 +202,9 @@ test("browsing, searching, filtering and cancelling change nothing, and confirmi
   await page.getByRole("menuitem", { name: "Cut Song Saga (unofficial)" }).click();
   await panel(page).getByRole("button", { name: /^Song source/ }).click();
   await page.getByRole("menuitem", { name: /all sections$/ }).click();
-  await expectMode(panel(page), "Group");
+  // While a different song is being chosen, the browser has the room. The mode buttons and cast summary are out of the way
+  // and nothing about the saved performance has changed.
+  await expect(panel(page).getByRole("group", { name: "Performance mode" })).toBeHidden();
   expect(await savedRecord(page)).toEqual(committed);
 
   // Picking is not committing, and Cancel keeps the committed performance, mode, and cast.
@@ -381,7 +384,8 @@ test("a collapsed Song panel names the committed song and the mode, stays one pr
 
 test("the uncommitted song browser has a search, one source button, the results and Confirm song, and nothing else", async ({ page }) => {
   await openSeededApp(page);
-  await expect(panel(page).getByRole("button")).toHaveText(["EPIC: The Musical", "Confirm song"]);
+  // The wheel launcher is the only other control, and it opens the wheel in a modal rather than showing one.
+  await expect(panel(page).getByRole("button")).toHaveText(["Song wheel", "EPIC: The Musical", "Confirm song"]);
   await expect(panel(page).getByRole("combobox", { name: "Search songs" })).toBeVisible();
   await expect(panel(page).getByRole("listbox", { name: "Songs" })).toBeVisible();
   await expect(panel(page).getByRole("button", { name: "Confirm song" })).toBeDisabled();

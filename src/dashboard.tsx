@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Catalog } from "./domain/catalog";
 import { displayName } from "./domain/directory";
@@ -9,11 +9,17 @@ import { survivorAfterRemoval } from "./domain/queue-feedback";
 import { sessionPlace } from "./domain/session-place";
 import { placeBefore } from "./domain/session-actions";
 import { NowPlaying } from "./now-playing";
-import { PerformancePanel } from "./performance-panel";
+import { committedSong, discardWarning, PerformancePanel } from "./performance-panel";
 import type { CurrentAction } from "./now-playing";
 import { carriesEntry, DRAG_TYPE, QueuePanel } from "./queue-panel";
 import type { RowAction, SurfaceKind } from "./queue-panel";
 import { EditSingerDialog, MovePopover, ReturnPopover, SingerDetails } from "./singer-surfaces";
+import { useWheel } from "./wheel/use-wheel";
+import type { LauncherTreatment } from "./wheel/wheel-launcher";
+import { WheelModal } from "./wheel/wheel-modal";
+
+/** How the Song panel offers the wheel. See wheel-launcher.tsx for the two treatments. */
+const LAUNCHER: LauncherTreatment = "thumbnail";
 
 /** Applies a queue command. Returns why it was refused, and otherwise saves it. */
 export type RunQueue = (command: QueueCommand, focus?: readonly string[]) => string | undefined;
@@ -57,6 +63,24 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
   const singer = (entry: QueueEntry | undefined) => entry && directory.find(({ id }) => id === entry.singerId);
   const [current, next] = active;
 
+  // The wheel belongs to the turn. Its songs, order and results start over whenever the turn changes or a performance completes.
+  const wheel = useWheel({ catalog: performance.catalog, performed: snapshot.session.performedSongIds });
+  const [wheelOpen, setWheelOpen] = useState(false);
+  const turn = `${current?.id ?? ""}:${snapshot.session.performedSongIds.length}`;
+  const lastTurn = useRef(turn);
+  useEffect(() => {
+    if (lastTurn.current === turn) return;
+    lastTurn.current = turn;
+    wheel.reset();
+    setWheelOpen(false);
+  }, [turn, wheel]);
+  /** Closing keeps the songs and the order for this turn, and clears the results. */
+  function closeWheel() {
+    wheel.close();
+    setWheelOpen(false);
+  }
+  const committed = committedSong(performance.catalog, snapshot.session.performance);
+
   function actOnCurrent(command: CurrentAction, from: CurrentAction | "more") {
     if (current) run({ type: command, entryId: current.id }, [`current-${from}`, "current-more", "add-singer"]);
   }
@@ -97,31 +121,49 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
     if (restore) anchor?.focus();
   }
 
+  /*
+   * Two workspaces. Queue management (Now Playing, the waiting list, Holding) is the left column, and performance
+   * management (the song, its cast, and the wheel) is the right one, level with Now Playing and as tall as the queue.
+   * Narrower windows stack them in that order.
+   */
   return <>
-    <NowPlaying directory={directory} current={singer(current)} next={singer(next)} finalTurn={current?.finalTurn === true} canSkipToBottom={active.length > 1}
-      act={actOnCurrent} readiness={readiness}
-      openSurface={(kind, anchor) => { if (current) setSurface({ entryId: current.id, kind, anchor }); }}
-      dropProps={{
-        onDragOver: (event) => {
-          if (!carriesEntry(event)) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
-        },
-        onDrop: (event) => {
-          const id = event.dataTransfer.getData(DRAG_TYPE);
-          if (!id) return;
-          event.preventDefault();
-          drop(id, current?.id);
-        },
-      }} />
     <div className="stage">
-      <QueuePanel snapshot={snapshot} feedback={feedback} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
-        openAdd={openAdd} addDraftCount={addDraftCount} act={actOnRow} drop={drop} importQueue={importQueue}
-        openSurface={(entry, kind, anchor) => setSurface({ entryId: entry.id, kind, anchor })} />
+      <div className="stage__queue">
+        <NowPlaying directory={directory} current={singer(current)} next={singer(next)} finalTurn={current?.finalTurn === true} canSkipToBottom={active.length > 1}
+          act={actOnCurrent} readiness={readiness}
+          openSurface={(kind, anchor) => { if (current) setSurface({ entryId: current.id, kind, anchor }); }}
+          dropProps={{
+            onDragOver: (event) => {
+              if (!carriesEntry(event)) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = "move";
+            },
+            onDrop: (event) => {
+              const id = event.dataTransfer.getData(DRAG_TYPE);
+              if (!id) return;
+              event.preventDefault();
+              drop(id, current?.id);
+            },
+          }} />
+        <QueuePanel snapshot={snapshot} feedback={feedback} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
+          openAdd={openAdd} addDraftCount={addDraftCount} act={actOnRow} drop={drop} importQueue={importQueue}
+          openSurface={(entry, kind, anchor) => setSurface({ entryId: entry.id, kind, anchor })} />
+      </div>
       <PerformancePanel catalog={performance.catalog} performance={snapshot.session.performance} directory={directory}
-        current={singer(current)} disabled={performance.disabled} choose={performance.choose}
+        current={singer(current)} disabled={performance.disabled} choose={performance.choose} launcher={LAUNCHER}
+        openWheel={() => setWheelOpen(true)}
         clearSong={performance.clearSong} selectSolo={performance.selectSolo} openCast={performance.openCast} />
     </div>
+
+    {wheelOpen && !suppressSurfaces && <WheelModal wheel={wheel} catalog={performance.catalog}
+      performedCount={snapshot.session.performedSongIds.length} onClose={closeWheel}
+      action={{
+        verb: "Choose", currentSongId: committed?.songId,
+        run: (songId) => { performance.choose(songId); closeWheel(); },
+        ...(!current ? { unavailable: "Add a singer to choose a song." } :
+          performance.disabled ? { unavailable: "Wait for the current change to finish." } : {}),
+        warning: discardWarning(committed),
+      }} />}
 
     {!suppressSurfaces && surface && target && targetSinger && <>
       {surface.kind === "details" && <SingerDetails key={target.id} anchor={surface.anchor} singer={targetSinger}

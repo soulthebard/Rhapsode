@@ -1,0 +1,168 @@
+/*
+ * The song wheel: its modal, its disc, Filters, Results, and the dashboard's launcher. The same sheet serves the public
+ * wheel page. Segment colors come from the section palette in code and do not follow the theme; everything around the
+ * segments does.
+ */
+
+/* Modal */
+.dialog--wheel { width: min(80rem, calc(100vw - 2 * var(--dialog-margin))); height: min(56rem, calc(100dvh - 2 * var(--dialog-margin))); }
+.dialog--wheel .dialog__header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 0.5rem; padding-inline-end: 0.75rem; }
+.dialog--wheel .dialog__header .dialog__title { flex: 1; }
+.dialog--wheel .dialog__body { display: flex; flex-direction: column; padding-top: 0; }
+.dialog--wheel .wheel { flex: 1 1 auto; }
+.dialog--wheel[data-expanded="true"], .dialog--wheel:fullscreen {
+  --dialog-margin: 0px;
+  top: 0; left: 0;
+  width: 100vw; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; border: 0; border-radius: 0;
+}
+.dialog--wheel:fullscreen::backdrop { background: var(--color-canvas); }
+@media (max-height: 22em) {
+  .dialog--wheel[open] { display: flex; overflow: hidden; }
+}
+
+/* Layout: the wheel on one side, Filters and Results on the other. Narrower windows stack them, wheel first. */
+.wheel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; align-content: start; min-height: 0; }
+.wheel__main { display: grid; justify-items: center; align-content: start; gap: 0.5rem; min-width: 0; }
+.wheel__stage { position: relative; width: min(100%, 26rem); aspect-ratio: 1; }
+.wheel__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wheel__side { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: 0; }
+
+@media (min-width: 56em) {
+  .wheel { grid-template-columns: minmax(0, 1.05fr) minmax(22rem, 0.95fr); align-items: stretch; }
+  .dialog--wheel .dialog__body, .wheel-page .wheel { overflow: hidden; }
+  .wheel__main { align-content: center; }
+  /* As large as the window allows, leaving room for the controls. It keeps this size while Filters and Results change. */
+  .wheel__stage { width: min(100%, max(16rem, calc(100dvh - 22rem))); }
+  .wheel-region { min-height: 0; }
+  .wheel-region[data-open="true"] { flex: 1 1 0; display: flex; flex-direction: column; }
+  .wheel-region[data-open="true"] > .wheel-region__body { flex: 1 1 0; min-height: 0; overflow: auto; }
+  .dialog--wheel[data-expanded="true"] .wheel__stage, .dialog--wheel:fullscreen .wheel__stage { width: min(100%, max(16rem, calc(100dvh - 19.5rem))); }
+}
+
+/* Disc */
+.wheel__rim { fill: var(--color-raised-surface); stroke: var(--color-control-outline); stroke-width: 2; }
+.wheel__empty { fill: var(--color-disabled-surface); stroke: var(--color-control-outline); stroke-width: 2; stroke-dasharray: 6 8; }
+.wheel__label { font-family: var(--font-ui); font-weight: 500; pointer-events: none; user-select: none; }
+.wheel__hub-ring { fill: var(--color-surface); stroke: var(--color-control-outline); stroke-width: 2; }
+.wheel__hub-face { fill: var(--color-raised-surface); stroke: var(--color-accent-text); stroke-width: 2.5; }
+.wheel__lyre { fill: none; stroke: var(--color-accent-text); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.wheel__pointer { fill: var(--color-accent); stroke: var(--color-canvas); stroke-width: 3; stroke-linejoin: round; }
+.wheel__hub {
+  position: absolute; top: 50%; left: 50%; width: 21%; aspect-ratio: 1; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; cursor: pointer; transform: translate(-50%, -50%);
+}
+.wheel__hub:hover:not(:disabled) { box-shadow: 0 0 0 3px var(--color-accent-text); }
+.wheel__hub:disabled { cursor: not-allowed; }
+
+/* Controls */
+.wheel__controls { display: grid; justify-items: center; gap: 0.5rem; width: 100%; }
+.wheel__primary { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.wheel__primary .button { min-width: 8.5rem; }
+.wheel__secondary { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.375rem; }
+.wheel__count { margin: 0; color: var(--color-secondary-foreground); font-size: 0.8125rem; font-variant-numeric: tabular-nums; text-align: center; }
+.wheel__reason { text-align: center; }
+
+/* Filters and Results */
+.wheel-region { border: 1px solid var(--color-divider); border-radius: var(--radius-panel); background: var(--color-surface); }
+.wheel-region__heading { margin: 0; font-size: 1rem; }
+.wheel-region__toggle {
+  display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.5rem; padding: 0.25rem 0.75rem;
+  border: 0; border-radius: var(--radius-panel); background: none; text-align: start; cursor: pointer;
+}
+.wheel-region__toggle:hover { background: var(--color-hover-surface); }
+.wheel-region__name { font-size: var(--text-section-heading); font-weight: 600; }
+.wheel-region__summary { flex: 1; min-width: 0; overflow: hidden; color: var(--color-secondary-foreground); font-size: 0.8125rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.wheel-region[data-open="true"] .wheel-region__summary { visibility: hidden; }
+.wheel-region__body { padding: 0 0.75rem 0.75rem; }
+
+.wheel-filters { display: grid; gap: 0.5rem; }
+.wheel-filters__tools { display: grid; gap: 0.5rem; }
+.wheel-filters__actions { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.wheel-tree, .wheel-tree ul { margin: 0; padding: 0; list-style: none; }
+.wheel-tree ul { margin-inline-start: 1.25rem; }
+.wheel-tree__row { display: flex; align-items: center; gap: 0.25rem; }
+.wheel-tree__toggle { flex: none; }
+.wheel-tree__song { padding-inline-start: 2.25rem; }
+.wheel-check { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; min-height: 2rem; cursor: pointer; }
+.wheel-check input { flex: none; width: 1rem; height: 1rem; margin: 0; }
+.wheel-check__label { min-width: 0; overflow-wrap: anywhere; }
+.wheel-check__detail { flex: none; margin-inline-start: auto; color: var(--color-secondary-foreground); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.wheel-swatch { display: inline-block; flex: none; width: 0.75rem; height: 0.75rem; margin-inline: 0.25rem; border: 1px solid rgb(0 0 0 / 0.45); border-radius: 2px; }
+@media (pointer: coarse) {
+  .wheel-check { min-height: 2.75rem; }
+}
+
+.wheel-results { display: grid; gap: 0.75rem; }
+.wheel-results__list { display: grid; gap: 0.5rem; }
+.wheel-results__earlier { margin: 0.25rem 0 0; color: var(--color-secondary-foreground); font-size: 0.8125rem; font-weight: 600; }
+.wheel-batch { display: grid; gap: 0.375rem; }
+.wheel-batch__title { margin: 0; font-size: 0.8125rem; font-weight: 600; }
+.wheel-batch__title:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.wheel-batch__results { display: grid; gap: 0.375rem; }
+.wheel-result {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.625rem; align-items: center;
+  padding: 0.375rem 0.625rem; border: 1px solid var(--color-divider); border-radius: var(--radius-control);
+  background: var(--color-raised-surface); cursor: pointer;
+}
+.wheel-result input { grid-row: 1 / span 2; width: 1rem; height: 1rem; margin: 0; }
+.wheel-result:hover { background: var(--color-hover-surface); }
+.wheel-result[data-checked="true"] { border-color: var(--color-accent-text); background: var(--color-selection-surface); box-shadow: inset 3px 0 0 var(--color-accent-text); }
+.wheel-result:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.wheel-result__title { grid-column: 2; font-weight: 600; overflow-wrap: anywhere; }
+.wheel-result__meta { grid-column: 2; display: flex; align-items: center; color: var(--color-secondary-foreground); font-size: 0.8125rem; }
+.wheel-result__meta .wheel-swatch { margin-inline-start: 0; }
+.wheel-result--pending { display: block; border-style: dashed; cursor: default; }
+/* The newest result is the one the manager is looking at, so it gets the most room and the theatrical title face. */
+.wheel-result--latest { padding-block: 0.625rem; }
+.wheel-result--latest .wheel-result__title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; line-height: 1.25; }
+.wheel-results__choose { display: grid; gap: 0.5rem; }
+.wheel__go { justify-self: center; }
+
+/* Launcher on the dashboard */
+.mini-wheel { flex: none; width: 1.5rem; height: 1.5rem; }
+.mini-wheel__hub { fill: var(--color-surface); stroke: var(--color-accent-text); stroke-width: 2.5; }
+.mini-wheel__lyre { fill: none; stroke: var(--color-accent-text); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.mini-wheel__pointer { fill: var(--color-accent); stroke: var(--color-surface); stroke-width: 2; stroke-linejoin: round; }
+.mini-wheel__disc { transform-origin: 50px 50px; }
+.mini-wheel--turning .mini-wheel__disc { animation: wheel-turn 36s linear infinite; }
+@keyframes wheel-turn { to { transform: rotate(360deg); } }
+
+.wheel-launcher--header { gap: 0.375rem; margin-inline-start: auto; }
+.wheel-launcher--tile, .wheel-launcher--card {
+  display: flex; align-items: center; width: 100%; margin-top: auto; padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-divider); border-radius: var(--radius-panel); background: var(--color-raised-surface);
+  cursor: pointer; text-align: start;
+}
+.wheel-launcher--tile:hover, .wheel-launcher--card:hover { background: var(--color-hover-surface); }
+.wheel-launcher--tile { flex-direction: column; gap: 0.25rem; padding-block: 0.75rem; text-align: center; }
+.wheel-launcher--tile .mini-wheel { width: clamp(4.5rem, 7rem, 7rem); height: auto; aspect-ratio: 1; }
+.wheel-launcher--card { gap: 0.75rem; }
+.wheel-launcher--card .mini-wheel { width: 3rem; height: 3rem; }
+.wheel-launcher__text { display: grid; min-width: 0; }
+.wheel-launcher__title { font-weight: 600; }
+.wheel-launcher__hint { color: var(--color-secondary-foreground); font-size: 0.8125rem; }
+
+/* The public wheel page */
+.wheel-page { display: flex; flex-direction: column; min-height: 100dvh; }
+.wheel-page__bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; width: 100%; max-width: var(--content-max); margin-inline: auto; padding: 0.5rem 1rem; }
+.wheel-page__bar .brand__name { font-size: 1.625rem; line-height: 2rem; }
+.wheel-page__tools { display: flex; gap: 0.5rem; margin-inline-start: auto; }
+.wheel-page__body { flex: 1 1 auto; width: 100%; max-width: var(--content-max); margin-inline: auto; padding: 0 1rem 1rem; }
+.wheel-page__body { display: grid; gap: 0.75rem; align-content: start; }
+.wheel-page__body .wheel { height: 100%; min-height: 0; }
+.wheel-page__title { margin: 0; font-size: var(--text-section-heading); }
+.wheel-page[data-expanded="true"] .wheel-page__bar { display: none; }
+.wheel-page__exit { position: fixed; top: 0.5rem; right: 0.5rem; z-index: 2; }
+@media (min-width: 56em) {
+  .wheel-page { height: 100dvh; }
+  .wheel-page__body { grid-template-rows: minmax(0, 1fr); min-height: 0; }
+  .wheel-page__body:has(.wheel-chosen) { grid-template-rows: minmax(0, 1fr) auto; }
+  .wheel-page .wheel__stage { width: min(100%, max(16rem, calc(100dvh - 20rem))); }
+}
+.wheel-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--color-accent-text); border-radius: var(--radius-panel); background: var(--color-selection-surface); }
+.wheel-chosen__title { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.25; overflow-wrap: anywhere; }
+
+@media (forced-colors: active) {
+  .wheel-result[data-checked="true"] { border-color: Highlight; box-shadow: inset 3px 0 0 Highlight; }
+}
