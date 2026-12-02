@@ -344,6 +344,9 @@ test("a retained cast and performance-specific roles are named in a warning befo
   await expect(panel(page).getByText(/kept while you are in Solo/)).toHaveCount(0);
   await panel(page).getByRole("button", { name: "Cancel changing song" }).click();
   await panel(page).getByRole("button", { name: "Clear song" }).click();
+  // Clearing saves before the panel updates, so the old Change song button can outlive the click. chooseSong decides
+  // whether to press it from a one-time count, so wait for the cleared state first (see docs/backlog.md).
+  await expect(panel(page).getByRole("combobox", { name: "Search songs" })).toBeVisible();
   await chooseSong(page, "monster", "Monster");
   await panel(page).getByRole("button", { name: "Change song" }).click();
   await expect(panel(page).getByText("Choosing a different song discards this cast.")).toHaveCount(0);

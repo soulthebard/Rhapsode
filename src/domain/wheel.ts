@@ -230,6 +230,17 @@ export function spinProgress(elapsed: number): number {
   return (ramp / 2 + ((1 - ramp) / 3) * (1 - (1 - u) ** 3)) / total;
 }
 
+/** The share of the three seconds at which `spinProgress` reaches `progress`. The exact inverse of `spinProgress`. */
+export function spinTimeAt(progress: number): number {
+  const ramp = 0.08;
+  const total = ramp / 2 + (1 - ramp) / 3;
+  const share = Math.min(1, Math.max(0, progress));
+  const atRampEnd = ramp / 2 / total;
+  if (share <= atRampEnd) return Math.sqrt(2 * ramp * total * share);
+  const cubic = Math.min(1, ((share * total - ramp / 2) * 3) / (1 - ramp));
+  return ramp + (1 - (1 - cubic) ** (1 / 3)) * (1 - ramp);
+}
+
 /** The disc's rotation at `elapsedMs` into a spin. */
 export function rotationAt(plan: SpinPlan, elapsedMs: number): number {
   return plan.from + (plan.to - plan.from) * spinProgress(elapsedMs / plan.durationMs);

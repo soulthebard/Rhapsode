@@ -1,0 +1,105 @@
+{
+  "format": "rhapsode-backup",
+  "version": 1,
+  "snapshot": {
+    "version": 3,
+    "session": {
+      "version": 1,
+      "queue": {
+        "active": [
+          {
+            "id": "entry-lark",
+            "singerId": "singer-lark"
+          },
+          {
+            "id": "entry-tide",
+            "singerId": "singer-tide"
+          },
+          {
+            "id": "entry-ember",
+            "singerId": "singer-ember"
+          },
+          {
+            "id": "entry-nova",
+            "singerId": "singer-nova"
+          },
+          {
+            "id": "entry-brine",
+            "singerId": "singer-brine"
+          }
+        ],
+        "held": [
+          {
+            "id": "entry-hymn",
+            "singerId": "singer-hymn"
+          }
+        ]
+      },
+      "performance": {
+        "mode": "unspecified"
+      },
+      "performedSongIds": []
+    },
+    "durable": {
+      "version": 3,
+      "directory": [
+        {
+          "id": "singer-lark",
+          "username": "the_quick_brown_fox_jumps_over_1",
+          "discordUserId": "100000000000000101",
+          "nickname": "Lark"
+        },
+        {
+          "id": "singer-tide",
+          "username": "thirty_two_character_username_01"
+        },
+        {
+          "id": "singer-ember",
+          "username": "thirty_two_character_username_02",
+          "discordUserId": "100000000000000102"
+        },
+        {
+          "id": "singer-nova",
+          "username": "abcdefghijklmnopqrstuvwxyzabcdef"
+        },
+        {
+          "id": "singer-brine",
+          "username": "marrowlark.tidewright.quill.nova"
+        },
+        {
+          "id": "singer-hymn",
+          "username": "m_w_m_w_m_w_m_w_m_w_m_w_m_w_m_w_"
+        },
+        {
+          "id": "singer-saffron",
+          "username": "saffron.sails"
+        },
+        {
+          "id": "singer-glass",
+          "username": "glass_trireme",
+          "discordUserId": "100000000000000103"
+        }
+      ],
+      "catalog": [],
+      "templates": [
+        {
+          "id": "template-house",
+          "name": "House format",
+          "markdown": "# Now: {{current}}\n## Next: {{next}}\n{{queue}}\n\nholding:\n{{held}}\n{{wheel_link}}"
+        }
+      ],
+      "settings": {
+        "readinessDurationMs": 90000,
+        "wheelSound": false,
+        "externalWheelUrl": "https://wheel.example.test/",
+        "theme": {
+          "mode": "neutral"
+        },
+        "discordExport": {
+          "mode": "username",
+          "templateId": "template-house"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+ "960": {
+  "sectionHeadingQueue": 18.1,
+  "sectionHeadingSong": 18.1,
+  "nowPlayingSinger": 28.3,
+  "queueRowName": 17.1,
+  "supporting": 14
+ },
+ "1280": {
+  "sectionHeadingQueue": 18.9,
+  "sectionHeadingSong": 18.9,
+  "nowPlayingSinger": 29.9,
+  "queueRowName": 17.5,
+  "supporting": 14
+ },
+ "1920": {
+  "sectionHeadingQueue": 20,
+  "sectionHeadingSong": 20,
+  "nowPlayingSinger": 32,
+  "queueRowName": 18,
+  "supporting": 14
+ }
+}

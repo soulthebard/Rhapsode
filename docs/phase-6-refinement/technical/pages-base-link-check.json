@@ -1,0 +1,68 @@
+[
+ {
+  "name": "generated link",
+  "value": "http://localhost:4411/Rhapsode/wheel/#sel=1.AAAAAAEAAA"
+ },
+ {
+  "name": "clipboard equals the shown link",
+  "value": true
+ },
+ {
+  "name": "link uses the Pages subpath",
+  "value": true
+ },
+ {
+  "name": "manager app: failed or 4xx requests",
+  "value": []
+ },
+ {
+  "name": "opened in another browser context: heading/status",
+  "value": "Opened from a link with 1 song on the wheel. Reset wheel goes back to the default songs."
+ },
+ {
+  "name": "wheel",
+  "value": "Song wheel with 1 song"
+ },
+ {
+  "name": "after refresh: status",
+  "value": "Opened from a link with 1 song on the wheel. Reset wheel goes back to the default songs."
+ },
+ {
+  "name": "hash preserved on refresh",
+  "value": true
+ },
+ {
+  "name": "failed or 4xx or console errors",
+  "value": []
+ },
+ {
+  "name": "origins contacted",
+  "value": [
+   "http://localhost:4411"
+  ]
+ },
+ {
+  "name": "storage on the public wheel page",
+  "value": {
+   "local": [],
+   "session": [],
+   "databases": []
+  }
+ },
+ {
+  "name": "spin works on the subpath build",
+  "value": true
+ },
+ {
+  "name": "manager-only words on the public page",
+  "value": false
+ },
+ {
+  "name": "asset paths",
+  "value": [
+   "/Rhapsode/assets/wheel-BEZrJ4pX.js",
+   "/Rhapsode/assets/wheel-BRFmDHAv.js",
+   "/Rhapsode/assets/wheel-yob3cdhE.css"
+  ]
+ }
+]

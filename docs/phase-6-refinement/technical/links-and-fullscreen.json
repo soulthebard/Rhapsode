@@ -1,0 +1,88 @@
+[
+ {
+  "name": "embedded: fullscreenElement",
+  "value": null
+ },
+ {
+  "name": "embedded: fallback note",
+  "value": 1
+ },
+ {
+  "name": "embedded: spin result in fullscreen",
+  "value": true
+ },
+ {
+  "name": "embedded: after exit",
+  "value": null
+ },
+ {
+  "name": "embedded: native fullscreen after closing the wheel with Escape",
+  "value": null
+ },
+ {
+  "name": "direct navigation: wheel label",
+  "value": "Song wheel with 3 songs"
+ },
+ {
+  "name": "direct navigation: hash kept",
+  "value": "#sel=1.BwAAAAAAAA"
+ },
+ {
+  "name": "after refresh: same wheel",
+  "value": true
+ },
+ {
+  "name": "after refresh: hash kept",
+  "value": "#sel=1.BwAAAAAAAA"
+ },
+ {
+  "name": "origins contacted",
+  "value": [
+   "http://localhost:5199"
+  ]
+ },
+ {
+  "name": "storage after load",
+  "value": {
+   "local": [],
+   "session": [],
+   "databases": []
+  }
+ },
+ {
+  "name": "copy-link controls on page",
+  "value": 1
+ },
+ {
+  "name": "separate context: same wheel",
+  "value": true
+ },
+ {
+  "name": "manager context has private data (databases)",
+  "value": [
+   "rhapsode"
+  ]
+ },
+ {
+  "name": "link opened in the manager's own browser: same wheel",
+  "value": true
+ },
+ {
+  "name": "link page reads the manager's data (visible singer names)",
+  "value": false
+ },
+ {
+  "name": "link page touched its own databases",
+  "value": [
+   "rhapsode"
+  ]
+ },
+ {
+  "name": "separate context: spin result",
+  "value": true
+ },
+ {
+  "name": "separate context: private words on page",
+  "value": false
+ }
+]

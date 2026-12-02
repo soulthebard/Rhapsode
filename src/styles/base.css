@@ -16,6 +16,8 @@
   --text-section-heading: clamp(1.125rem, 0.984rem + 0.25vw, 1.25rem);
   --text-song-title: clamp(1.5rem, 1.219rem + 0.5vw, 1.75rem);
   --text-timer: clamp(2rem, 1.719rem + 0.5vw, 2.25rem);
+  /* Supporting text: labels, counts, states and song details. It never goes below 13 px, and follows the window up to 14 px. */
+  --text-supporting: clamp(0.8125rem, 0.742rem + 0.125vw, 0.875rem);
   /* Rows also follow the window's height, so a short window keeps the compact 38 px row and its capacity. */
   --row-height: clamp(2.375rem, min(2.094rem + 0.5vw, 1.875rem + 1vh), 2.625rem);
   /* The widest the dashboard, header and notices grow. Wider windows keep the margin. */

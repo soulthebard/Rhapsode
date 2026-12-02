@@ -1,5 +1,6 @@
 import type { HoldReturn, Settings } from "./domain/model";
 import { PALETTES } from "./domain/theme";
+import { WheelSoundSettings } from "./wheel/tick-choice";
 
 const HOLD_RETURN: readonly { value: HoldReturn; label: string; note: string }[] = [
   { value: "end", label: "End of queue", note: "The default" },
@@ -72,6 +73,8 @@ export function SettingsScreen({ settings, saveDuration, saveTheme, saveHoldRetu
       <p className="muted">The default is 120 seconds. A change applies from the next Start or Reset.
         Mention format and the song wheel link are under Edit template.</p>
     </section>
+
+    <WheelSoundSettings />
 
     <section className="card" id="application-data" aria-labelledby="data-heading">
       <h2 id="data-heading" tabIndex={-1} data-focus="application-data">Application data</h2>

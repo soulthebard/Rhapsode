@@ -12,6 +12,7 @@ import { Note } from "../ui/feedback";
 import type { Wheel } from "./use-wheel";
 import { eligibilitySummary, WheelFilters } from "./wheel-filters";
 import { WheelDisc } from "./wheel-disc";
+import { TickMenu } from "./tick-choice";
 import { resultsSummary, WheelResults } from "./wheel-results";
 import type { ChooseAction, ResultPick } from "./wheel-results";
 
@@ -96,6 +97,7 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
             onClick={() => wheel.setMuted(!wheel.muted)}>
             <Icon name={wheel.muted ? "sound-off" : "sound"} />{wheel.muted ? "Muted" : "Sound"}
           </button>
+          <TickMenu tick={wheel.tick} choose={wheel.setTick} hear={wheel.audition} muted={wheel.muted} busy={busy} />
           {onReset && <button type="button" className="button button--compact" onClick={onReset}>Reset wheel</button>}
         </div>
         <p className="wheel__count" aria-hidden={busy ? "true" : undefined}>

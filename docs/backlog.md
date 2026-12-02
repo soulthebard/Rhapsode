@@ -44,13 +44,23 @@ The timer's [background-tab run and speaker check](#outstanding-verification-and
 
 ## Phase 6 wheel checks
 
-Phase 6 is built and awaiting review (see [its record](phase-6.md#open-items)). Still open from it:
+Phase 6 is approved and closed at its local checkpoint (2026-12-02; see [its record](phase-6.md#open-items) and the [final report](phase-6-refinement/final/README.md#approval-and-checkpoint)). These deferred checks do not block the checkpoint, and each stays open until done:
 
-- [ ] Design Lab review of the dashboard, the launcher treatment, the wheel and the type scale, before deployment.
+- [x] Design Lab review of the dashboard, the launcher treatment, the wheel and the type scale. Approved with the Phase 6 final refinements (2026-12-02).
 - [ ] Check `/wheel/` on the live Pages site after deployment, and decide whether the Discord export links to it.
 - [ ] Move the Discord export from the GiraWheel fallback to a Rhapsode wheel link only after `/wheel/` and a selection link are deployed and opened from outside the manager's setup. Selection links from the wheel are built, and `{{wheel_link}}` is unchanged.
-- [ ] Listen to the wheel's synthesised sounds (WAV renders were supplied) and decide whether they are final, and whether the unused `wheelSound` setting should drive the mute button.
-- [ ] Exercise the browser's real fullscreen, Firefox and Safari, a screen reader, and physical touch on the wheel.
+- [x] **Tick sounds chosen and made configurable.** After the Design Lab's evaluation the wheel offers Knock (default), Ratchet and Classic (the original), with audition in the wheel and Settings. Detent stays out of the app (it is kept for the audition renders). See the [final report](phase-6-refinement/final/README.md#1-tick-sounds).
+- [ ] Decide whether the unused legacy `wheelSound` setting should be removed or drive the mute button; the mute button and the tick choice are device-local and do not use it.
+- [x] **Dashboard wheel fullscreen.** Fixed in the refinement supplement: a container inside the dialog goes fullscreen, the fallback remains, and its notes are accurate. See the [supplemental report](phase-6-refinement/supplement.md).
+- [ ] **Hear the tick timing on speakers and in other browsers.** The geometry-driven schedule was verified as scheduled start times in headless Chromium, not as audible output. Check it by ear on a desktop browser and a phone, and under load, where a late tick is dropped by design.
+- [ ] **Check `/wheel/` on the live site.** It returned 404 on 2026-12-02. A `/Rhapsode/` subpath build was verified locally; Pages was not.
+- [x] **The flaky browser test: cause found and fixed.** `performance.e2e.ts` "a retained cast … Cancel keeps them" was a race in the test, not a product defect: "Clear song" saves before the panel updates, and the `chooseSong` helper decided from a one-time `count()` whether to press the old "Change song" button. Reproduced at 3 failures in 60 loaded runs, probed directly (a stale button seen in 1 of 120), and 0 in 60 after the test waits for the cleared state. No assertion changed. Finite stress runs are evidence, not proof: this and the double-Escape fix (96 of 96 loaded runs) do not show that a race cannot recur, so a new intermittent failure should be investigated, not assumed fixed. See the [final report](phase-6-refinement/final/README.md#5-retained-cast-test-cause-established).
+- [x] **Vengeance light theme and secondary accents: decided (2026-12-02), for Phase 7.** Light primary `#217461` (adjusted from `#237B68`, 4.74:1 and 5.36:1), light Crimson Current `#A63A48` accepted, dark `#C85660` kept as an expressive, decorative token only (a separate accessible derivative if essential use is needed). Recorded in [ui-ux.md §2.4.1](ui-ux.md); not implemented until Phase 7.
+- [x] **Tick sound choice stays device-local (decided 2026-12-02).** `rhapsode.wheel-tick`, beside the mute setting. No backup schema change, and it stays independent of session data, handoffs and selection links.
+- [ ] **Combined 300% text and 400% zoom** (about a 192 px root at 472 px wide) still overflows sideways by 54 to 237 px. Each setting alone reflows with no overflow; the combination is beyond WCAG's reflow criterion. See the [scaling results](phase-6-refinement/final/scaling/results.json). The wheel modal at 400% zoom leaves about 70 CSS px of body height, reachable by scrolling.
+- [ ] **Headed native fullscreen and the browser's own Escape.** Both wheels' native fullscreen is exercised only in headless Chromium, where a key event reaches the page. Check a headed window, including the browser-managed Escape and the quick double-Escape that the regression test covers.
+- [ ] **Firefox and Safari.** Only Chromium was driven, so audio, fullscreen, clipboard and `em` media-query behavior are unchecked in other engines and on mobile browsers.
+- [ ] **Screen reader and touch.** Walk the wheel, the tick choice and fullscreen with a screen reader, and test physical touch on the wheel. Automated role queries are not an audit.
 - [ ] Measure contrast of the result cards, the launcher and the Characters group, and walk the wheel with a screen reader. Keyboard-only Pick 3, the tree and Choose are covered by a browser test.
 
 The older items below remain as written:

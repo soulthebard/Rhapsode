@@ -30,7 +30,9 @@ export const PALETTES = {
   "stygian-mist": palette("epic", "Stygian Mist", "#1B2524", "#293936", "#BDD9D0", "#EDF3F0"),
   "olympian-gold": palette("epic", "Olympian Gold", "#22252E", "#303642", "#E9D178", "#F4F1E6"),
   "athenian-azure": palette("epic", "Athenian Azure", "#20263A", "#2D3851", "#A5B9F0", "#ECF0FA"),
-  "poseidons-trident": palette("epic", "Poseidon's Trident", "#14252B", "#203740", "#D5C18A", "#E9F0EF"),
+  // Viridian and Crimson Current. The name stays; the identity is viridian. Its optional secondary expressive accent,
+  // #C85660 in dark appearance, belongs to the theme work in Phase 7 and is not a token yet (docs/ui-ux.md section 2.4.1).
+  "poseidons-trident": palette("epic", "Poseidon's Trident", "#142923", "#203D35", "#45BFA5", "#E8F4EF"),
   "crimson-bow": palette("epic", "Crimson Bow", "#261B1E", "#3B272C", "#E594A0", "#F5E9EA"),
 } as const;
 

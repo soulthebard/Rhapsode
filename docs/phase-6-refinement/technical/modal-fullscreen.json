@@ -1,0 +1,106 @@
+[
+ {
+  "name": "before",
+  "value": {
+   "rotation": "rotate(2040.1191)",
+   "count": "40 songs on the wheel",
+   "results": 1
+  }
+ },
+ {
+  "name": "entered",
+  "value": {
+   "native": "wheel-screen",
+   "active": "Exit fullscreen",
+   "dialogOpen": true,
+   "expanded": null,
+   "headerToggleInert": true,
+   "screenW": 1440,
+   "inner": [
+    1440,
+    900
+   ]
+  }
+ },
+ {
+  "name": "fallback note",
+  "value": 0
+ },
+ {
+  "name": "state preserved on entry",
+  "value": true
+ },
+ {
+  "name": "exit buttons in tree",
+  "value": 1
+ },
+ {
+  "name": "40 Tabs all inside the screen",
+  "value": true
+ },
+ {
+  "name": "Shift+Tab inside the screen",
+  "value": true
+ },
+ {
+  "name": "spin completes in fullscreen; results",
+  "value": 1
+ },
+ {
+  "name": "after Escape 1",
+  "value": {
+   "native": null,
+   "active": "Fullscreen",
+   "dialogOpen": true,
+   "expanded": null,
+   "headerToggleInert": false,
+   "screenW": 1246,
+   "inner": [
+    1440,
+    900
+   ]
+  }
+ },
+ {
+  "name": "after Escape 2 (wheel closed)",
+  "value": {
+   "native": null,
+   "active": "Song wheel",
+   "dialogOpen": false,
+   "inner": [
+    1440,
+    900
+   ]
+  }
+ },
+ {
+  "name": "after exit button",
+  "value": {
+   "native": null,
+   "active": "Fullscreen",
+   "dialogOpen": true,
+   "expanded": null,
+   "headerToggleInert": false,
+   "screenW": 1246,
+   "inner": [
+    1440,
+    900
+   ]
+  }
+ },
+ {
+  "name": "closed during spin in fullscreen",
+  "value": {
+   "native": null,
+   "active": "Skip to Now PlayingSkip to que",
+   "dialogOpen": false,
+   "expanded": null,
+   "headerToggleInert": false,
+   "screenW": 0,
+   "inner": [
+    1440,
+    900
+   ]
+  }
+ }
+]

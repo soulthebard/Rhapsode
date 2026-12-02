@@ -355,6 +355,130 @@ test("fullscreen enlarges the same wheel, keeps its state, and a resize or a rot
   expect(await wheelRotation(page)).toBe(rotation);
 });
 
+/** What is on screen and where focus is, for the fullscreen tests. */
+const screenState = (page: Page) => page.evaluate(() => ({
+  fullscreen: document.fullscreenElement?.className ?? null,
+  focusIn: document.activeElement?.closest(".wheel-screen") ? "screen" : (document.activeElement?.closest("dialog") ? "dialog" : "outside"),
+  focusName: document.activeElement?.textContent?.trim() ?? "",
+}));
+
+test.describe("native fullscreen on the dashboard's wheel", () => {
+  // A <dialog> cannot be made fullscreen, so the wheel's own screen inside it is. These run the browser's real fullscreen.
+  test("the same wheel goes fullscreen with its songs, result and rotation, and Escape leaves it before closing the wheel", async ({ page }) => {
+    await openSeededApp(page);
+    await openWheel(page);
+    const wheel = dialog(page);
+    await onlySong(page, "monster", "Monster");
+    await spinButton(wheel).click();
+    await expect(wheel.getByRole("button", { name: "Choose “Monster”" })).toBeEnabled({ timeout: 8000 });
+    const rotation = await wheelRotation(page);
+
+    await wheel.getByRole("button", { name: "Fullscreen" }).click();
+    await expect.poll(() => screenState(page)).toMatchObject({ fullscreen: "wheel-screen", focusIn: "screen", focusName: "Exit fullscreen" });
+    // No fallback was needed, so there is no note about one; the same wheel is showing.
+    await expect(page.getByText(/fills the window instead/)).toHaveCount(0);
+    await expect(wheel).not.toHaveAttribute("data-expanded", "true");
+    await expect(wheel.getByText("1 song on the wheel")).toBeVisible();
+    await expect(wheel.getByRole("button", { name: "Choose “Monster”" })).toBeEnabled();
+    expect(await wheelRotation(page)).toBe(rotation);
+    await expect(page.getByRole("button", { name: "Exit fullscreen" })).toHaveCount(1);
+
+    // Tab stays inside what is on screen, in both directions.
+    for (let press = 0; press < 30; press += 1) {
+      await page.keyboard.press("Tab");
+      expect((await screenState(page)).focusIn).toBe("screen");
+    }
+    await page.keyboard.press("Shift+Tab");
+    expect((await screenState(page)).focusIn).toBe("screen");
+
+    // Escape leaves fullscreen first; the wheel is still open, with focus back on the control that went in.
+    await page.keyboard.press("Escape");
+    await expect.poll(() => screenState(page)).toMatchObject({ fullscreen: null, focusIn: "dialog", focusName: "Fullscreen" });
+    await expect(wheel).toBeVisible();
+    await expect(wheel.getByText("1 song on the wheel")).toBeVisible();
+    expect(await wheelRotation(page)).toBe(rotation);
+    await expect(wheel.getByRole("region", { name: "Latest: Spin" })).toHaveCount(1);
+
+    // The second Escape closes it, and focus returns to what opened it.
+    await page.keyboard.press("Escape");
+    await expect(wheel).toBeHidden();
+    await expect(panel(page).getByRole("button", { name: /Song wheel/ }).first()).toBeFocused();
+  });
+
+  test("Escape pressed again before fullscreen has finished closing still closes the wheel, and it opens again", async ({ page }) => {
+    // The browser closes the dialog itself on the second Escape, while fullscreen is still on its way out. The wheel
+    // must follow, or the app believes it is open while nothing is showing and its launcher does nothing.
+    await openSeededApp(page);
+    await openWheel(page);
+    const wheel = dialog(page);
+    await wheel.getByRole("button", { name: "Fullscreen", exact: true }).click();
+    await expect.poll(() => screenState(page)).toMatchObject({ fullscreen: "wheel-screen" });
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(wheel).toBeHidden();
+    await expect.poll(() => screenState(page)).toMatchObject({ fullscreen: null });
+
+    await openWheel(page);
+    await expect(wheel).toBeVisible();
+    await expect(wheel.getByRole("button", { name: /^Spin$/ })).toBeEnabled();
+  });
+
+  test("the Exit fullscreen button leaves fullscreen and a wheel with nothing to scroll fits it", async ({ page }) => {
+    await openSeededApp(page);
+    await openWheel(page);
+    const wheel = dialog(page);
+    await wheel.getByRole("button", { name: "Fullscreen" }).click();
+    await expect.poll(() => screenState(page)).toMatchObject({ fullscreen: "wheel-screen" });
+    const fits = await page.evaluate(() => {
+      const screen = document.querySelector(".wheel-screen") as HTMLElement;
+      return { width: screen.getBoundingClientRect().width === innerWidth, height: screen.getBoundingClientRect().height === innerHeight };
+    });
+    expect(fits).toEqual({ width: true, height: true });
+    await page.getByRole("button", { name: "Exit fullscreen" }).click();
+    await expect.poll(() => screenState(page)).toMatchObject({ fullscreen: null, focusIn: "dialog", focusName: "Fullscreen" });
+    await expect(wheel).toBeVisible();
+    await expect(spinButton(wheel)).toBeEnabled();
+  });
+
+  test("a browser that cannot do fullscreen at all is told so, and the window-filling view keeps the wheel working", async ({ page }) => {
+    await page.addInitScript(() => { Object.defineProperty(HTMLElement.prototype, "requestFullscreen", { value: undefined, configurable: true }); });
+    await openSeededApp(page);
+    await openWheel(page);
+    const wheel = dialog(page);
+    await wheel.getByRole("button", { name: "Fullscreen" }).click();
+    await expect(wheel).toHaveAttribute("data-expanded", "true");
+    await expect(wheel.getByText("Fullscreen is not available in this browser, so the wheel fills the window instead.")).toBeVisible();
+    await expect(wheel.getByText(/did not allow/)).toHaveCount(0);
+    await spinButton(wheel).click();
+    await expect(wheel.getByRole("region", { name: "Latest: Spin" })).toBeVisible({ timeout: 8000 });
+    // Escape leaves the larger view and clears its note, then closes the wheel.
+    await page.keyboard.press("Escape");
+    await expect(wheel).not.toHaveAttribute("data-expanded", "true");
+    await expect(wheel.getByText(/fills the window instead/)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(wheel).toBeHidden();
+  });
+});
+
+test("the public wheel goes fullscreen natively, keeps its state, and leaves it again", async ({ page }) => {
+  await page.goto("/wheel/#sel=1.BwAAAAAAAA");
+  await expect(wheelImage(page)).toHaveAccessibleName("Song wheel with 3 songs");
+  await spinButton(page).click();
+  await expect(page.locator(".wheel-result--latest")).toBeVisible({ timeout: 8000 });
+  const rotation = await wheelRotation(page);
+
+  await page.getByRole("button", { name: "Fullscreen" }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className ?? null)).toBe("wheel-page");
+  await expect(page.getByText(/fills the window instead/)).toHaveCount(0);
+  await expect(wheelImage(page)).toHaveAccessibleName("Song wheel with 3 songs");
+  expect(await wheelRotation(page)).toBe(rotation);
+  await expect(page.locator(".wheel-result--latest")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Exit fullscreen" }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.className ?? null)).toBe(null);
+  expect(await wheelRotation(page)).toBe(rotation);
+});
+
 test("the wheel stacks above its filters in a narrow window and keeps working", async ({ page }) => {
   await openSeededApp(page);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -560,4 +684,51 @@ test("Pick 3, the filter tree and choosing a result can all be done from the key
   await expect(dialog(page)).toHaveCount(0);
   await expect(panel(page).getByText(titles[1] as string, { exact: true })).toBeVisible();
   await expectMode(panel(page), "Solo");
+});
+
+/** The accents in the approved palette table (docs/ui-ux.md section 2.4), as the colors a browser reports. */
+const APPROVED_SAGA_ACCENTS: readonly (readonly [string, string])[] = [
+  ["Troy Saga", "rgb(242, 161, 107)"], ["Cyclops Saga", "rgb(229, 122, 104)"], ["Ocean Saga", "rgb(131, 203, 210)"],
+  ["Circe Saga", "rgb(224, 168, 200)"], ["Underworld Saga", "rgb(189, 217, 208)"], ["Thunder Saga", "rgb(233, 209, 120)"],
+  ["Wisdom Saga", "rgb(165, 185, 240)"], ["Vengeance Saga", "rgb(69, 191, 165)"], ["Ithaca Saga", "rgb(229, 148, 160)"],
+];
+
+test("every saga has the color of its approved palette on the disc, in the filters and on its result cards, in both wheels", async ({ page }) => {
+  const discFills = (scope: Page | ReturnType<typeof dialog>) => scope.locator(".wheel__disc path[stroke-width='1']")
+    .evaluateAll((paths) => paths.map((path) => getComputedStyle(path).fill));
+
+  async function check(scope: Page | ReturnType<typeof dialog>) {
+    // Filters: the swatch beside each saga's name.
+    const rows = await scope.locator(".wheel-tree__row").evaluateAll((elements) => elements.flatMap((row) => {
+      const swatch = row.querySelector(".wheel-swatch");
+      return swatch ? [[row.textContent ?? "", getComputedStyle(swatch).backgroundColor] as const] : [];
+    }));
+    for (const [saga, accent] of APPROVED_SAGA_ACCENTS) expect(rows.find(([text]) => text.includes(saga))?.[1], `${saga} in the filters`).toBe(accent);
+    // The disc: every saga's accent is the fill of at least one segment, since a section's songs alternate in depth.
+    const fills = await discFills(scope);
+    for (const [saga, accent] of APPROVED_SAGA_ACCENTS) expect(fills, `${saga} on the disc`).toContain(accent);
+  }
+
+  // The public wheel, with every bundled song on it.
+  await page.goto("/wheel/#sel=1.________Aw");
+  await expect(wheelImage(page)).toHaveAccessibleName("Song wheel with 50 songs");
+  await check(page);
+
+  // A result card carries its saga's swatch: one song from each of the two sagas that were once swapped.
+  for (const [search, accent] of [["Charybdis", "rgb(69, 191, 165)"], ["Would You Fall", "rgb(229, 148, 160)"]] as const) {
+    await page.goto("/wheel/");
+    await page.getByRole("button", { name: "Clear all" }).click();
+    await page.getByRole("searchbox", { name: "Search filters" }).fill(search);
+    await page.getByRole("button", { name: "Include shown" }).click();
+    await spinButton(page).click();
+    await expect(page.locator(".wheel-result--latest")).toBeVisible({ timeout: 8000 });
+    expect(await page.locator(".wheel-result--latest .wheel-swatch").evaluate((swatch) => getComputedStyle(swatch).backgroundColor)).toBe(accent);
+  }
+
+  // The same wheel inside the dashboard.
+  await openSeededApp(page);
+  await openWheel(page);
+  const embedded = dialog(page);
+  await embedded.getByRole("button", { name: "Select all" }).click();
+  await check(embedded);
 });

@@ -9,9 +9,12 @@ import type { Song } from "../domain/model";
 import type { RandomInt, SpinPlan, WheelHistory, WheelPool } from "../domain/wheel";
 import {
   addResult, DEFAULT_POOL, drawDistinct, drawIndex, eligibleSongs, EMPTY_HISTORY, openBatch, PICK_COUNT,
-  planSpin, platformRandom, restingRotation, restoreOrder, rotationAt, segmentSize, shuffle, withoutDrawn,
+  planSpin, platformRandom, restingRotation, restoreOrder, rotationAt, shuffle, withoutDrawn,
 } from "../domain/wheel";
+import { scheduleTicks } from "../domain/wheel-ticks";
+import { useTick } from "./use-tick";
 import { createWheelSound, readMuted, rememberMuted } from "./wheel-sound";
+import type { WheelTick } from "./wheel-sound";
 import type { WheelSound } from "./wheel-sound";
 
 /** One spin of a draw that is playing now. */
@@ -60,6 +63,11 @@ export interface Wheel {
   /** Applies a change to the pool. It is ignored while a draw is playing. */
   readonly change: (update: (pool: WheelPool) => WheelPool) => void;
   readonly setMuted: (muted: boolean) => void;
+  /** Which tick sounds, and how to change it. A change applies from the next spin. */
+  readonly tick: WheelTick;
+  readonly setTick: (tick: WheelTick) => void;
+  /** Plays a short run of the given tick. It does nothing while a spin is playing or the wheel is muted. */
+  readonly audition: (tick: WheelTick) => void;
   /** Back to the default songs, the original order, and no results. The sound setting stays. */
   readonly reset: () => void;
   /** Ends any draw and forgets the results. The pool and the order stay. */
@@ -90,6 +98,9 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
   const counter = useRef(0);
   const mutedNow = useRef(muted);
   mutedNow.current = muted;
+  const { tick, choose } = useTick();
+  const tickNow = useRef(tick);
+  tickNow.current = tick;
   const finishRef = useRef<(finished: Run) => void>(() => undefined);
 
   const entries = useMemo(() => eligibleSongs(catalog, pool, performed), [catalog, pool, performed]);
@@ -115,12 +126,18 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
     };
   };
 
+  function ensureSound() {
+    if (!sound.current) sound.current = createWheelSound(() => setSoundNote("Sound is not available, so the wheel is silent."));
+    return sound.current;
+  }
+
   function begin(kind: Run["kind"]) {
     if (run || entries.length < (kind === "pick" ? PICK_COUNT : 1)) return;
     // The only place a draw is made. The animation plays out what is decided here.
     const winners = kind === "pick" ? drawDistinct(entries, PICK_COUNT, random) : [entries[drawIndex(entries.length, random)] as Song];
-    if (!sound.current) sound.current = createWheelSound(() => setSoundNote("Sound is not available, so the wheel is silent."));
-    sound.current.unlock();
+    ensureSound().unlock();
+    // A tick being auditioned never plays into a spin.
+    sound.current?.stopAudition();
     apply(rotation.current % 360);
     setHistory((previous) => openBatch(previous, kind));
     setLandedId(undefined);
@@ -154,26 +171,10 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
   useEffect(() => {
     if (!run) return;
     const { plan, reduced } = run;
-    const size = segmentSize(run.shown.length);
     const started = performance.now();
     let frame = 0;
     let ticker = 0;
     let done = false;
-    let lastSegment = Math.floor(-plan.from / size);
-    let lastTick = -Infinity;
-
-    const paint = (elapsed: number) => {
-      const degrees = rotationAt(plan, elapsed);
-      apply(degrees);
-      const segment = Math.floor(-degrees / size);
-      if (segment !== lastSegment) {
-        lastSegment = segment;
-        if (!mutedNow.current && elapsed - lastTick >= 30) {
-          lastTick = elapsed;
-          sound.current?.tick();
-        }
-      }
-    };
     const finish = () => {
       if (done) return;
       done = true;
@@ -183,19 +184,23 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
     };
 
     const timer = window.setTimeout(finish, plan.durationMs);
+    let stopTicks: () => void = () => undefined;
     if (reduced) {
       // No rotation: the wheel holds still and the seconds count down, then the result appears.
       setSecondsLeft(Math.round(plan.durationMs / 1000));
       ticker = window.setInterval(() => setSecondsLeft((left) => Math.max(1, (left ?? 1) - 1)), 1000);
     } else {
+      // The ticks are the boundaries the disc will pass, worked out from this spin's own plan and handed to the audio clock.
+      stopTicks = sound.current?.playSpin(scheduleTicks(plan, run.shown.length).ticks, () => mutedNow.current, tickNow.current) ?? stopTicks;
       const tick = () => {
-        paint(Math.min(performance.now() - started, plan.durationMs));
+        apply(rotationAt(plan, Math.min(performance.now() - started, plan.durationMs)));
         frame = window.requestAnimationFrame(tick);
       };
       tick();
     }
     return () => {
       done = true;
+      stopTicks();
       window.clearTimeout(timer);
       window.clearInterval(ticker);
       window.cancelAnimationFrame(frame);
@@ -221,11 +226,16 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
     shuffle: () => { if (idle) setPool((previous) => shuffle(catalog, previous, random)); },
     restoreOrder: () => { if (idle) setPool((previous) => restoreOrder(previous)); },
     change: (update) => { if (idle) setPool((previous) => update(previous)); },
+    tick,
+    setTick: (next) => setSoundNote(choose(next) ? "" : "This browser could not remember the tick sound."),
+    audition: (choice) => { if (idle && !mutedNow.current) ensureSound().audition(choice); },
     setMuted: (next) => {
+      if (next) sound.current?.stopAudition();
       setMutedState(next);
       setSoundNote(rememberMuted(next) ? "" : "This browser could not remember the sound setting.");
     },
     reset: () => {
+      sound.current?.stopAudition();
       setRun(null);
       setPool(DEFAULT_POOL);
       setHistory(EMPTY_HISTORY);
@@ -234,6 +244,7 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
       apply(0);
     },
     close: () => {
+      sound.current?.stopAudition();
       setRun(null);
       setHistory(EMPTY_HISTORY);
       setLandedId(undefined);

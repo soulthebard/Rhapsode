@@ -1,5 +1,6 @@
 /** Small surfaces opened from a singer: details, placement, return, and editing. */
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import type { ReactNode } from "react";
 import { displayName } from "./domain/directory";
 import type { DirectoryCommand } from "./domain/directory";
 import type { HoldReturn, Singer } from "./domain/model";
@@ -17,11 +18,25 @@ export function sharedUsernameHint(directory: readonly Singer[], singer: Singer)
   return singer.discordUserId ? `ID …${singer.discordUserId.slice(-4)}` : "No ID";
 }
 
+/** Names at least this long are given places to wrap. Shorter ones never need them, and are left as plain text. */
+const SOFT_BREAK_LENGTH = 14;
+
+/**
+ * A long username is wrapped at its own separators, after an underscore, period or hyphen, where one exists, instead of
+ * through the middle of a word. The text, what is copied from it and what a screen reader says are unchanged.
+ */
+export function softBreaks(name: string): ReactNode {
+  if (name.length < SOFT_BREAK_LENGTH) return name;
+  const parts = name.split(/([_.-])/).filter(Boolean);
+  if (parts.length === 1) return name;
+  return parts.map((part, index) => <Fragment key={index}>{part}{/^[_.-]$/.test(part) && index < parts.length - 1 && <wbr />}</Fragment>);
+}
+
 export function SingerName({ singer, directory }: { singer: Singer; directory: readonly Singer[] }) {
   const hint = sharedUsernameHint(directory, singer);
   const alias = singer.displayAlias;
   return <>
-    <span className="singer-name" title={alias ? `${alias} (@${singer.username})` : singer.username}>{alias ?? singer.username}</span>
+    <span className="singer-name" title={alias ? `${alias} (@${singer.username})` : singer.username}>{softBreaks(alias ?? singer.username)}</span>
     {/* The username stays in view beside a chosen alias, in small type, so the row does not grow. */}
     {alias && <span className="singer-hint singer-hint--username">@{singer.username}</span>}
     {hint && <span className="singer-hint">{hint}</span>}

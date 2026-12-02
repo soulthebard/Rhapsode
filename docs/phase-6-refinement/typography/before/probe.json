@@ -1,0 +1,427 @@
+{
+ "default-1920x1080": {
+  "viewport": [
+   1920,
+   1080
+  ],
+  "dpr": 1,
+  "rootPx": 16,
+  "sideBySide": true,
+  "pageOverflowX": 0,
+  "pageScrollY": 0,
+  "current": 32,
+  "queueName": 18,
+  "heading": 20,
+  "songHeading": 20,
+  "nowLabel": 13,
+  "timer": 36,
+  "rowHeight": 41,
+  "cutText": 54,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "1 of 50",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "2 of 50",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "default-960x1080": {
+  "viewport": [
+   960,
+   1080
+  ],
+  "dpr": 1,
+  "rootPx": 16,
+  "sideBySide": true,
+  "pageOverflowX": 0,
+  "pageScrollY": 0,
+  "current": 28.3,
+  "queueName": 17.1,
+  "heading": 18.1,
+  "songHeading": 18.1,
+  "nowLabel": 13,
+  "timer": 32.3,
+  "rowHeight": 38,
+  "cutText": 54,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "1 of 50",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "2 of 50",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "default-2560x1440": {
+  "viewport": [
+   2560,
+   1440
+  ],
+  "dpr": 1,
+  "rootPx": 16,
+  "sideBySide": true,
+  "pageOverflowX": 0,
+  "pageScrollY": 0,
+  "current": 32,
+  "queueName": 18,
+  "heading": 20,
+  "songHeading": 20,
+  "nowLabel": 13,
+  "timer": 36,
+  "rowHeight": 42,
+  "cutText": 54,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "1 of 50",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "2 of 50",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "default-1280x1440": {
+  "viewport": [
+   1280,
+   1440
+  ],
+  "dpr": 1,
+  "rootPx": 16,
+  "sideBySide": true,
+  "pageOverflowX": 0,
+  "pageScrollY": 0,
+  "current": 29.9,
+  "queueName": 17.5,
+  "heading": 18.9,
+  "songHeading": 18.9,
+  "nowLabel": 13,
+  "timer": 33.9,
+  "rowHeight": 40,
+  "cutText": 54,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "1 of 50",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "2 of 50",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "default-720x900": {
+  "viewport": [
+   720,
+   900
+  ],
+  "dpr": 1,
+  "rootPx": 16,
+  "sideBySide": false,
+  "pageOverflowX": 0,
+  "pageScrollY": 735,
+  "current": 28,
+  "queueName": 17,
+  "heading": 18,
+  "songHeading": 18,
+  "nowLabel": 13,
+  "timer": 32,
+  "rowHeight": 38,
+  "cutText": 4,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "Edit template",
+    "cls": "export__edit-label"
+   },
+   {
+    "name": "Nothing to undo.",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "default-390x844-mobile": {
+  "viewport": [
+   390,
+   844
+  ],
+  "dpr": 2,
+  "rootPx": 16,
+  "sideBySide": false,
+  "pageOverflowX": 0,
+  "pageScrollY": 1854,
+  "current": 28,
+  "queueName": 17,
+  "heading": 18,
+  "songHeading": 18,
+  "nowLabel": 13,
+  "timer": 32,
+  "rowHeight": 49,
+  "cutText": 55,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "1 of 50",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "2 of 50",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "default-844x390-mobile": {
+  "viewport": [
+   844,
+   390
+  ],
+  "dpr": 2,
+  "rootPx": 16,
+  "sideBySide": true,
+  "pageOverflowX": 0,
+  "pageScrollY": 1599,
+  "current": 28,
+  "queueName": 17,
+  "heading": 18,
+  "songHeading": 18,
+  "nowLabel": 13,
+  "timer": 32,
+  "rowHeight": 49,
+  "cutText": 54,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "1 of 50",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "2 of 50",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "long-1920x1080": {
+  "viewport": [
+   1920,
+   1080
+  ],
+  "dpr": 1,
+  "rootPx": 16,
+  "sideBySide": true,
+  "pageOverflowX": 0,
+  "pageScrollY": 0,
+  "current": 32,
+  "queueName": 18,
+  "heading": 20,
+  "songHeading": 20,
+  "nowLabel": 13,
+  "timer": 36,
+  "rowHeight": 41,
+  "cutText": 54,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "1 of 50",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "2 of 50",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "long-960x1080": {
+  "viewport": [
+   960,
+   1080
+  ],
+  "dpr": 1,
+  "rootPx": 16,
+  "sideBySide": true,
+  "pageOverflowX": 0,
+  "pageScrollY": 0,
+  "current": 28.3,
+  "queueName": 17.1,
+  "heading": 18.1,
+  "songHeading": 18.1,
+  "nowLabel": 13,
+  "timer": 32.3,
+  "rowHeight": 38,
+  "cutText": 54,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "1 of 50",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "2 of 50",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "empty-1920x1080": {
+  "viewport": [
+   1920,
+   1080
+  ],
+  "dpr": 1,
+  "rootPx": 16,
+  "sideBySide": true,
+  "pageOverflowX": 0,
+  "pageScrollY": 0,
+  "current": 32,
+  "queueName": null,
+  "heading": 20,
+  "songHeading": 20,
+  "nowLabel": 13,
+  "timer": 36,
+  "rowHeight": 0,
+  "cutText": 3,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ": starts once someone is Now Playing",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "Nothing to undo.",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ },
+ "heavy-960x1080": {
+  "viewport": [
+   960,
+   1080
+  ],
+  "dpr": 1,
+  "rootPx": 16,
+  "sideBySide": true,
+  "pageOverflowX": 0,
+  "pageScrollY": 0,
+  "current": 28.3,
+  "queueName": 17.1,
+  "heading": 18.1,
+  "songHeading": 18.1,
+  "nowLabel": 13,
+  "timer": 32.3,
+  "rowHeight": 38,
+  "cutText": 54,
+  "cutSample": [
+   {
+    "name": "Queue dashboard",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": ", next in line",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "1 of 50",
+    "cls": "visually-hidden"
+   },
+   {
+    "name": "2 of 50",
+    "cls": "visually-hidden"
+   }
+  ],
+  "textUnder12": 0,
+  "controlsOffscreen": 0
+ }
+}

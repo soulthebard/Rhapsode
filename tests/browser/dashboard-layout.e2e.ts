@@ -3,7 +3,7 @@
  * Sizes are checked as ranges and as relationships, never as exact pixels, because the scale is fluid by design.
  */
 import type { Locator, Page } from "@playwright/test";
-import { expect, nowPlaying, openSeededApp, test } from "./support/app";
+import { expect, fixture, goToDashboard, nowPlaying, openApp, openSeededApp, restoreBackup, test } from "./support/app";
 
 const panel = (page: Page) => page.getByRole("region", { name: "Song" });
 const queue = (page: Page) => page.getByRole("region", { name: /^Queue/ });
@@ -154,4 +154,55 @@ test("at larger default font sizes the text only gets larger, the layout reflows
   const disc = await box(page.getByRole("dialog", { name: "Song wheel" }).getByRole("img", { name: /^Song wheel with / }));
   expect(disc.y).toBeGreaterThanOrEqual(0);
   await expect(page.getByRole("dialog", { name: "Song wheel" }).getByRole("button", { name: "Spin", exact: true })).toBeVisible();
+});
+
+const LONG_NAMES = fixture("long-names.backup.json");
+
+/** The disc of typography the lines of an element break into, as the text on each line. */
+const renderedLines = (locator: Locator) => locator.evaluate((element) => {
+  const text = element.firstChild ? element : null;
+  if (!text) return [];
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const lines: { top: number; text: string }[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const range = document.createRange();
+    for (let index = 0; index < (node.textContent ?? "").length; index += 1) {
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      const top = Math.round(range.getBoundingClientRect().top);
+      const last = lines.at(-1);
+      if (last && Math.abs(last.top - top) < 4) last.text += (node.textContent as string)[index];
+      else lines.push({ top, text: (node.textContent as string)[index] as string });
+    }
+  }
+  return lines.map(({ text: line }) => line);
+});
+
+test("long usernames wrap at their separators and are never cut off, in a phone window and at 200% zoom on half a monitor", async ({ page }) => {
+  await openApp(page);
+  await restoreBackup(page, LONG_NAMES);
+  await goToDashboard(page);
+  const names = [
+    "thirty_two_character_username_01", "thirty_two_character_username_02", "abcdefghijklmnopqrstuvwxyzabcdef", "marrowlark.tidewright.quill.nova",
+  ];
+  // 390 px is a phone in portrait. 480 px is half of a 960 px window at 200% zoom.
+  for (const [width, height] of [[390, 844], [480, 540]] as const) {
+    await page.setViewportSize({ width, height });
+    const waiting = page.getByRole("list", { name: "Waiting singers" }).locator(".row__name .singer-name");
+    await expect(waiting).toHaveCount(4);
+    // Every name is there in full, none is ellipsized or clipped, and it stays inside its row.
+    expect(await waiting.allTextContents()).toEqual(names);
+    expect(await waiting.evaluateAll((elements) => elements.map((element) => {
+      const style = getComputedStyle(element);
+      const row = element.closest(".row")?.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return { clipped: style.overflow !== "visible" || style.textOverflow === "ellipsis" || element.scrollWidth > element.clientWidth + 1, outside: !row || box.right > row.right + 1 || box.left < row.left - 1 };
+    }))).toEqual(names.map(() => ({ clipped: false, outside: false })));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    // The current singer's name breaks only after a separator, never through the middle of a word.
+    const lines = await renderedLines(nowPlaying(page).locator(".now-playing__name .singer-name"));
+    expect(lines.join("")).toBe("the_quick_brown_fox_jumps_over_1");
+    for (const line of lines.slice(0, -1)) expect(line, `a line of the current singer's name at ${width} px`).toMatch(/[_.-]$/);
+  }
 });

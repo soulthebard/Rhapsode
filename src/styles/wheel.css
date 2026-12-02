@@ -10,13 +10,18 @@
 .dialog--wheel .dialog__header .dialog__title { flex: 1; }
 .dialog--wheel .dialog__body { display: flex; flex-direction: column; padding-top: 0; }
 .dialog--wheel .wheel { flex: 1 1 auto; }
-.dialog--wheel[data-expanded="true"], .dialog--wheel:fullscreen {
+/* The screen is what goes fullscreen, because a browser will not make a dialog fullscreen. In the modal it is only a wrapper. */
+.wheel-screen { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.wheel-screen:fullscreen { padding: 2.5rem 1rem 0.75rem; overflow: auto; background: var(--color-canvas); color: var(--color-foreground); }
+.wheel-screen:fullscreen::backdrop { background: var(--color-canvas); }
+/* The exit control has its own row at the top, so it never covers a control. */
+.wheel-screen__exit { position: fixed; top: 0.5rem; right: 0.5rem; z-index: 2; }
+.dialog--wheel[data-expanded="true"] {
   --dialog-margin: 0px;
   top: 0; left: 0;
   width: 100vw; height: 100dvh; max-width: none; max-height: none;
   margin: 0; border: 0; border-radius: 0;
 }
-.dialog--wheel:fullscreen::backdrop { background: var(--color-canvas); }
 @media (max-height: 22em) {
   .dialog--wheel[open] { display: flex; overflow: hidden; }
 }
@@ -37,7 +42,9 @@
   .wheel-region { min-height: 0; }
   .wheel-region[data-open="true"] { flex: 1 1 0; display: flex; flex-direction: column; }
   .wheel-region[data-open="true"] > .wheel-region__body { flex: 1 1 0; min-height: 0; overflow: auto; }
-  .dialog--wheel[data-expanded="true"] .wheel__stage, .dialog--wheel:fullscreen .wheel__stage { width: min(100%, max(16rem, calc(100dvh - 19.5rem))); }
+  .dialog--wheel[data-expanded="true"] .wheel__stage { width: min(100%, max(16rem, calc(100dvh - 19.5rem))); }
+  /* The fullscreen screen also keeps a row for its exit control. */
+  .wheel-screen:fullscreen .wheel__stage { width: min(100%, max(16rem, calc(100dvh - 21.25rem))); }
 }
 
 /* Disc */
@@ -72,7 +79,8 @@
 }
 .wheel-region__toggle:hover { background: var(--color-hover-surface); }
 .wheel-region__name { font-size: var(--text-section-heading); font-weight: 600; }
-.wheel-region__summary { flex: 1; min-width: 0; overflow: hidden; color: var(--color-secondary-foreground); font-size: 0.8125rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+/* One line where it fits, and wrapped where it does not, so a large text size or a high zoom never cuts the summary short. */
+.wheel-region__summary { flex: 1; min-width: 0; color: var(--color-secondary-foreground); font-size: 0.8125rem; font-weight: 400; overflow-wrap: anywhere; }
 .wheel-region[data-open="true"] .wheel-region__summary { visibility: hidden; }
 .wheel-region__body { padding: 0 0.75rem 0.75rem; }
 
@@ -178,3 +186,13 @@
 .wheel-link__row input { flex: 1; min-width: 0; }
 .wheel-link__note { margin: 0; font-size: 0.875rem; }
 .wheel-page__link-note { margin: 0; }
+
+/* Tick sound choice: in the wheel's popover and in Settings. */
+.tick-choice { display: grid; gap: 0.25rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.tick-choice legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; }
+.tick-choice__row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
+.tick-choice__row label { display: flex; flex: 1; align-items: flex-start; gap: 0.5rem; min-width: 0; min-height: 1.75rem; padding: 0.25rem 0; cursor: pointer; }
+.tick-choice__row input { flex: none; width: 1rem; height: 1rem; margin: 0.125rem 0 0; }
+.tick-choice__row small { display: block; color: var(--color-secondary-foreground); font-size: var(--text-supporting); }
+.tick-choice__reason { margin: 0.25rem 0 0; font-size: var(--text-supporting); }
+.popover.popover--tick { width: min(23rem, calc(100vw - 1rem)); }

@@ -152,8 +152,25 @@ Four base tokens per palette: `canvas`, `surface`, `accent`, `foreground`. Do no
 | EPIC / Underworld | Stygian Mist | `#1B2524` | `#293936` | `#BDD9D0` | `#EDF3F0` |
 | EPIC / Thunder | Olympian Gold | `#22252E` | `#303642` | `#E9D178` | `#F4F1E6` |
 | EPIC / Wisdom | Athenian Azure | `#20263A` | `#2D3851` | `#A5B9F0` | `#ECF0FA` |
-| EPIC / Vengeance | Poseidon's Trident | `#14252B` | `#203740` | `#D5C18A` | `#E9F0EF` |
+| EPIC / Vengeance | Poseidon's Trident | `#142923` | `#203D35` | `#45BFA5` | `#E8F4EF` |
 | EPIC / Ithaca | Crimson Bow | `#261B1E` | `#3B272C` | `#E594A0` | `#F5E9EA` |
+
+#### 2.4.1 Vengeance: Viridian and Crimson Current (Phase 6 final refinement, 2026-12-02; light values and secondary accent approved 2026-12-02 for Phase 7)
+
+The Vengeance palette keeps the name Poseidon's Trident and takes the Viridian and Crimson Current identity. The row above is its dark appearance. Under this revision the saga's identifying color, including its wheel segments and every other place the saga is shown, is its viridian accent. All other palettes are unchanged.
+
+| Appearance | Canvas | Surface | Primary accent | Foreground | Secondary accent (Crimson Current) |
+|---|---|---|---|---|---|
+| Dark | `#142923` | `#203D35` | `#45BFA5` | `#E8F4EF` | `#C85660` |
+| Light | `#E1EFE8` | `#F5FBF8` | `#217461` | `#203C33` | `#A63A48` |
+
+**Status.** The dark values are implemented (Phase 6). The light values and both secondary accents are **approved specification for Phase 7 and are not implemented**: the theme architecture does not model them, and nothing in the application uses them yet. The light primary was adjusted from `#237B68` to `#217461` to reach at least 4.5:1 against both light backgrounds. The proposed light Crimson Current `#A63A48` is accepted as proposed.
+
+The secondary accent is an optional expressive accent, a crimson current against the viridian. It is **not** one of the four base tokens. Phase 7 decides how an optional secondary accent is represented across palettes, if at all. Measured contrast (WCAG 2.x, computed 2026-12-02; no rendered audit):
+
+- Light primary `#217461` is 4.74:1 on canvas and 5.36:1 on surface, so it is text-safe on both. (The superseded `#237B68` was 4.32:1 on canvas.)
+- Light secondary `#A63A48` is 5.34:1 on canvas and 6.03:1 on surface.
+- Dark secondary `#C85660` is 3.61:1 on canvas and 2.78:1 on surface. It is below 4.5:1 for text and below 3:1 on surface for a graphical object. **It is preserved as an expressive, decorative token only:** never essential text, never a meaningful graphical indicator, never the only mark of a state, never an interaction state or required boundary. If Phase 7 needs the crimson for any of those, it introduces a separate accessible derivative of it rather than changing this value.
 
 ### 2.5 Derived tokens and contrast rules
 

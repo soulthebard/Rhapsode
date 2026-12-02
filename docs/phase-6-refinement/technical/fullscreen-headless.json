@@ -1,0 +1,59 @@
+{
+ "mode": "headless",
+ "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+ "steps": [
+  {
+   "name": "standalone before",
+   "value": {
+    "native": null,
+    "enabled": true,
+    "inner": [
+     1280,
+     800
+    ],
+    "screen": [
+     1280,
+     800
+    ]
+   }
+  },
+  {
+   "name": "standalone during",
+   "value": {
+    "native": "wheel-page",
+    "enabled": true,
+    "inner": [
+     1280,
+     800
+    ],
+    "screen": [
+     1280,
+     800
+    ]
+   }
+  },
+  {
+   "name": "standalone fallback note shown",
+   "value": 0
+  },
+  {
+   "name": "standalone spin result in fullscreen",
+   "value": true
+  },
+  {
+   "name": "standalone after Escape",
+   "value": {
+    "native": null,
+    "enabled": true,
+    "inner": [
+     1280,
+     800
+    ],
+    "screen": [
+     1280,
+     800
+    ]
+   }
+  }
+ ]
+}

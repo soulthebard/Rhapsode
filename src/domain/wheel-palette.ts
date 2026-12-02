@@ -8,8 +8,9 @@ import { PALETTES, contrast, mix } from "./theme";
 import type { PaletteId } from "./theme";
 
 /**
- * Which approved palette belongs to which EPIC saga. This pairing is the project's reading of the palette names, kept in
- * one table so the theme work in Phase 7 can replace it with the approved pairing.
+ * Which approved palette belongs to which EPIC saga. This is the pairing in the approved canonical palette table
+ * (docs/ui-ux.md section 2.4, "EPIC / Troy" and so on), kept in one table so the theme work in Phase 7 uses the same
+ * one. A test reads that table and compares it with this one.
  */
 const SAGA_PALETTE: Readonly<Record<string, PaletteId>> = {
   "epic:saga:troy": "burning-troy",
@@ -19,8 +20,8 @@ const SAGA_PALETTE: Readonly<Record<string, PaletteId>> = {
   "epic:saga:underworld": "stygian-mist",
   "epic:saga:thunder": "olympian-gold",
   "epic:saga:wisdom": "athenian-azure",
-  "epic:saga:vengeance": "crimson-bow",
-  "epic:saga:ithaca": "poseidons-trident",
+  "epic:saga:vengeance": "poseidons-trident",
+  "epic:saga:ithaca": "crimson-bow",
 };
 
 /** The nine saga colors in saga order, for a small picture of the wheel. */

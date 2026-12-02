@@ -4,16 +4,16 @@ import type { KeyboardEvent, ReactNode } from "react";
 const FOCUSABLE = "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), " +
   "a[href], summary, [tabindex]:not([tabindex='-1'])";
 
-/** Keeps Tab inside the dialog instead of letting it leave for the browser chrome. */
-function containTab(event: KeyboardEvent<HTMLDialogElement>) {
+/** Keeps Tab inside the dialog, or inside `root` when something within it, such as a fullscreen view, has taken over the screen. */
+export function containTab(event: KeyboardEvent<HTMLElement>, root: HTMLElement = event.currentTarget) {
   if (event.key !== "Tab") return;
-  const items = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  const items = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)]
     .filter((item) => item.getClientRects().length > 0);
   const first = items[0];
   const last = items.at(-1);
   if (!first || !last) return;
   const active = document.activeElement;
-  if (event.shiftKey && (active === first || active === event.currentTarget)) {
+  if (event.shiftKey && (active === first || active === root)) {
     event.preventDefault();
     last.focus();
   } else if (!event.shiftKey && active === last) {
