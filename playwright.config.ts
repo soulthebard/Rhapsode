@@ -20,6 +20,8 @@ export default defineConfig({
     baseURL: origin,
     browserName: "chromium",
     viewport: { width: 1280, height: 800 },
+    // The dark appearance is the baseline the existing tests were written against. Theme tests emulate others.
+    colorScheme: "dark",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

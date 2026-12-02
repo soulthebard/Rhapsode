@@ -6,7 +6,8 @@
 import { useState } from "react";
 import type { Catalog, CatalogCommand } from "./domain/catalog";
 import { filterSongs, isBuiltIn, isEdited, rolesOf } from "./domain/catalog";
-import type { CatalogData, Song } from "./domain/model";
+import type { CatalogData, Song, ThemeSettings } from "./domain/model";
+import { SectionPaletteSelect } from "./palette-library-panel";
 import { Note } from "./ui/feedback";
 import { Icon } from "./ui/icons";
 
@@ -153,9 +154,12 @@ function AddGroupings({ catalog, apply }: { catalog: Catalog; apply: (command: C
   </section>;
 }
 
-export function CatalogScreen({ catalog, stored, apply }: {
+export function CatalogScreen({ catalog, stored, apply, theme, saveTheme }: {
   catalog: Catalog;
   stored: CatalogData;
+  theme: ThemeSettings;
+  /** Saves a change to the section's palette, which is part of the theme setting. */
+  saveTheme: (theme: ThemeSettings) => void;
   /** Returns why the change was refused. */
   apply: (command: CatalogCommand) => string | undefined;
 }) {
@@ -185,6 +189,10 @@ export function CatalogScreen({ catalog, stored, apply }: {
             </select>
           </label>
         </div>
+        {sagaId && catalog.saga(sagaId) && <div className="catalog__palette">
+          <SectionPaletteSelect theme={theme} section={{ id: sagaId, title: catalog.saga(sagaId)?.title ?? "", official: catalog.saga(sagaId)?.official ?? true }} save={saveTheme} />
+          <p className="muted">The palette this section gives the theme while one of its songs is performed, and its color on the wheel. The palette library is in Settings.</p>
+        </div>}
         <button type="button" className="button" onClick={() => setEditing({ id: "", isNew: true })}><Icon name="plus" />Add a song</button>
         <ul className="catalog__songs" aria-label="Songs">
           {songs.map((song) => <li key={song.id}>

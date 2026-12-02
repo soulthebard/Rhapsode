@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { AddSingersDialog, EMPTY_DRAFT, unfinishedEntries } from "./add-singers";
 import type { AddDraft } from "./add-singers";
@@ -26,7 +26,7 @@ import { applyHandoff, createHandoff, hasPerformanceData } from "./domain/handof
 import { castSingerIds } from "./domain/performance";
 import type { CastEdit } from "./domain/performance";
 import { emptySession, emptySnapshot } from "./domain/model";
-import type { Settings, Singer, Snapshot } from "./domain/model";
+import type { Settings, Singer, Snapshot, ThemeSettings } from "./domain/model";
 import type { AddSinger, FinalTurnDecision, QueueCommand, UndoEntry } from "./domain/queue";
 import { describeAddition, describeQueueChange } from "./domain/queue-feedback";
 import { parseReadinessDuration, readinessOwner } from "./domain/readiness";
@@ -35,7 +35,6 @@ import {
 } from "./domain/session-actions";
 import type { SessionResult } from "./domain/session-actions";
 import { sessionPlace, sessionSummary } from "./domain/session-place";
-import { deriveTokens, resolveTheme } from "./domain/theme";
 import { ExportPanel } from "./export-panel";
 import type { ExportNotice } from "./export-panel";
 import { ImportReview, PREPARING, ShareSurface } from "./handoff-panel";
@@ -45,6 +44,9 @@ import type { ImportDraft } from "./import-draft";
 import { ImportScreen } from "./import-screen";
 import { ReadinessAnnouncer, ReadinessPanel } from "./readiness-panel";
 import { SettingsScreen } from "./settings-screen";
+import { assignedAccent } from "./domain/palette-library";
+import { PresentationContext, SectionColorContext } from "./wheel/section-colors";
+import type { AssignedAccent } from "./wheel/section-colors";
 import { isQueueUndo } from "./shortcuts";
 import { StorageConflict } from "./storage/indexed-db";
 import type { Revision } from "./storage/indexed-db";
@@ -53,7 +55,7 @@ import { BACKUP_LIMIT, decodeBackup, encodeBackup } from "./storage/snapshot";
 import { commitWorkspace, loadWorkspace, readCommitted } from "./storage/workspace";
 import type { Change, ReadyWorkspace, Workspace } from "./storage/workspace";
 import { TemplateScreen } from "./template-screen";
-import { applyTheme } from "./theme-style";
+import { useAppliedTheme } from "./theme-style";
 import { Dialog } from "./ui/dialog";
 import { Note } from "./ui/feedback";
 import type { Tone } from "./ui/feedback";
@@ -177,11 +179,23 @@ export function App() {
   const readiness = useReadiness(`${clockGeneration}:${readinessOwner(current)}`,
     ready?.snapshot.durable.settings.readinessDurationMs ?? 120_000, currentSinger !== undefined);
 
-  const theme = ready?.snapshot.durable.settings.theme;
-  const themeKey = theme && JSON.stringify(theme);
-  useLayoutEffect(() => {
-    if (theme) applyTheme(deriveTokens(resolveTheme(theme)));
-  }, [themeKey]);
+  // Adaptive follows the committed performance only. A browsed, filtered or hovered song and an unconfirmed wheel
+  // result are not in the saved session, so they cannot change the theme.
+  const performance = ready?.snapshot.session.performance;
+  const performedSongId = performance && performance.mode !== "unspecified" ? performance.songId : undefined;
+  const durableCatalog = ready?.snapshot.durable.catalog;
+  const themeSections = useMemo(
+    () => effectiveCatalog(durableCatalog).sagas.map(({ id, title, official }) => ({ id, title, official })),
+    [durableCatalog],
+  );
+  const themeSection = useMemo(
+    () => performedSongId ? effectiveCatalog(durableCatalog).song(performedSongId)?.sagaId : undefined,
+    [performedSongId, durableCatalog],
+  );
+  const [wheelFullscreen, setWheelFullscreen] = useState(false);
+  const savedTheme = ready?.snapshot.durable.settings.theme;
+  const effectiveTheme = useAppliedTheme(savedTheme, themeSection, wheelFullscreen ? "fullscreen" : "normal");
+  const assignedColor = useCallback<AssignedAccent>((sectionId) => savedTheme ? assignedAccent(savedTheme, sectionId) : undefined, [savedTheme]);
 
   function load() {
     return loadWorkspace(DATABASE).then(
@@ -406,6 +420,15 @@ export function App() {
     const { snapshot, history } = ready;
     const durable = { ...snapshot.durable, settings: { ...snapshot.durable.settings, ...settings } };
     void save({ change: { snapshot: { ...snapshot, durable }, history }, success });
+  }
+
+  const saveTheme = (theme: ThemeSettings) => saveSettings({ theme }, "Color theme saved.");
+
+  /** The header's sun and moon: the opposite of what shows now, saved as an explicit choice. System returns in Settings. */
+  function toggleAppearance() {
+    if (!ready) return;
+    const next = effectiveTheme.appearance === "dark" ? "light" : "dark";
+    saveSettings({ theme: { ...ready.snapshot.durable.settings.theme, appearance: next } }, `${next === "dark" ? "Dark" : "Light"} appearance saved.`);
   }
 
   function saveDuration(seconds: number) {
@@ -797,7 +820,8 @@ export function App() {
 
   const dashboardShown = screen === "dashboard";
 
-  return <div className={`app${dashboardShown && ready ? " app--dashboard" : ""}`}>
+  return <SectionColorContext.Provider value={assignedColor}><PresentationContext.Provider value={setWheelFullscreen}>
+  <div className={`app${dashboardShown && ready ? " app--dashboard" : ""}`}>
     <nav className="skip-links" aria-label="Skip links">
       {dashboardShown && ready ? <>
         <a href="#now-playing" onClick={(event) => skip(event, "now-playing")}>Skip to Now Playing</a>
@@ -807,6 +831,7 @@ export function App() {
     </nav>
 
     <AppHeader screen={screen} navigate={navigate} ready={ready !== null} shareOpen={share !== null}
+      appearance={effectiveTheme.appearance} toggleAppearance={toggleAppearance}
       share={openShare} readiness={readiness.view} showTimer={!dashboardShown}
       sessionItems={[
         { label: "Import session file…", onSelect: () => sessionFile.current?.click(),
@@ -917,7 +942,8 @@ export function App() {
             suppressed={screen !== "singers" || modalOpen} />
         </div>}
         {visited.has("catalog") && <div hidden={screen !== "catalog"}>
-          <CatalogScreen catalog={catalog} stored={ready.snapshot.durable.catalog} apply={catalogCommand} />
+          <CatalogScreen catalog={catalog} stored={ready.snapshot.durable.catalog} apply={catalogCommand}
+            theme={ready.snapshot.durable.settings.theme} saveTheme={saveTheme} />
         </div>}
         {visited.has("template") && <div hidden={screen !== "template"}>
           <TemplateScreen key={templateEpoch} snapshot={ready.snapshot} message={announcement} previewMode={previewMode}
@@ -932,7 +958,7 @@ export function App() {
           clearExportNotice={() => setImportNotice(null)} templateEditsUnsaved={templateDirty}
           focus={(id) => setFocusRequest({ ids: [id] })} />}
         {screen === "settings" && <SettingsScreen settings={ready.snapshot.durable.settings} saveDuration={saveDuration}
-          saveTheme={(next) => saveSettings({ theme: next }, "Color theme saved.")}
+          sections={themeSections} saveTheme={saveTheme}
           saveHoldReturn={(holdReturn) => saveSettings({ holdReturn }, "Return from hold preference saved.")}
           exportBackup={backup} restoreBackup={(file) => void importBackup(file)} />}
       </fieldset>}
@@ -1019,5 +1045,6 @@ export function App() {
         setReviewPaused(handoff.incoming.key);
         navigate("singers");
       }} />}
-  </div>;
+  </div>
+  </PresentationContext.Provider></SectionColorContext.Provider>;
 }

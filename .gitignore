@@ -4,3 +4,7 @@ coverage/
 test-results/
 playwright-report/
 *.local
+
+# The approved Pick 3 V2 prototype embeds a WAV whose authorship and redistribution terms are unrecorded. It stays in the working
+# tree for development and is kept out of commits (and so out of any push) until the owner records those terms. Its README is tracked.
+docs/design-references/pick3/*.html

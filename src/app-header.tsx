@@ -13,7 +13,7 @@ const DESTINATIONS: readonly { screen: "singers" | "catalog" | "settings"; label
   { screen: "settings", label: "Settings", icon: "settings" },
 ];
 
-export function AppHeader({ screen, navigate, ready, shareOpen, share, sessionItems, readiness, showTimer }: {
+export function AppHeader({ screen, navigate, ready, shareOpen, share, sessionItems, readiness, showTimer, appearance, toggleAppearance }: {
   screen: Screen;
   navigate: (screen: Screen) => void;
   /** False until saved data has loaded. */
@@ -23,6 +23,10 @@ export function AppHeader({ screen, navigate, ready, shareOpen, share, sessionIt
   sessionItems: readonly MenuItem[];
   readiness: ReadinessView;
   showTimer: boolean;
+  /** The appearance showing now, whether chosen or following the system. */
+  appearance: "light" | "dark";
+  /** Saves the opposite appearance as the manager's explicit choice. */
+  toggleAppearance: () => void;
 }) {
   const timing = showTimer && !["inactive", "unavailable"].includes(readiness.phase);
   return <header className="app-header">
@@ -59,6 +63,11 @@ export function AppHeader({ screen, navigate, ready, shareOpen, share, sessionIt
           <Icon name="menu" />
         </Menu>
       </span>
+      <button type="button" className="button button--quiet button--icon" disabled={!ready} data-focus="appearance-toggle"
+        aria-label={`Switch to ${appearance === "dark" ? "light" : "dark"} appearance`}
+        title={`Switch to ${appearance === "dark" ? "light" : "dark"} appearance`} onClick={toggleAppearance}>
+        <Icon name={appearance === "dark" ? "sun" : "moon"} size="prominent" />
+      </button>
     </div>
   </header>;
 }

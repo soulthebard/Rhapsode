@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { Catalog } from "../domain/catalog";
 import type { Batch, WheelHistory } from "../domain/wheel";
 import { isOpenBatch } from "../domain/wheel";
-import { sectionColor } from "../domain/wheel-palette";
+import { useSectionColor } from "./section-colors";
 
 /** What choosing a result does here: the dashboard commits the song, the public wheel only keeps it. */
 export interface ChooseAction {
@@ -30,6 +30,7 @@ function Result({ catalog, batch, songId, latest, selected, select }: {
   selected: ResultPick | undefined;
   select: (pick: ResultPick) => void;
 }) {
+  const colorOf = useSectionColor();
   const song = catalog.song(songId);
   const section = song ? catalog.saga(song.sagaId) : undefined;
   const checked = selected?.batchId === batch.id && selected.songId === songId;
@@ -37,7 +38,7 @@ function Result({ catalog, batch, songId, latest, selected, select }: {
     <input type="radio" name="wheel-result" checked={checked} disabled={!song} onChange={() => select({ batchId: batch.id, songId })} />
     <span className="wheel-result__title">{song ? song.title : "A song that is no longer in the catalog"}</span>
     {song && <span className="wheel-result__meta">
-      {section && <span className="wheel-swatch" style={{ background: sectionColor(section.id, section.official) }} aria-hidden="true" />}
+      {section && <span className="wheel-swatch" style={{ background: colorOf(section.id, section.official) }} aria-hidden="true" />}
       {section ? `${section.title}${section.official ? "" : " (unofficial)"}` : ""}{song.track !== undefined && ` · track ${song.track}`}
     </span>}
   </label>;

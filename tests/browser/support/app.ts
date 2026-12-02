@@ -113,12 +113,12 @@ export const undoButton = (page: Page) =>
  * A theme choice is saved before the radio shows it, so this clicks and then
  * waits, where `check()` would expect the change at once.
  */
-export async function chooseLaurelTheme(page: Page) {
+export async function chooseAdaptiveTheme(page: Page) {
   await goToSettings(page);
-  const laurel = page.getByRole("radio", { name: /^Laurel/ });
-  await laurel.click();
+  const adaptive = page.getByRole("radio", { name: /^Adaptive/ });
+  await adaptive.click();
   await expect(page.getByText("Color theme saved.")).toBeVisible();
-  await expect(laurel).toBeChecked();
+  await expect(adaptive).toBeChecked();
 }
 
 /** Matches each list's controls to the queue order, by their accessible names. */

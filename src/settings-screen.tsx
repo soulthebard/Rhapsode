@@ -1,5 +1,11 @@
-import type { HoldReturn, Settings } from "./domain/model";
-import { PALETTES } from "./domain/theme";
+import type { HoldReturn, Settings, ThemeSettings } from "./domain/model";
+import { CORE_PALETTE_IDS, PALETTES } from "./domain/theme";
+import type { CorePaletteId } from "./domain/theme";
+import { isKnownPalette, withMode } from "./domain/theme-settings";
+import { PaletteLibraryPanel, PaletteOptions } from "./palette-library-panel";
+import type { SectionInfo } from "./palette-library-panel";
+import { Icon } from "./ui/icons";
+import type { IconName } from "./ui/icons";
 import { WheelSoundSettings } from "./wheel/tick-choice";
 
 const HOLD_RETURN: readonly { value: HoldReturn; label: string; note: string }[] = [
@@ -8,37 +14,92 @@ const HOLD_RETURN: readonly { value: HoldReturn; label: string; note: string }[]
   { value: "next", label: "Next in Line", note: "Ahead of everyone waiting" },
 ];
 
-export function SettingsScreen({ settings, saveDuration, saveTheme, saveHoldReturn, exportBackup, restoreBackup }: {
+const APPEARANCES: readonly { value: ThemeSettings["appearance"]; label: string; note: string; icon: IconName }[] = [
+  { value: "system", label: "System", note: "Follows this device. The default for new installations", icon: "monitor" },
+  { value: "light", label: "Light", note: "", icon: "sun" },
+  { value: "dark", label: "Dark", note: "", icon: "moon" },
+];
+const FOUNDATION_NOTE: Record<CorePaletteId, string> = {
+  laurel: "The Rhapsode signature palette. The default",
+  graphite: "A cool neutral, and what Neutral mode always uses",
+  "discord-inspired": "A Discord-inspired interpretation, not Discord's own branding",
+};
+const MODES: readonly { value: ThemeSettings["mode"]; label: string; note: string }[] = [
+  { value: "adaptive", label: "Adaptive", note: "Follows the section of the song being performed" },
+  { value: "fixed", label: "Fixed", note: "One palette, whatever the song" },
+  { value: "neutral", label: "Neutral", note: "Always Graphite" },
+];
+const INTENSITIES: readonly { value: ThemeSettings["intensity"]; label: string; note: string }[] = [
+  { value: "subtle", label: "Subtle", note: "The foundation's surfaces with the song's accent" },
+  { value: "tinted", label: "Tinted", note: "Surfaces half way to the song's palette. The default" },
+  { value: "immersive", label: "Immersive", note: "The whole palette" },
+];
+
+export function SettingsScreen({ settings, sections, saveDuration, saveTheme, saveHoldReturn, exportBackup, restoreBackup }: {
   saveHoldReturn: (choice: HoldReturn) => void;
   settings: Settings;
+  /** Every section of the catalog. The manager may give each a palette. */
+  sections: readonly SectionInfo[];
   saveDuration: (seconds: number) => void;
-  saveTheme: (theme: Settings["theme"]) => void;
+  saveTheme: (theme: ThemeSettings) => void;
   exportBackup: () => void;
   restoreBackup: (file: File) => void;
 }) {
   const duration = settings.readinessDurationMs / 1000;
-  const { mode } = settings.theme;
+  const { theme } = settings;
+  const change = (next: Partial<ThemeSettings>) => saveTheme({ ...theme, ...next } as ThemeSettings);
+  const fixedId = theme.mode === "fixed" && isKnownPalette(theme, theme.themeId) ? theme.themeId : theme.base;
   return <div className="screen">
     <h1 tabIndex={-1} data-focus="screen-heading">Settings</h1>
 
     <section className="card" aria-labelledby="appearance-heading">
       <h2 id="appearance-heading">Appearance</h2>
       <fieldset className="choices">
-        <legend>Color theme</legend>
-        <label>
-          <input type="radio" name="theme" checked={mode === "adaptive"} onChange={() => saveTheme({ mode: "adaptive" })} />
-          <span>Laurel<small>The Rhapsode signature palette</small></span>
-        </label>
-        <label>
-          <input type="radio" name="theme" checked={mode === "neutral"} onChange={() => saveTheme({ mode: "neutral" })} />
-          <span>Neutral<small>{PALETTES.graphite.name}</small></span>
-        </label>
-        {settings.theme.mode === "fixed" && <label>
-          <input type="radio" name="theme" checked readOnly />
-          <span>Saved fixed theme<small>{settings.theme.themeId}</small></span>
-        </label>}
+        <legend>Light or dark</legend>
+        {APPEARANCES.map(({ value, label, note, icon }) => <label key={value}>
+          <input type="radio" name="appearance" checked={theme.appearance === value} onChange={() => change({ appearance: value })} />
+          <span><Icon name={icon} />{label}<small>{note}</small></span>
+        </label>)}
       </fieldset>
+      <fieldset className="choices">
+        <legend>Color theme</legend>
+        {MODES.map(({ value, label, note }) => <label key={value}>
+          <input type="radio" name="theme" checked={theme.mode === value}
+            onChange={() => saveTheme(withMode(theme, value, fixedId))} />
+          <span>{label}<small>{note}</small></span>
+        </label>)}
+      </fieldset>
+      {theme.mode === "fixed" && <label className="field">Fixed palette
+        <select value={fixedId} onChange={(event) => saveTheme(withMode(theme, "fixed", event.target.value))}>
+          <PaletteOptions theme={theme} />
+        </select>
+      </label>}
+      <fieldset className="choices">
+        <legend>Intensity</legend>
+        {INTENSITIES.map(({ value, label, note }) => <label key={value}>
+          <input type="radio" name="intensity" checked={theme.intensity === value} onChange={() => change({ intensity: value })} />
+          <span>{label}<small>{note}</small></span>
+        </label>)}
+      </fieldset>
+      <label className="field">Fullscreen intensity
+        <select value={theme.fullscreenIntensity} onChange={(event) => change({ fullscreenIntensity: event.target.value as ThemeSettings["fullscreenIntensity"] })}>
+          <option value="inherit">Inherit: same as above</option>
+          {INTENSITIES.map(({ value, label }) => <option key={value} value={value}>{label}{value === "immersive" ? " (default)" : ""}</option>)}
+        </select>
+      </label>
+      <fieldset className="choices">
+        <legend>Foundation</legend>
+        {CORE_PALETTE_IDS.map((value) => <label key={value}>
+          <input type="radio" name="foundation" checked={theme.base === value} onChange={() => change({ base: value })} />
+          <span>{PALETTES[value].name}<small>{FOUNDATION_NOTE[value]}</small></span>
+        </label>)}
+      </fieldset>
+      <p className="muted">The sun and moon in the header switch between Light and Dark and keep that choice. System returns here. Adaptive changes only when a song is chosen for the singer now playing, never while browsing songs, filtering or
+        previewing a wheel result. The song wheel keeps its section colors in every theme. Neutral is always Graphite. The public wheel page
+        has its own appearance choices and never reads these.</p>
     </section>
+
+    <PaletteLibraryPanel theme={theme} sections={sections} saveTheme={saveTheme} />
 
     <section className="card" aria-labelledby="holding-heading">
       <h2 id="holding-heading">Holding</h2>

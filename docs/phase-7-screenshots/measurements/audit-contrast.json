@@ -1,0 +1,2277 @@
+{
+ "palettes": [
+  "laurel",
+  "graphite",
+  "discord-inspired",
+  "burning-troy",
+  "obsidian",
+  "abyssal-tide",
+  "enchanted-orchid",
+  "stygian-mist",
+  "olympian-gold",
+  "athenian-azure",
+  "poseidons-trident",
+  "crimson-bow",
+  "palimpsest"
+ ],
+ "rows": [
+  {
+   "appearance": "Light",
+   "palette": "laurel",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.73,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "laurel",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.73,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "laurel",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.73,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "graphite",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.42,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.28,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "graphite",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.42,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.28,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "graphite",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.42,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.28,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "discord-inspired",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.18,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.35,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.35,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.35,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "discord-inspired",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.18,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.35,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.35,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.35,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "discord-inspired",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.18,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.35,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.35,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.35,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "burning-troy",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.91,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "burning-troy",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.87,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.2,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.2,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.2,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "burning-troy",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.83,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.31,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.31,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.31,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "obsidian",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.94,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "obsidian",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.34,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.34,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.34,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "obsidian",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.1,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.29,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.29,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.29,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "abyssal-tide",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.94,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "abyssal-tide",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.66,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.28,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "abyssal-tide",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.68,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.33,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.33,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.33,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "enchanted-orchid",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.94,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "enchanted-orchid",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.78,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.29,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.29,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.29,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "enchanted-orchid",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.71,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.3,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.3,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.3,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "stygian-mist",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.87,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "stygian-mist",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.64,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.23,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.23,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.23,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "stygian-mist",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.64,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.27,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.27,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.27,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "olympian-gold",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.75,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "olympian-gold",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.75,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.3,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.3,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.3,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "olympian-gold",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.58,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.32,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.32,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.32,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "athenian-azure",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.94,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "athenian-azure",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.66,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "athenian-azure",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.61,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "poseidons-trident",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.64,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "poseidons-trident",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.6,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.25,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.25,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.25,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "poseidons-trident",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.57,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.28,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.28,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "crimson-bow",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.94,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "crimson-bow",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.85,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.31,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.31,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.31,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "crimson-bow",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.76,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.37,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.37,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.37,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "palimpsest",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 5.93,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.26,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.26,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "palimpsest",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 5.85,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.31,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.31,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.31,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "palimpsest",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 5.76,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 3.34,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 3.34,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 3.34,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "laurel",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.7,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "laurel",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.7,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "laurel",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.7,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "graphite",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.94,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.61,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "graphite",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.94,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.61,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "graphite",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.94,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.61,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "discord-inspired",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.47,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.61,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "discord-inspired",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.47,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.61,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "discord-inspired",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.47,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.61,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "burning-troy",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.61,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "burning-troy",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.5,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.53,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "burning-troy",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.47,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.6,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "obsidian",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.41,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "obsidian",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.43,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.57,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "obsidian",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.51,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.59,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "abyssal-tide",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.7,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "abyssal-tide",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.34,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.43,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.43,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.43,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "abyssal-tide",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.37,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.4,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.4,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.4,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "enchanted-orchid",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.7,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "enchanted-orchid",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.47,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.4,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.4,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.4,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "enchanted-orchid",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.31,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.36,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.36,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.36,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "stygian-mist",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.7,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "stygian-mist",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.49,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.51,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "stygian-mist",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.41,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.55,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "olympian-gold",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.7,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "olympian-gold",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.5,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.49,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.49,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.49,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "olympian-gold",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.44,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "athenian-azure",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.7,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "athenian-azure",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.35,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.43,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.43,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.43,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "athenian-azure",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.36,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.38,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.38,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.38,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "poseidons-trident",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.37,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "poseidons-trident",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.36,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "poseidons-trident",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.34,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.47,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.47,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.47,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "crimson-bow",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.41,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "crimson-bow",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.43,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.52,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "crimson-bow",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.33,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.53,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "palimpsest",
+   "intensity": "Subtle",
+   "settings": {
+    "tested": 120,
+    "min": 6.7,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "palimpsest",
+   "intensity": "Tinted",
+   "settings": {
+    "tested": 120,
+    "min": 6.59,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.46,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.46,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "palimpsest",
+   "intensity": "Immersive",
+   "settings": {
+    "tested": 120,
+    "min": 6.4,
+    "failures": []
+   },
+   "dashboard": {
+    "tested": 209,
+    "min": 4.4,
+    "failures": [
+     {
+      "tag": "button.button",
+      "text": "Confirm song",
+      "ratio": 4.4,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     },
+     {
+      "tag": "button.button",
+      "text": "Undo",
+      "ratio": 4.4,
+      "need": 4.5,
+      "disabled": true,
+      "image": false
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -8,6 +8,8 @@
 
 > **Phase 6 supplement (2026-12-02).** The desktop dashboard composition, the type sizes for the current singer, queue names, section headings, the committed song title and the timer, the row height, the maximum content width, and the placement of the wheel were revised under the Phase 6 approval. Where this document describes them differently, [the Phase 6 record](phase-6.md) governs. Identity, interaction, accessibility and the mobile composition are unchanged.
 
+> **Phase 7 supplement (2026-12-02).** [Handoff 02](handoff-02.md) consolidates the final visual decisions for Phases 5 to 7.1, and [Handoff 02.1](handoff-02.1.md) records Phase 7's final visual approval. Where section 2.4 to 2.6 and any provisional light or palette table in this document differ, Handoff 02 (its section 5 for theme resolution and section 6 for the 26-appearance palette table) governs: light appearances are designed and approved, a third core foundation (Discord-inspired) exists, and the committed song title renders in IBM Plex Sans as an accepted discrepancy from the Marcellus direction. Identity, interaction, accessibility and the mobile composition are otherwise unchanged. See [the Phase 7 record](phase-7.md#16-final-approval-handoff-02-and-021-and-the-local-checkpoint).
+
 ## 0. Reading this specification
 
 This document consolidates the eight approved Design Lab rounds and the earlier approved visual identity, typography and palette decisions. It supersedes conflicting exploratory mockups. It is self-contained as a design reference; the repository's canonical roadmap, decision records, schemas and tested functional contracts remain authoritative for actual domain behavior.
@@ -65,7 +67,7 @@ Compact geometry reference:
 </svg>
 ```
 
-The geometry above is the approved exploratory reference, not a final production asset. The compact outline needs optical/symmetry and small-size testing before final export. Use a horizontal lockup in the header; stacked or more theatrical lockups are appropriate candidates for presentation surfaces. Final wordmark spacing, favicon, pixel-fit and logo asset production are deferred. Keep mark geometry consistent across themes; recolor through the token system.
+The geometry above is the approved exploratory reference, not a final production asset. The compact outline needs optical/symmetry and small-size testing before final export. Use a horizontal lockup in the header; stacked or more theatrical lockups are appropriate candidates for presentation surfaces. Final wordmark spacing, favicon, pixel-fit and logo asset production are deferred. Keep mark geometry consistent across themes; recolor through the token system. *Phase 7 Batch C (2026-12-02, awaiting review) produced a fixed-Laurel favicon and application icons from the canonical geometry, with the favicon's strings spread for 16 px ([record](phase-7.md#9-batch-c-typography-branding-and-iconography)). The header lockup and the type are unchanged.*
 
 ### 2.2 Typography
 
@@ -154,6 +156,10 @@ Four base tokens per palette: `canvas`, `surface`, `accent`, `foreground`. Do no
 | EPIC / Wisdom | Athenian Azure | `#20263A` | `#2D3851` | `#A5B9F0` | `#ECF0FA` |
 | EPIC / Vengeance | Poseidon's Trident | `#142923` | `#203D35` | `#45BFA5` | `#E8F4EF` |
 | EPIC / Ithaca | Crimson Bow | `#261B1E` | `#3B272C` | `#E594A0` | `#F5E9EA` |
+| Core (Phase 7) | Discord-inspired (not Discord's branding) | `#1E1F22` | `#2B2D31` | `#5865F2` | `#F2F3F5` |
+| Bundled (Phase 7) | Palimpsest (no default section) | `#24212B` | `#352E40` | `#C8B3DF` | `#F0EAF6` |
+
+These are the dark values. Every palette also has a designed light appearance, listed with its measured contrast in [the palette matrix](phase-7-screenshots/palette-matrix.md).
 
 #### 2.4.1 Vengeance: Viridian and Crimson Current (Phase 6 final refinement, 2026-12-02; light values and secondary accent approved 2026-12-02 for Phase 7)
 
@@ -164,7 +170,7 @@ The Vengeance palette keeps the name Poseidon's Trident and takes the Viridian a
 | Dark | `#142923` | `#203D35` | `#45BFA5` | `#E8F4EF` | `#C85660` |
 | Light | `#E1EFE8` | `#F5FBF8` | `#217461` | `#203C33` | `#A63A48` |
 
-**Status.** The dark values are implemented (Phase 6). The light values and both secondary accents are **approved specification for Phase 7 and are not implemented**: the theme architecture does not model them, and nothing in the application uses them yet. The light primary was adjusted from `#237B68` to `#217461` to reach at least 4.5:1 against both light backgrounds. The proposed light Crimson Current `#A63A48` is accepted as proposed.
+**Status.** The dark values are implemented (Phase 6). The light values and both secondary accents are implemented in the theme architecture in Phase 7 Batches A and B, awaiting review ([record](phase-7.md)): the palette model carries a light appearance and an optional secondary accent, and the tokens `expressive` and `expressive-text` publish them. No component uses them yet. The light primary was adjusted from `#237B68` to `#217461` to reach at least 4.5:1 against both light backgrounds. The proposed light Crimson Current `#A63A48` is accepted as proposed.
 
 The secondary accent is an optional expressive accent, a crimson current against the viridian. It is **not** one of the four base tokens. Phase 7 decides how an optional secondary accent is represented across palettes, if at all. Measured contrast (WCAG 2.x, computed 2026-12-02; no rendered audit):
 
@@ -187,7 +193,7 @@ Centralize token resolution. Components consume semantic tokens instead of hardc
 | control-outline | mix(surface, foreground, .46) |
 | accent-hover | mix(accent, white, .08) |
 | accent-pressed | mix(accent, black, .07) |
-| on-accent | `#171A1C` (adjust if necessary) |
+| on-accent | `#171A1C` (adjust if necessary). **Approved general rule (2026-12-02):** the text on a filled accent and its hover and pressed fills are derived together by measurement so every state reads at 4.5:1 for any accent, bundled or a manager's own. The default is dark text with a lighter hover. A saturated accent (such as the Discord-inspired blurple) takes white text with hover and pressed darkened. An accent neither serves takes pure black or white with the states moved away from the text. The accent itself is never changed. It is a semantic-token rule, not an exception for one palette. |
 | accent-text | Contrast-adjusted accent appropriate to actual background |
 | disabled surface/foreground | Muted semantic values; remain recognizable; no fixed hex mandated |
 
@@ -213,8 +219,8 @@ Meet at least 4.5:1 for text (including large text as Rhapsode's stricter defaul
 - **Intensity:** Subtle, Tinted (default), Immersive. Subtle retains core base canvas/surface/foreground and applies the selected saga accent; Tinted blends core base and saga canvas/surface/foreground 50/50 while applying the saga accent; Immersive uses the full saga palette. Core palettes are used directly when selected without saga tinting. Resolve semantic tokens after blending.
 - **Base choice:** Laurel is the default core foundation; Graphite is the other core choice explored in Round 2. The exact settings model for a separate blend base versus adaptive fallback was not explicitly settled; use the configured core fallback as the initial blend base if consistent with existing settings, and document the choice. Do not introduce unnecessary settings fields or make Neutral follow a saga.
 - **Transition:** 300 ms color-only on committed palette changes. No changes to component geometry, timer, queue order, focus, scroll or accessibility semantics. Immediate with reduced motion; bypass interpolation for pairings that cannot remain legible in transition.
-- **Fullscreen:** future presentation intensity independently configurable, immersive suggested default (detailed UI deferred).
-- **Dark-first:** light appearance deferred. Theme collections extensible beyond core and EPIC, including future ILIUM themes.
+- **Fullscreen:** presentation intensity independently configurable (Inherit, Subtle, Tinted, Immersive), **Immersive** by default, applied while the wheel is fullscreen (Phase 7).
+- **Dark-first:** light appearance deferred. Theme collections extensible beyond core and EPIC, including future ILIUM themes. *Phase 7 (2026-12-02) implements Light, Dark and System appearances, with System the default, and a header sun/moon toggle that saves the opposite appearance as an explicit choice. All thirteen palettes have designed light values ([tables](phase-7-screenshots/palette-matrix.md)); derivation remains only as the fallback for a custom palette without light colors. The core foundations are Laurel (default), Graphite and a Discord-inspired foundation (not Discord's branding), and Neutral is always Graphite. The fullscreen wheel applies its own intensity (default Immersive, or Inherit). Custom palettes can be created, edited, duplicated and deleted in Settings and assigned to sections ([record](phase-7.md#10-consolidated-continuation-reconciliation-outcomes)).*
 
 Approved future feature: create a theme from local artwork. Extract representative colors locally, generate candidate palettes, offer accent selection/manual refinement/intensity preview and contrast validation, save a named token set, and allow association with catalog groups. No requirement to store the artwork or recompute on every song. Detailed generator UI, algorithm and artwork retention policy are deferred. Do not require a network image service.
 

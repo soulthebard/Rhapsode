@@ -44,7 +44,7 @@ describe("wheel section colors", () => {
     }
   });
 
-  test("the specification records the light appearance and the optional secondary accent for Phase 7, as approved specification and not yet tokens", () => {
+  test("the specification records the light appearance and the optional secondary accent, as approved and implemented in the theme architecture", () => {
     const section = approvedPalettes.slice(approvedPalettes.indexOf("#### 2.4.1"), approvedPalettes.indexOf("### 2.5"));
     for (const value of ["`#E1EFE8`", "`#F5FBF8`", "`#217461`", "`#203C33`", "`#C85660`", "`#A63A48`", "`#142923`", "`#203D35`", "`#45BFA5`", "`#E8F4EF`"]) {
       expect(section, value).toContain(value);
@@ -53,11 +53,11 @@ describe("wheel section colors", () => {
     // The light row carries the adjusted primary, and the earlier value appears only as what it replaced.
     expect(section).toMatch(/\| Light \| `#E1EFE8` \| `#F5FBF8` \| `#217461` \| `#203C33` \| `#A63A48` \|/);
     expect(section.replace(/from `#237B68`|\(The superseded `#237B68`[^)]*\)/g, "")).not.toContain("#237B68");
-    // Approved for Phase 7 and not implemented, and the dark crimson stays decorative.
-    expect(section).toMatch(/not implemented/);
+    // Approved for Phase 7 and implemented in its theme architecture, and the dark crimson stays decorative.
+    expect(section).toMatch(/implemented in the theme architecture in Phase 7/);
     expect(section).toMatch(/decorative token only/);
     expect(section).toMatch(/not\*\* one of the four base tokens/);
-    // Nothing in the palette model carries a secondary accent yet.
+    // The base palette table stays four colors. The light and secondary values live in the theme module's own tables.
     expect(Object.keys(PALETTES["poseidons-trident"]).sort()).toEqual(["accent", "canvas", "collection", "foreground", "name", "surface"]);
   });
 
@@ -90,6 +90,29 @@ describe("wheel section colors", () => {
         const { fill, text } = segmentPaint(base, alternate);
         expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+
+  test("a manager's own color of any lightness is read at 4.5 to 1 or better, at both depths", () => {
+    const step = 15;
+    let worst = Infinity;
+    for (let r = 0; r <= 255; r += step) for (let g = 0; g <= 255; g += step) for (let b = 0; b <= 255; b += step) {
+      const base = `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+      for (const alternate of [false, true]) {
+        const { fill, text } = segmentPaint(base, alternate);
+        worst = Math.min(worst, contrast(text, fill));
+      }
+    }
+    expect(worst).toBeGreaterThanOrEqual(4.5);
+    // The mid-tone gray where the softer colors are weakest, and saturated colors that failed in the rendered audit.
+    for (const base of ["#787878", "#E53935", "#DB05DB", "#6F7A36", "#7F7F7F"]) {
+      expect(contrast(segmentPaint(base, false).text, segmentPaint(base, false).fill)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test("the built-in section colors keep the softer label colors", () => {
+    for (const { id, official } of EPIC_CATALOG.sagas) {
+      for (const alternate of [false, true]) expect(["#171A1C", "#F5F3EC"]).toContain(segmentPaint(sectionColor(id, official), alternate).text);
     }
   });
 

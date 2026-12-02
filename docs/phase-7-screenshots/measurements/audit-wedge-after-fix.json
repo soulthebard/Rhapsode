@@ -1,0 +1,137 @@
+[
+ {
+  "round": 1,
+  "accents": [
+   "#787878",
+   "#6A6A6A",
+   "#8A8A8A",
+   "#767676",
+   "#7F7F7F",
+   "#707070",
+   "#858585",
+   "#737373",
+   "#808080",
+   "#7A7A7A"
+  ],
+  "wedges": 40,
+  "labels": 40,
+  "min": 4.52,
+  "failing": [],
+  "worst": [
+   {
+    "title": "No Longer You",
+    "fill": "rgb(111, 111, 112)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.52
+   },
+   {
+    "title": "Puppeteer",
+    "fill": "rgb(118, 118, 118)",
+    "text": "rgb(0, 0, 0)",
+    "ratio": 4.62
+   },
+   {
+    "title": "Done For",
+    "fill": "rgb(118, 118, 118)",
+    "text": "rgb(0, 0, 0)",
+    "ratio": 4.62
+   },
+   {
+    "title": "Little Wolf",
+    "fill": "rgb(116, 116, 117)",
+    "text": "rgb(255, 255, 255)",
+    "ratio": 4.67
+   }
+  ]
+ },
+ {
+  "round": 2,
+  "accents": [
+   "#E53935",
+   "#1E88E5",
+   "#FFEB3B",
+   "#00BCD4",
+   "#795548",
+   "#9C27B0",
+   "#FF9800",
+   "#4CAF50",
+   "#FF0000",
+   "#0000FF"
+  ],
+  "wedges": 40,
+  "labels": 40,
+  "min": 4.67,
+  "failing": [],
+  "worst": [
+   {
+    "title": "Survive",
+    "fill": "rgb(30, 119, 197)",
+    "text": "rgb(255, 255, 255)",
+    "ratio": 4.67
+   },
+   {
+    "title": "My Goodbye",
+    "fill": "rgb(30, 119, 197)",
+    "text": "rgb(255, 255, 255)",
+    "ratio": 4.67
+   },
+   {
+    "title": "Hold Them Down",
+    "fill": "rgb(219, 5, 5)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.69
+   },
+   {
+    "title": "I Can't Help but Wonder",
+    "fill": "rgb(219, 5, 5)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.69
+   }
+  ]
+ },
+ {
+  "round": 3,
+  "accents": [
+   "#000000",
+   "#FFFFFF",
+   "#101010",
+   "#F0F0F0",
+   "#00FF00",
+   "#FF00FF",
+   "#7F8C3A",
+   "#C0504D",
+   "#4B7BA7",
+   "#B8860B"
+  ],
+  "wedges": 40,
+  "labels": 40,
+  "min": 4.65,
+  "failing": [],
+  "worst": [
+   {
+    "title": "Little Wolf",
+    "fill": "rgb(111, 122, 54)",
+    "text": "rgb(255, 255, 255)",
+    "ratio": 4.65
+   },
+   {
+    "title": "Love in Paradise",
+    "fill": "rgb(111, 122, 54)",
+    "text": "rgb(255, 255, 255)",
+    "ratio": 4.65
+   },
+   {
+    "title": "Not Sorry for Loving You",
+    "fill": "rgb(192, 80, 77)",
+    "text": "rgb(255, 255, 255)",
+    "ratio": 4.67
+   },
+   {
+    "title": "Charybdis",
+    "fill": "rgb(192, 80, 77)",
+    "text": "rgb(255, 255, 255)",
+    "ratio": 4.67
+   }
+  ]
+ }
+]

@@ -85,8 +85,8 @@ test("saved data from before this rule restores and migrates without the mention
   const { snapshot, revision } = await savedRecord(page);
   expect(revision).toEqual(expect.any(String));
   const saved = snapshot as unknown as { version: number; durable: { version: number; settings: { discordExport: object } } };
-  expect(saved.version).toBe(6);
-  expect(saved.durable.version).toBe(6);
+  expect(saved.version).toBe(7);
+  expect(saved.durable.version).toBe(7);
   // The saved format is dropped, and the template in use is kept.
   expect(saved.durable.settings.discordExport).toEqual({ templateId: "template-house" });
 

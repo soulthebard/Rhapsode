@@ -50,6 +50,53 @@ The timer's [background-tab run and speaker check](#outstanding-verification-and
 - [ ] Walk the Clear queue item and its confirmation with a screen reader and the keyboard. Only role-based browser tests cover them, on the existing menu and dialog components.
 - [x] Undo stays in memory for Clear Queue as for every queue change (decided 2026-12-02). The confirmation says it is available until the page is reloaded or closed.
 
+## Phase 7 theme checks (finally approved; release verification open)
+
+Full context in the [Phase 7 record](phase-7.md#14-limits-unresolved-defects-and-deferred-verification) and its [closeout](phase-7.md#15-final-closeout-verification-2026-12-02).
+
+- [x] **Light appearances designed (2026-12-02).** All thirteen palettes have designed light values. The derivation stays only as the custom-palette fallback.
+- [x] **Discord-inspired is a third core foundation (2026-12-02).** Neutral is still always Graphite.
+- [x] **Migration defaults approved (2026-12-02):** saved data moves to Dark for visual continuity, new installations start on System, and explicit choices are kept.
+- [x] **Fullscreen intensity applied (Batch D).** Immersive is the default, and Inherit is kept.
+- [x] **Standalone wheel appearance controls (Batch D).** Light, Dark and System and the 13 bundled palettes, device-local, preserved by Reset wheel, never in links.
+- [x] **Rendered contrast audit of the themed components (Batch E).** 0 failures in active text across 78 dashboard and Settings states, 24 wheel modal states and 26 public wheel states. Disabled controls are exempt.
+- [x] **Closeout checks done (2026-12-02).** Wedge-label contrast on manager-assigned colors, keyboard and focus in the palette workflows, genuine 300% text and 400% zoom each alone, and rendered contrast of hover, pressed, selected and focus states. Four defects were fixed and one gap in the on-accent rule closed ([section 15](phase-7.md#15-final-closeout-verification-2026-12-02)).
+- [x] **On-accent derivation approved as a general semantic-token rule (2026-12-02),** and made general in fact (a third scheme for accents the first two do not serve).
+- [x] **Handoff 02 and 02.1 issued and reconciled (2026-12-02).** Phase 7 has the Design Lab's final visual approval, and the records were reconciled against both ([section 16](phase-7.md#16-final-approval-handoff-02-and-021-and-the-local-checkpoint)). Nothing in them changes a built value.
+- [ ] **A screen reader walk** of the header toggle, the palette library and editor (now with Saved and Deleted status messages), and the public wheel's Appearance popover. Release verification. Focus order and visibility were checked by keyboard in Chromium.
+- [ ] **Firefox, Safari and real devices:** the `@property` color fade, native fullscreen with the new intensity, the SVG favicon, genuine 300% text and 400% zoom (only genuine Edge was driven), and touch. Release verification, not blocking.
+- [x] **Batch C icons visually approved (2026-12-02).** The derived Laurel application icons, the optically adjusted favicon, the renderer and the minimal browser-display manifest are approved as rendered and are **not to be regenerated or redesigned**. Still open as release verification: the favicon in real tabs (including Safari) and the apple-touch icon and masks on a device ([record](phase-7.md#9-batch-c-typography-branding-and-iconography)).
+- [x] **The Discord-inspired foundation's saturated-accent text scheme** was approved as rendered with the foundation (Handoff 02.1) and as part of the general on-accent rule ([record](phase-7.md#the-on-accent-scheme-approved-2026-12-02-as-a-general-rule)).
+- [ ] **Pick 3 prototype's WAV cue has no recorded authorship or license.** The prototype is at `docs/design-references/pick3/` with a README, outside the build. The HTML file is excluded from Git by `.gitignore` until the terms are recorded, so it cannot be committed or pushed by accident. Record the WAV's terms in the README, and then decide whether to add the file ([README](design-references/pick3/README.md#open-point-on-the-wav-and-the-publication-boundary)).
+- [ ] **Release verification that Handoff 02.1 keeps open:** no screen reader was run; OS-level fullscreen, the browser's own Escape and other engines are not established; the combined 300% text and 400% zoom case is a known Phase 6 limit and is not claimed; no live GitHub Pages deployment was verified, so the GiraWheel fallback stays until `/wheel/` and a selection link are verified and the export change is separately authorized. No claim of WCAG conformance or comprehensive cross-browser support is made.
+
+## Future considerations from the Phase 7 final approval (Handoff 02.1)
+
+Accepted by the Design Lab as **narrow, non-blocking refinements** on 2026-12-02. None is a Phase 7 requirement, batch or gate, and none is scheduled or authorized. Each needs its own authorization before work starts. They do not reopen the type scale, the wheel, the launcher, the wheel geometry, the palette identities or the dashboard composition.
+
+- [ ] **Marcellus expressive typography** for committed song titles and prominent wheel result titles. The committed title renders in IBM Plex Sans in Phase 7, and that was accepted. A future pass would also check the real result-title rendering, which the Design Lab did not review.
+- [ ] **Decorative use of Crimson Current** (Poseidon's secondary accent) where it is visually justified. Not to be forced, and never mixed with semantic danger.
+- [ ] **Compact internal Settings navigation** (jump links), only if live use shows the long Settings page needs it.
+- [ ] **A more discoverable palette-validation adjustment summary** near the preview or save control, without enlarging the dialog and without making valid corrected palettes unsavable.
+- [ ] **A stacked or monochrome brand lockup**, as an asset-only addition when needed (for example an About surface or an external export). No new screen is required. Real-world icon mask tuning only if devices show a problem.
+- [ ] **Keep checking against the stricter 4.5:1 text baseline.** The audits allowed 3:1 for qualifying large text, so "0 failures" is not proof of 4.5:1 everywhere. Future audits should retain the stricter baseline.
+
+
+## Feature candidates and decisions (recorded 2026-12-02, separate from Phase 7)
+
+None of these is implemented, and none is authorized for Phase 7 or Phase 7.1. Each needs its own authorization, detailed interaction design and review before work starts.
+
+- [ ] **Randomized casting** (exploratory). Let a manager randomly assign roles using the eligible singers in the current queue. Not authorized for implementation. The detailed interaction design and scope are open and subject to review, including how it fits the casting rules, what "eligible" means for held, boot and already-cast singers, how a manager overrides or reshuffles it, and how it keeps the manager's discretion (nothing is assigned irreversibly or automatically).
+- [ ] **Discord voice-channel roster import** (long-term wishlist, priority: highly desirable, status: **externally blocked**). Let a manager retrieve the participants of their current Discord voice channel and import them selectively through the existing bulk-add and identity-resolution workflow (so a Discord ID is authoritative, a username is not guessed, and the manager reviews every singer before anything is added).
+  - **Blocked by permission, not by design.** An authorized, minimally privileged Discord bot or an approved RPC integration might be possible if permissions become available. A bot integration needs the cooperation of the server's staff, which the project owner cannot currently provide.
+  - **Boundaries.** Rhapsode must keep working fully without it (local-first, manual username and optional ID entry stay supported). No personal-token automation, no self-bot, no Discord client scraping or automated client control, and no unauthorized API use. No credential belongs in frontend code, tests, fixtures, storage, backups, logs or the repository ([Discord safety boundary](../AGENTS.md#discord-safety-boundary), [feasibility record](discord-feasibility.md)).
+  - **Revisit** after deployment and community adoption, when the staff relationship and the platform's available permissions are clearer.
+- **Decided, not scheduled:**
+  - **Embedded karaoke playback:** deferred indefinitely.
+  - **Celebration effects:** excluded.
+  - **Artwork-derived palette generation:** deferred. Palettes stay hand-authored or manually made ([palette library](phase-7.md#11-batch-d-component-integration)).
+  - **Pick 3 darts:** Phase 7.1, after Phase 7 is approved and committed locally ([record](phase-7.1.md)).
+
 ## Phase 6 wheel checks
 
 Phase 6 is approved and closed at its local checkpoint (2026-12-02; see [its record](phase-6.md#open-items) and the [final report](phase-6-refinement/final/README.md#approval-and-checkpoint)). These deferred checks do not block the checkpoint, and each stays open until done:

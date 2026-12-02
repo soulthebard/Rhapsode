@@ -1,0 +1,474 @@
+{
+ "modal": [
+  {
+   "appearance": "Light",
+   "palette": "laurel",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "laurel",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "graphite",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "graphite",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "discord-inspired",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "discord-inspired",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "palimpsest",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "palimpsest",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "poseidons-trident",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "poseidons-trident",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "burning-troy",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Light",
+   "palette": "burning-troy",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "laurel",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "laurel",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "graphite",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "graphite",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "discord-inspired",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "discord-inspired",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "palimpsest",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "palimpsest",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "poseidons-trident",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "poseidons-trident",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "burning-troy",
+   "intensity": "Subtle",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  },
+  {
+   "appearance": "Dark",
+   "palette": "burning-troy",
+   "intensity": "Immersive",
+   "normal": {
+    "tested": 254,
+    "failures": []
+   },
+   "full": {
+    "tested": 255,
+    "failures": []
+   }
+  }
+ ],
+ "standalone": [
+  {
+   "appearance": "Light",
+   "palette": "laurel",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "graphite",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "discord-inspired",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "burning-troy",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "obsidian",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "abyssal-tide",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "enchanted-orchid",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "stygian-mist",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "olympian-gold",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "athenian-azure",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "poseidons-trident",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "crimson-bow",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Light",
+   "palette": "palimpsest",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "laurel",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "graphite",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "discord-inspired",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "burning-troy",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "obsidian",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "abyssal-tide",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "enchanted-orchid",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "stygian-mist",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "olympian-gold",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "athenian-azure",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "poseidons-trident",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "crimson-bow",
+   "tested": 52,
+   "failures": []
+  },
+  {
+   "appearance": "Dark",
+   "palette": "palimpsest",
+   "tested": 52,
+   "failures": []
+  }
+ ]
+}

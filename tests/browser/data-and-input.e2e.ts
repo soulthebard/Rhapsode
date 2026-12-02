@@ -1,6 +1,6 @@
 /** Keeping saved data intact: reloads, backups, template drafts, and bulk entry. */
 import {
-  chooseLaurelTheme, clipboardAttempts, currentAnnouncement, expect, expectQueue, goToDashboard, goToSettings,
+  chooseAdaptiveTheme, clipboardAttempts, currentAnnouncement, expect, expectQueue, goToDashboard, goToSettings,
   openSeededApp, restoreBackup, savedRecord, SEEDED_QUEUE, test, undoButton,
 } from "./support/app";
 
@@ -35,7 +35,7 @@ test("an exported backup restores the same data", async ({ page }) => {
   const file = await download.path();
 
   // Change both session and durable data, so that restoring has something to undo.
-  await chooseLaurelTheme(page);
+  await chooseAdaptiveTheme(page);
   await page.getByRole("button", { name: "Session options" }).click();
   await page.getByRole("menuitem", { name: "New session…" }).click();
   await page.getByRole("button", { name: "Start new session" }).click();

@@ -1,6 +1,6 @@
 /** What happens when the clipboard refuses an announcement. */
 import {
-  chooseLaurelTheme, clipboardAttempts, currentAnnouncement, expect, expectQueue, goToDashboard, openSeededApp, savedRecord,
+  chooseAdaptiveTheme, clipboardAttempts, currentAnnouncement, expect, expectQueue, goToDashboard, openSeededApp, savedRecord,
   setClipboardFailing, test,
 } from "./support/app";
 
@@ -95,7 +95,7 @@ test("a later saved change cancels the earlier retry and says so", async ({ page
   await test.step("after a settings change", async () => {
     await failACopy();
 
-    await chooseLaurelTheme(page);
+    await chooseAdaptiveTheme(page);
     await goToDashboard(page);
 
     await expect(page.getByText(RETIRED)).toBeVisible();

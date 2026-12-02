@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Catalog } from "../domain/catalog";
 import type { Song } from "../domain/model";
 import { segmentSize } from "../domain/wheel";
-import { sectionColor, segmentPaint } from "../domain/wheel-palette";
+import { segmentPaint } from "../domain/wheel-palette";
+import { useSectionColor } from "./section-colors";
 import { LYRE_PATH } from "../ui/icons";
 
 const RADIUS = 222;
@@ -62,6 +63,7 @@ export function WheelDisc({ catalog, songs, attachDisc, landedId, canSpin, onSpi
     return () => observer.disconnect();
   }, []);
 
+  const colorOf = useSectionColor();
   const count = songs.length;
   const size = segmentSize(Math.max(1, count));
   const fit = labelFit(Math.max(1, count));
@@ -73,7 +75,7 @@ export function WheelDisc({ catalog, songs, attachDisc, landedId, canSpin, onSpi
     const section = catalog.saga(song.sagaId);
     const place = depth.get(song.sagaId) ?? 0;
     depth.set(song.sagaId, place + 1);
-    const paint = segmentPaint(sectionColor(song.sagaId, section?.official ?? true), place % 2 === 1);
+    const paint = segmentPaint(colorOf(song.sagaId, section?.official ?? true), place % 2 === 1);
     const from = index * size;
     const middle = from + size / 2;
     const rightHalf = middle < 180;

@@ -7,9 +7,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { effectiveCatalog } from "../domain/catalog";
 import { DEFAULT_POOL } from "../domain/wheel";
 import { parseWheelHash, selectionPool } from "../domain/wheel-link";
+import { useAppliedTheme } from "../theme-style";
 import { Icon, LyreMark } from "../ui/icons";
 import { useFullscreen } from "./use-fullscreen";
 import { useWheel } from "./use-wheel";
+import { WheelAppearance } from "./wheel-appearance";
+import { readWheelTheme, rememberWheelTheme, wheelThemeSettings } from "./wheel-theme";
 import { WheelView } from "./wheel-view";
 
 export function StandaloneWheel() {
@@ -26,6 +29,10 @@ export function StandaloneWheel() {
   }, []);
   const page = useRef<HTMLDivElement>(null);
   const screen = useFullscreen(page);
+  // The page's own appearance, from this device. The fullscreen presentation uses the same theme.
+  const [themePrefs, setThemePrefs] = useState(readWheelTheme);
+  const [themeNote, setThemeNote] = useState("");
+  useAppliedTheme(useMemo(() => wheelThemeSettings(themePrefs), [themePrefs]), undefined, screen.full ? "fullscreen" : "normal");
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [copyNote, setCopyNote] = useState("");
   const song = chosen ? catalog.song(chosen) : undefined;
@@ -45,6 +52,10 @@ export function StandaloneWheel() {
       <span className="brand" role="img" aria-label="Rhapsode"><LyreMark /><span className="brand__name">Rhapsode</span></span>
       <h1 className="wheel-page__title">Song wheel</h1>
       <div className="wheel-page__tools">
+        <WheelAppearance prefs={themePrefs} note={themeNote} choose={(next) => {
+          setThemePrefs(next);
+          setThemeNote(rememberWheelTheme(next) ? "" : "This browser could not remember the choice. It holds until this page is closed.");
+        }} />
         <button type="button" className="button" aria-pressed={screen.full} onClick={() => void screen.toggle()}>
           <Icon name={screen.full ? "minimize" : "maximize"} />{screen.full ? "Exit fullscreen" : "Fullscreen"}
         </button>

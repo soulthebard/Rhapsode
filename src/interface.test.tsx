@@ -175,7 +175,7 @@ describe("export surface", () => {
 });
 
 describe("header and navigation", () => {
-  const header = (screen: "dashboard" | "settings", running: boolean) => render(<AppHeader screen={screen} navigate={nothing}
+  const header = (screen: "dashboard" | "settings", running: boolean) => render(<AppHeader screen={screen} navigate={nothing} appearance="dark" toggleAppearance={nothing}
     ready shareOpen={false} share={nothing} sessionItems={[]} showTimer={screen !== "dashboard"}
     readiness={readinessView(running ? { kind: "running", deadlineMs: 90_000 } : { kind: "inactive" }, 0, 120_000, true)} />);
 
@@ -208,7 +208,7 @@ describe("header and navigation", () => {
   });
 
   test("keeps session backups under Settings, apart from session sharing", () => {
-    const { text } = render(<SettingsScreen settings={emptySnapshot().durable.settings} saveDuration={nothing}
+    const { text } = render(<SettingsScreen settings={emptySnapshot().durable.settings} sections={[]} saveDuration={nothing}
       saveTheme={nothing} saveHoldReturn={nothing} exportBackup={nothing} restoreBackup={nothing} />);
     expect(text).toContain("Export saved backup");
     expect(text).toContain("use Share session instead");

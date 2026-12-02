@@ -8,6 +8,7 @@ import { emptySnapshot } from "../domain/model";
 import type { Snapshot } from "../domain/model";
 import { addToSession, updateQueue } from "../domain/session-actions";
 import { readSnapshot, StorageConflict, writeSnapshot } from "./indexed-db";
+import { legacySettings, withMigratedTheme } from "./legacy-fixtures";
 import { decodeBackup, decodeSnapshot, encodeBackup } from "./snapshot";
 import { commitWorkspace, loadWorkspace } from "./workspace";
 
@@ -27,7 +28,7 @@ function asVersion(snapshot: Snapshot, version: 3 | 4, mode: "username" | "id" =
   // Earlier versions had a first-generation session and an empty reserved catalog, and no held positions.
   return { ...snapshot, version, session: { ...snapshot.session, version: 1, queue: withoutHeldFrom(snapshot) },
     durable: { ...snapshot.durable, version, catalog: [],
-      settings: { ...snapshot.durable.settings, discordExport: { ...discordExport, mode } } } };
+      settings: { ...legacySettings(snapshot.durable.settings), discordExport: { ...discordExport, mode } } } };
 }
 
 function withoutHeldFrom({ session }: Snapshot) {
@@ -36,7 +37,7 @@ function withoutHeldFrom({ session }: Snapshot) {
 
 /** What a migration of that earlier data must produce. */
 function migratedFrom(snapshot: Snapshot): Snapshot {
-  return { ...snapshot, session: { ...snapshot.session, queue: withoutHeldFrom(snapshot) } };
+  return withMigratedTheme({ ...snapshot, session: { ...snapshot.session, queue: withoutHeldFrom(snapshot) } });
 }
 
 describe("snapshot version 5", () => {
@@ -101,7 +102,7 @@ describe("snapshot version 5", () => {
         settings: { ...current.durable.settings, discordExport: { templateId: "mine" } } } };
       const old = asVersion(withTemplate, version, mode);
       const migrated = decodeSnapshot(old);
-      expect(migrated.version).toBe(6);
+      expect(migrated.version).toBe(7);
       expect(migrated.durable.settings.discordExport).toEqual({ templateId: "mine" });
       expect(migrated).toEqual(migratedFrom(withTemplate));
       expect(decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: old }))).toEqual(migratedFrom(withTemplate));

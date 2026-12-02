@@ -1,0 +1,380 @@
+[
+ {
+  "round": 1,
+  "accents": [
+   "#787878",
+   "#6A6A6A",
+   "#8A8A8A",
+   "#767676",
+   "#7F7F7F",
+   "#707070",
+   "#858585",
+   "#737373",
+   "#808080",
+   "#7A7A7A"
+  ],
+  "wedges": 40,
+  "labels": 40,
+  "min": 3.98,
+  "failing": [
+   {
+    "title": "The Horse and the Infant",
+    "fill": "rgb(120, 120, 120)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 3.98
+   },
+   {
+    "title": "Full Speed Ahead",
+    "fill": "rgb(120, 120, 120)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 3.98
+   },
+   {
+    "title": "Warrior of the Mind",
+    "fill": "rgb(120, 120, 120)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 3.98
+   },
+   {
+    "title": "Luck Runs Out",
+    "fill": "rgb(120, 121, 121)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4
+   },
+   {
+    "title": "Ruthlessness",
+    "fill": "rgb(120, 121, 121)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4
+   },
+   {
+    "title": "Puppeteer",
+    "fill": "rgb(118, 118, 118)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.09
+   },
+   {
+    "title": "Done For",
+    "fill": "rgb(118, 118, 118)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.09
+   },
+   {
+    "title": "The Underworld",
+    "fill": "rgb(127, 127, 127)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.37
+   },
+   {
+    "title": "Monster",
+    "fill": "rgb(127, 127, 127)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.37
+   },
+   {
+    "title": "Suffering",
+    "fill": "rgb(112, 112, 112)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.46
+   },
+   {
+    "title": "Scylla",
+    "fill": "rgb(112, 112, 112)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.46
+   },
+   {
+    "title": "Thunder Bringer",
+    "fill": "rgb(112, 112, 112)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.46
+   },
+   {
+    "title": "Little Wolf",
+    "fill": "rgb(116, 116, 117)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.21
+   },
+   {
+    "title": "Love in Paradise",
+    "fill": "rgb(116, 116, 117)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.21
+   },
+   {
+    "title": "Not Sorry for Loving You",
+    "fill": "rgb(115, 115, 115)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.27
+   },
+   {
+    "title": "Charybdis",
+    "fill": "rgb(115, 115, 115)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.27
+   },
+   {
+    "title": "Six Hundred Strike",
+    "fill": "rgb(115, 115, 115)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.27
+   },
+   {
+    "title": "The Challenge",
+    "fill": "rgb(128, 128, 128)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.43
+   },
+   {
+    "title": "Hold Them Down",
+    "fill": "rgb(112, 112, 112)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.46
+   },
+   {
+    "title": "Odysseus",
+    "fill": "rgb(128, 128, 128)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.43
+   },
+   {
+    "title": "I Can't Help but Wonder",
+    "fill": "rgb(112, 112, 112)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.46
+   },
+   {
+    "title": "Would You Fall in Love w",
+    "fill": "rgb(128, 128, 128)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.43
+   }
+  ],
+  "worst": [
+   {
+    "title": "The Horse and the Infant",
+    "fill": "rgb(120, 120, 120)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 3.98
+   },
+   {
+    "title": "Full Speed Ahead",
+    "fill": "rgb(120, 120, 120)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 3.98
+   },
+   {
+    "title": "Warrior of the Mind",
+    "fill": "rgb(120, 120, 120)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 3.98
+   },
+   {
+    "title": "Luck Runs Out",
+    "fill": "rgb(120, 121, 121)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4
+   }
+  ]
+ },
+ {
+  "round": 2,
+  "accents": [
+   "#E53935",
+   "#1E88E5",
+   "#FFEB3B",
+   "#00BCD4",
+   "#795548",
+   "#9C27B0",
+   "#FF9800",
+   "#4CAF50",
+   "#FF0000",
+   "#0000FF"
+  ],
+  "wedges": 40,
+  "labels": 40,
+  "min": 4.14,
+  "failing": [
+   {
+    "title": "The Horse and the Infant",
+    "fill": "rgb(229, 57, 53)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.14
+   },
+   {
+    "title": "Full Speed Ahead",
+    "fill": "rgb(229, 57, 53)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.14
+   },
+   {
+    "title": "Warrior of the Mind",
+    "fill": "rgb(229, 57, 53)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.14
+   },
+   {
+    "title": "Survive",
+    "fill": "rgb(30, 119, 197)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.2
+   },
+   {
+    "title": "My Goodbye",
+    "fill": "rgb(30, 119, 197)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.2
+   },
+   {
+    "title": "The Challenge",
+    "fill": "rgb(255, 0, 0)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.37
+   },
+   {
+    "title": "Odysseus",
+    "fill": "rgb(255, 0, 0)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.37
+   },
+   {
+    "title": "Would You Fall in Love w",
+    "fill": "rgb(255, 0, 0)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.37
+   }
+  ],
+  "worst": [
+   {
+    "title": "The Horse and the Infant",
+    "fill": "rgb(229, 57, 53)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.14
+   },
+   {
+    "title": "Full Speed Ahead",
+    "fill": "rgb(229, 57, 53)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.14
+   },
+   {
+    "title": "Warrior of the Mind",
+    "fill": "rgb(229, 57, 53)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.14
+   },
+   {
+    "title": "Survive",
+    "fill": "rgb(30, 119, 197)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.2
+   }
+  ]
+ },
+ {
+  "round": 3,
+  "accents": [
+   "#000000",
+   "#FFFFFF",
+   "#101010",
+   "#F0F0F0",
+   "#00FF00",
+   "#FF00FF",
+   "#7F8C3A",
+   "#C0504D",
+   "#4B7BA7",
+   "#B8860B"
+  ],
+  "wedges": 40,
+  "labels": 40,
+  "min": 4.03,
+  "failing": [
+   {
+    "title": "Different Beast",
+    "fill": "rgb(219, 5, 219)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.21
+   },
+   {
+    "title": "Mutiny",
+    "fill": "rgb(219, 5, 219)",
+    "text": "rgb(23, 26, 28)",
+    "ratio": 4.21
+   },
+   {
+    "title": "Little Wolf",
+    "fill": "rgb(111, 122, 54)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.19
+   },
+   {
+    "title": "Love in Paradise",
+    "fill": "rgb(111, 122, 54)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.19
+   },
+   {
+    "title": "Not Sorry for Loving You",
+    "fill": "rgb(192, 80, 77)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.21
+   },
+   {
+    "title": "Charybdis",
+    "fill": "rgb(192, 80, 77)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.21
+   },
+   {
+    "title": "Six Hundred Strike",
+    "fill": "rgb(192, 80, 77)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.21
+   },
+   {
+    "title": "The Challenge",
+    "fill": "rgb(75, 123, 167)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.03
+   },
+   {
+    "title": "Odysseus",
+    "fill": "rgb(75, 123, 167)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.03
+   },
+   {
+    "title": "Would You Fall in Love w",
+    "fill": "rgb(75, 123, 167)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.03
+   }
+  ],
+  "worst": [
+   {
+    "title": "The Challenge",
+    "fill": "rgb(75, 123, 167)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.03
+   },
+   {
+    "title": "Odysseus",
+    "fill": "rgb(75, 123, 167)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.03
+   },
+   {
+    "title": "Would You Fall in Love w",
+    "fill": "rgb(75, 123, 167)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.03
+   },
+   {
+    "title": "Little Wolf",
+    "fill": "rgb(111, 122, 54)",
+    "text": "rgb(245, 243, 236)",
+    "ratio": 4.19
+   }
+  ]
+ }
+]

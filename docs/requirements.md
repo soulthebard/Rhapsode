@@ -191,6 +191,7 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Support optional sound effects.
 - Provide expanded or fullscreen display for screen sharing.
 - Require explicit confirmation before assigning the winning song to the current performance.
+- Pick 3 selects three distinct eligible songs uniformly at random, without replacement, and none is selected for the performance until the manager commits one. Phase 7.1 will present it as three darts thrown at a stationary wheel, which supersedes the earlier nine-second presentation of three consecutive spins and keeps these selection semantics. See [Phase 7.1](phase-7.1.md).
 
 ### Wheel link replacement
 
@@ -263,9 +264,11 @@ Terminology supplement (2026-12-01): where the design documents below say saga f
   - The approved artwork is used as it is, with the canonical path, stroke width, and round caps and joins from Handoff 01. No new mark was drawn.
   - The header keeps its horizontal lockup of emblem and Marcellus wordmark, the existing colors from the theme tokens, and the dashboard navigation. Handoff 01 and its approved wording are unchanged.
   - Only the emblem's box and spacing were adjusted. The drawing is cropped to its own extent so that it fills the same 2 rem box, and the gap to the wordmark is 0.625 rem. The header's height is unchanged at every size measured.
-  - Refinement B is retired from the interface. Favicon and other logo asset production are still deferred to [Phase 7](roadmap.md#phase-7--visual-identity-and-adaptive-themes), and use Refinement A.
+  - Refinement B is retired from the interface. A favicon and application icons, fixed in Laurel and drawn from Refinement A, were produced in Phase 7 Batch C and await review ([record](phase-7.md#9-batch-c-typography-branding-and-iconography)).
   - See the [measured result](branding-supplement.md).
-- Handoff 02 occurs before Phase 7 and consolidates the final visual specification.
+- **Phase 7.1 wheel presentation enhancements**, approved 2026-12-02 and authorized for implementation after Phase 7: the Pick 3 dart presentation, its speed and motion preferences, numbered landing markers and the impact sound. The Design Lab's `rhapsode-pick3-lab-v2.html` prototype is the approved visual, motion and sound reference (it is not stored in the repository). It supersedes the nine-second Pick 3 presentation and keeps the selection semantics. See the [specification](phase-7.1.md).
+- **Handoff 02** ([handoff-02.md](handoff-02.md)), approved 2026-12-02, consolidates the Design Lab's decisions for Phases 5 to 7.1: the theme resolution rules, the canonical 26-appearance palette table, palette management, branding, accessibility and the Phase 7.1 specification. Later explicitly approved requirements supersede conflicting earlier ones, and unrelated earlier operational contracts stay in force. It authorizes no push, deployment, GiraWheel retirement or new feature.
+- **Handoff 02.1** ([handoff-02.1.md](handoff-02.1.md)), 2026-12-02, records the Design Lab's **final visual approval of Phase 7**, its accepted as-built discrepancies (the committed song title renders in IBM Plex Sans rather than Marcellus, and Crimson Current is used with restraint), four narrow non-blocking refinements, and the release-verification limits. It adds no implementation gate. See [the Phase 7 record](phase-7.md#16-final-approval-handoff-02-and-021-and-the-local-checkpoint).
 - Both coding agents follow approved design decisions and do not independently redesign the application.
 
 ### Main dashboard
@@ -308,7 +311,8 @@ Secondary interfaces:
 - Provide Adaptive, Fixed, and Neutral theme modes.
 - In Adaptive mode, colors follow the selected song's section. EPIC's palettes belong to its named sagas, and a section without a palette uses the chosen fallback.
 - In Fixed mode, the manager chooses a permanent theme.
-- In Neutral mode, use a simple Discord-inspired appearance.
+- In Neutral mode, use a simple Discord-inspired appearance. Neutral is always Graphite. A separate Discord-inspired foundation (not Discord's branding) is one of three core foundations with Laurel and Graphite, and does not change Neutral.
+- Provide Light, Dark and System appearances (System by default), a header toggle between Light and Dark, thirteen palettes with designed light and dark appearances, and manager-made palettes that can be assigned to sections. The song wheel's fullscreen has its own intensity (Immersive by default), and the public wheel has its own device-local appearance and palette. See [Phase 7](phase-7.md).
 - Maintain consistent typography, spacing, control placement, and readability across themes.
 - Avoid excessive ornamentation, generic SaaS styling, and unnecessary visual clutter.
 

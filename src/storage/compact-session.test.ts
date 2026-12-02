@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { applyHandoff, createHandoff } from "../domain/handoff";
 import type { SessionHandoff } from "../domain/handoff";
-import { emptySnapshot } from "../domain/model";
+import { defaultTheme, emptySnapshot } from "../domain/model";
 import type { Snapshot } from "../domain/model";
 import { COMPACT_FORMAT, fromCompact, toCompact } from "./compact-session";
 import {
@@ -323,7 +323,7 @@ describe("saved data and local preferences", () => {
           { id: "local-ember", username: "ember.harp", discordUserId: "812345678901234567", aliases: ["Ember the Bard", "Em"], displayAlias: "Ember the Bard", nickname: "Em" },
           { id: "local-other", username: "unrelated_one", discordUserId: "111111111111111111" },
         ],
-        settings: { ...snapshot.durable.settings, wheelSound: true, theme: { mode: "adaptive" } },
+        settings: { ...snapshot.durable.settings, wheelSound: true, theme: defaultTheme() },
       },
     };
   };

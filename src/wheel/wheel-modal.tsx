@@ -6,11 +6,12 @@
  * A browser will not make a `<dialog>` fullscreen, so the element that goes fullscreen is the screen inside it, which holds
  * the whole wheel. The dialog stays open around it, which keeps its focus handling and its place in the page.
  */
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import type { KeyboardEvent } from "react";
 import type { Catalog } from "../domain/catalog";
 import { containTab, Dialog } from "../ui/dialog";
 import { Icon } from "../ui/icons";
+import { PresentationContext } from "./section-colors";
 import { useFullscreen } from "./use-fullscreen";
 import type { Wheel } from "./use-wheel";
 import { WheelView } from "./wheel-view";
@@ -27,6 +28,12 @@ export function WheelModal({ wheel, catalog, action, performedCount, onClose }: 
   const toggle = useRef<HTMLButtonElement | null>(null);
   const exit = useRef<HTMLButtonElement | null>(null);
   const screen = useFullscreen(screenRef);
+  // The application uses the saved fullscreen intensity while the wheel is fullscreen, native or window-filling.
+  const reportFullscreen = useContext(PresentationContext);
+  useEffect(() => {
+    reportFullscreen(screen.full);
+    return () => reportFullscreen(false);
+  }, [screen.full, reportFullscreen]);
 
   // Focus follows the screen. Going fullscreen hides the dialog's own controls, so it moves to the one that is showing,
   // and leaving it, by the button or by Escape, returns focus to the control that went in.

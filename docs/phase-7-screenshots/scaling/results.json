@@ -1,0 +1,1521 @@
+{
+ "baseline-100": {
+  "note": "default settings, for comparison",
+  "scenarios": {
+   "dashboard": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 805,
+    "modalOpen": false,
+    "controls": 36,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "header-toggle-geometry": {
+    "inside": true,
+    "covered": false,
+    "cssSize": [
+     32,
+     32
+    ]
+   },
+   "header-toggle-result": {
+    "before": "dark",
+    "after": "light"
+   },
+   "header-toggle": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 805,
+    "modalOpen": false,
+    "controls": 36,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-appearance": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3644,
+    "modalOpen": false,
+    "controls": 61,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-library": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3644,
+    "modalOpen": false,
+    "controls": 61,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "section-select": {
+    "value": "custom:stage-left"
+   },
+   "settings-section-palettes": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3644,
+    "modalOpen": false,
+    "controls": 61,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "palette-editor": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3644,
+    "modalOpen": true,
+    "controls": 24,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--review ",
+      "share": 50
+     }
+    ]
+   },
+   "palette-editor-save-reachable": {
+    "reachable": true,
+    "insideViewport": true
+   },
+   "palette-delete-dialog": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3644,
+    "modalOpen": true,
+    "controls": 2,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "songs-section-palette": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 805,
+    "modalOpen": false,
+    "controls": 21,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "wheel-modal-assigned-colors": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 805,
+    "modalOpen": true,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--wheel dia",
+      "share": 94
+     }
+    ]
+   },
+   "public-wheel": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 805,
+    "modalOpen": false,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "popover-focus": {
+    "inside": true,
+    "name": "SystemFollows this d"
+   },
+   "public-wheel-appearance-popover": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 16,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 805,
+    "modalOpen": false,
+    "controls": 4,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   }
+  }
+ },
+ "text-300-1280": {
+  "note": "browser default font size 300% (48 px), 1280x900 window",
+  "scenarios": {
+   "dashboard": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3516,
+    "modalOpen": false,
+    "controls": 33,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 2,
+    "cutSamples": [
+     "SPAN.export__format export__fit: Collapsed to fit",
+     "SPAN.export__edit-label: Edit template"
+    ],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "header-toggle-geometry": {
+    "inside": true,
+    "covered": false,
+    "cssSize": [
+     96,
+     96
+    ]
+   },
+   "header-toggle-result": {
+    "before": "light",
+    "after": "dark"
+   },
+   "header-toggle": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3565,
+    "modalOpen": false,
+    "controls": 33,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 2,
+    "cutSamples": [
+     "SPAN.export__format export__fit: Collapsed to fit",
+     "SPAN.export__edit-label: Edit template"
+    ],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-appearance": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 13935,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-library": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 13935,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "section-select": {
+    "value": "custom:stage-left"
+   },
+   "settings-section-palettes": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 13935,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "palette-editor": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 13935,
+    "modalOpen": true,
+    "controls": 24,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--review ",
+      "share": 90
+     }
+    ]
+   },
+   "palette-editor-save-reachable": {
+    "reachable": true,
+    "insideViewport": true
+   },
+   "palette-delete-dialog": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 13935,
+    "modalOpen": true,
+    "controls": 2,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--small ",
+      "share": 78
+     }
+    ]
+   },
+   "songs-section-palette": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3262,
+    "modalOpen": false,
+    "controls": 19,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "wheel-modal-assigned-colors": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3516,
+    "modalOpen": true,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--wheel dia",
+      "share": 90
+     }
+    ]
+   },
+   "public-wheel": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 4188,
+    "modalOpen": false,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "popover-focus": {
+    "inside": true,
+    "name": "SystemFollows this d"
+   },
+   "public-wheel-appearance-popover": {
+    "viewportCss": [
+     1250,
+     805
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 4188,
+    "modalOpen": false,
+    "controls": 4,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIV.popover popover--appeara",
+      "share": 75
+     }
+    ]
+   }
+  }
+ },
+ "text-300-1920": {
+  "note": "browser default font size 300%, 1920x1080 window",
+  "scenarios": {
+   "dashboard": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 2956,
+    "modalOpen": false,
+    "controls": 33,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 2,
+    "cutSamples": [
+     "SPAN.export__format export__fit: Collapsed to fit",
+     "SPAN.export__edit-label: Edit template"
+    ],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "header-toggle-geometry": {
+    "inside": true,
+    "covered": false,
+    "cssSize": [
+     96,
+     96
+    ]
+   },
+   "header-toggle-result": {
+    "before": "dark",
+    "after": "light"
+   },
+   "header-toggle": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 2956,
+    "modalOpen": false,
+    "controls": 33,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 2,
+    "cutSamples": [
+     "SPAN.export__format export__fit: Collapsed to fit",
+     "SPAN.export__edit-label: Edit template"
+    ],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-appearance": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 11260,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-library": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 11260,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "section-select": {
+    "value": "custom:stage-left"
+   },
+   "settings-section-palettes": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 11260,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "palette-editor": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 11260,
+    "modalOpen": true,
+    "controls": 24,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--review ",
+      "share": 93
+     }
+    ]
+   },
+   "palette-editor-save-reachable": {
+    "reachable": true,
+    "insideViewport": true
+   },
+   "palette-delete-dialog": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 11260,
+    "modalOpen": true,
+    "controls": 2,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--small ",
+      "share": 44
+     }
+    ]
+   },
+   "songs-section-palette": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 2884,
+    "modalOpen": false,
+    "controls": 19,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "wheel-modal-assigned-colors": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 2956,
+    "modalOpen": true,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--wheel dia",
+      "share": 93
+     }
+    ]
+   },
+   "public-wheel": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3994,
+    "modalOpen": false,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "popover-focus": {
+    "inside": true,
+    "name": "SystemFollows this d"
+   },
+   "public-wheel-appearance-popover": {
+    "viewportCss": [
+     1890,
+     985
+    ],
+    "rootFontPx": 48,
+    "dpr": 1,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 3994,
+    "modalOpen": false,
+    "controls": 4,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIV.popover popover--appeara",
+      "share": 44
+     }
+    ]
+   }
+  }
+ },
+ "zoom-400-1280": {
+  "note": "browser page zoom 400%, 1280-wide window (about 312 CSS px)",
+  "scenarios": {
+   "dashboard": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1298,
+    "modalOpen": false,
+    "controls": 33,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 2,
+    "cutSamples": [
+     "SPAN.export__format export__fit: Collapsed to fit",
+     "SPAN.export__edit-label: Edit template"
+    ],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "header-toggle-geometry": {
+    "inside": true,
+    "covered": false,
+    "cssSize": [
+     32,
+     32
+    ]
+   },
+   "header-toggle-result": {
+    "before": "light",
+    "after": "dark"
+   },
+   "header-toggle": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1315,
+    "modalOpen": false,
+    "controls": 33,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 2,
+    "cutSamples": [
+     "SPAN.export__format export__fit: Collapsed to fit",
+     "SPAN.export__edit-label: Edit template"
+    ],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-appearance": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 5671,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-library": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 5671,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "section-select": {
+    "value": "custom:stage-left"
+   },
+   "settings-section-palettes": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 5671,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "palette-editor": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 5671,
+    "modalOpen": true,
+    "controls": 24,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--review ",
+      "share": 88
+     }
+    ]
+   },
+   "palette-editor-save-reachable": {
+    "reachable": true,
+    "insideViewport": true
+   },
+   "palette-delete-dialog": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 5671,
+    "modalOpen": true,
+    "controls": 2,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--small ",
+      "share": 88
+     }
+    ]
+   },
+   "songs-section-palette": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1264,
+    "modalOpen": false,
+    "controls": 19,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "wheel-modal-assigned-colors": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1298,
+    "modalOpen": true,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--wheel dia",
+      "share": 88
+     }
+    ]
+   },
+   "public-wheel": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1372,
+    "modalOpen": false,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "popover-focus": {
+    "inside": true,
+    "name": "SystemFollows this d"
+   },
+   "public-wheel-appearance-popover": {
+    "viewportCss": [
+     312,
+     226
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1372,
+    "modalOpen": false,
+    "controls": 4,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIV.popover popover--appeara",
+      "share": 88
+     }
+    ]
+   }
+  }
+ },
+ "zoom-400-1920": {
+  "note": "browser page zoom 400%, 1920-wide window (about 480 CSS px)",
+  "scenarios": {
+   "dashboard": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1084,
+    "modalOpen": false,
+    "controls": 33,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 2,
+    "cutSamples": [
+     "SPAN.export__format export__fit: Collapsed to fit",
+     "SPAN.export__edit-label: Edit template"
+    ],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "header-toggle-geometry": {
+    "inside": true,
+    "covered": false,
+    "cssSize": [
+     32,
+     32
+    ]
+   },
+   "header-toggle-result": {
+    "before": "dark",
+    "after": "light"
+   },
+   "header-toggle": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1101,
+    "modalOpen": false,
+    "controls": 33,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 2,
+    "cutSamples": [
+     "SPAN.export__format export__fit: Collapsed to fit",
+     "SPAN.export__edit-label: Edit template"
+    ],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-appearance": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 4555,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "settings-library": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 4555,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "section-select": {
+    "value": "custom:stage-left"
+   },
+   "settings-section-palettes": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 4555,
+    "modalOpen": false,
+    "controls": 59,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "palette-editor": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 4555,
+    "modalOpen": true,
+    "controls": 24,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--review ",
+      "share": 91
+     }
+    ]
+   },
+   "palette-editor-save-reachable": {
+    "reachable": true,
+    "insideViewport": true
+   },
+   "palette-delete-dialog": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 4555,
+    "modalOpen": true,
+    "controls": 2,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--small ",
+      "share": 79
+     }
+    ]
+   },
+   "songs-section-palette": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1008,
+    "modalOpen": false,
+    "controls": 19,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "wheel-modal-assigned-colors": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1084,
+    "modalOpen": true,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIALOG.dialog dialog--wheel dia",
+      "share": 91
+     }
+    ]
+   },
+   "public-wheel": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1430,
+    "modalOpen": false,
+    "controls": 40,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": []
+   },
+   "popover-focus": {
+    "inside": true,
+    "name": "SystemFollows this d"
+   },
+   "public-wheel-appearance-popover": {
+    "viewportCss": [
+     472,
+     246
+    ],
+    "rootFontPx": 16,
+    "dpr": 4,
+    "horizontalOverflowPx": 0,
+    "pageHeightCss": 1430,
+    "modalOpen": false,
+    "controls": 4,
+    "outsideHorizontally": 0,
+    "obscured": 0,
+    "clippedByHiddenOverflow": 0,
+    "samples": {
+     "outsideHorizontally": [],
+     "obscured": [],
+     "clipped": []
+    },
+    "textCutByEllipsisOrClip": 0,
+    "cutSamples": [],
+    "fixedCoveringMoreThan15pct": [
+     {
+      "el": "DIV.popover popover--appeara",
+      "share": 63
+     }
+    ]
+   }
+  }
+ }
+}

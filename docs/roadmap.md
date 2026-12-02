@@ -14,14 +14,15 @@ This is the canonical development roadmap, adopted by the project owner on 2026-
 | 4.5 | Optional early preview deployment | Complete. Live at [soulthebard.github.io/Rhapsode](https://soulthebard.github.io/Rhapsode/) |
 | 5 | Song catalog and character casting | Planned |
 | 6 | Embedded and standalone song wheels | Planned. Major feature completion |
-| 7 | Visual identity and adaptive themes | Planned. Needs design Handoff 02 |
+| 7 | Visual identity and adaptive themes | Complete and finally approved (2026-12-02): technical acceptance and the Design Lab's final visual approval ([Handoff 02](handoff-02.md), [02.1](handoff-02.1.md)). Local checkpoint only, not pushed or deployed |
+| 7.1 | Wheel presentation enhancements | Approved and queued, not started: it begins only after the owner confirms the Phase 7 checkpoint. See [the specification](phase-7.1.md) |
 | 8 | Release verification and official deployment | Planned. Formal release |
 | 9 | Real-world testing and refinement | Planned |
 
 ## Design handoffs
 
 - **Handoff 01**, before Phase 4, establishes the structural UI/UX specification.
-- **Handoff 02**, before Phase 7, consolidates the final visual specification.
+- **Handoff 02** ([handoff-02.md](handoff-02.md)), before Phase 7, consolidates the final visual specification, and [Handoff 02.1](handoff-02.1.md) records the Phase 7 final visual approval and its non-blocking refinements.
 
 Both coding agents follow approved design decisions and do not independently redesign the application. See the [approved requirement](requirements.md#design-handoffs).
 
@@ -263,7 +264,9 @@ Phase 8 verifies the links on the official deployment. See the [wheel link](tech
 
 ## Phase 7 — Visual identity and adaptive themes
 
-Prerequisite: the final visual specification from design Handoff 02.
+**Status (2026-12-02): finally approved.** Batches A to E are implemented. The owner accepted the technical results, and the Design Lab gave final visual approval ([Handoff 02.1](handoff-02.1.md)). Phase 7 is closed for review and has a **local** checkpoint commit. Nothing is pushed or deployed. See the [Phase 7 record](phase-7.md) for the reconciliation of the specifications, the findings and the evidence, and [section 16](phase-7.md#16-final-approval-handoff-02-and-021-and-the-local-checkpoint) for the final approval, the accepted as-built discrepancies and the remaining release-verification items. Six narrow, non-blocking refinements are future considerations in the [backlog](backlog.md#future-considerations-from-the-phase-7-final-approval-handoff-021), not Phase 7 work. Phase 7.1 follows it.
+
+Prerequisite (met): the final visual specification in [Handoff 02](handoff-02.md) and [Handoff 02.1](handoff-02.1.md), which agree with the consolidation recorded in [the Phase 7 record](phase-7.md).
 
 Scope:
 
@@ -276,6 +279,10 @@ Acceptance criteria:
 - Text, focus, and status cues remain readable in every theme; section meaning is not color-only.
 - Adaptive colors follow the selected song's section, a Fixed theme stays as chosen, and Neutral stays available.
 - Typography, spacing, control placement, and half-monitor operation stay consistent across themes.
+
+## Phase 7.1 — Wheel presentation enhancements
+
+**Status (2026-12-02): approved and queued, not started.** Pick 3 becomes three physical darts thrown at a stationary wheel, replacing the three consecutive spins of Phase 6 (the nine-second presentation contract is superseded; the selection semantics are not). It adds independent Pick 3 speed profiles (Deliberate by default) and motion preferences (Follow system by default), numbered landing markers with collision-aware geometry, and a wood or cork impact sound, all on the existing SVG wheel and audio. Standard Spin is unchanged. **Implementation begins only after the owner confirms the Phase 7 local checkpoint.** The approved `rhapsode-pick3-lab-v2.html` prototype is the visual, motion and sound reference, kept locally and excluded from Git because its embedded WAV's redistribution terms are unresolved. See the [specification](phase-7.1.md) and [Handoff 02 section 10](handoff-02.md#10-phase-71--approved-not-implemented). Nothing is pushed or deployed, and the GiraWheel fallback stays.
 
 ## Phase 8 — Release verification and official deployment
 

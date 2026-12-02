@@ -1,0 +1,38 @@
+{
+ "description": "Interaction-state audit: real pointer and keyboard input on real elements, in rest, hover, pressed and keyboard-focus states. Merged from three runs: the manager app in Dark, the manager app in Light, and the public wheel.",
+ "states": 74,
+ "elementStates": 25610,
+ "textMeasurements": 19206,
+ "focusRingMeasurements": 5508,
+ "selectedControlsInspected": 676,
+ "failures": [],
+ "exemptDisabledMeasurements": 1448,
+ "exemptDisabledControls": [
+  "button[button] \"Restore original order\"",
+  "button[button] \"Confirm song\"",
+  "button[button] \"Undo\"",
+  "button[button] \"Move Odysseus up\"",
+  "button[button] \"Add role\"",
+  "button[submit] \"Add musical\""
+ ],
+ "lowestExemptRatio": 3.2,
+ "notes": [
+  "button[button] \"Rhapsode, dashboard\" (selected: fill only)"
+ ],
+ "perScreenDistinctControls": {
+  "public wheel": 16,
+  "public wheel appearance popover": 3,
+  "settings": 14,
+  "palette editor": 5,
+  "delete dialog": 2,
+  "dashboard": 29,
+  "song picker": 29,
+  "songs": 18,
+  "wheel modal": 17,
+  "wheel results": 14
+ },
+ "themes": {
+  "managerApp": "Dark and Light x laurel, graphite, discord-inspired, palimpsest, poseidons-trident, burning-troy, olympian-gold, stygian-mist x Subtle, Tinted, Immersive (48 states), with a custom palette assigned to Troy Saga",
+  "publicWheel": "Light and Dark x all 13 bundled palettes (26 states), popover open and closed"
+ }
+}

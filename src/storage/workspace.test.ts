@@ -4,6 +4,7 @@ import { emptySession, emptySnapshot } from "../domain/model";
 import type { Snapshot } from "../domain/model";
 import { addToSession, updateQueue } from "../domain/session-actions";
 import { readSnapshot, StorageConflict, writeSnapshot } from "./indexed-db";
+import { legacySettings, withMigratedTheme } from "./legacy-fixtures";
 import { BACKUP_LIMIT, decodeBackup, decodeSnapshot, encodeBackup } from "./snapshot";
 import { commitWorkspace, loadWorkspace } from "./workspace";
 
@@ -25,7 +26,7 @@ function withoutPositions(snapshot: Snapshot) {
 
 function legacy(version: 1 | 2 = 1) {
   const { snapshot } = fixture();
-  const { discordExport: _phase3, ...settings } = snapshot.durable.settings;
+  const { discordExport: _phase3, ...settings } = legacySettings(snapshot.durable.settings);
   return {
     ...snapshot, version, session: { ...snapshot.session, version: 1, queue: withoutPositions(snapshot) },
     durable: { ...snapshot.durable, version, catalog: [], settings },
@@ -34,7 +35,7 @@ function legacy(version: 1 | 2 = 1) {
 
 /** What migrating that earlier data produces: the same data, and no return positions to invent. */
 function migrated(snapshot: Snapshot): Snapshot {
-  return { ...snapshot, session: { ...snapshot.session, queue: withoutPositions(snapshot) } };
+  return withMigratedTheme({ ...snapshot, session: { ...snapshot.session, queue: withoutPositions(snapshot) } });
 }
 
 function seedRaw(name: string, raw: unknown, databaseVersion = 1): Promise<void> {
@@ -130,7 +131,7 @@ test("new session preserves directory and settings while fresh backup round-trip
 test("rejects broken JSON, unknown versions, extra fields, and oversized files", () => {
   expect(() => decodeBackup("{")).toThrow(/valid JSON/);
   expect(() => decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 9, snapshot: {} }))).toThrow(/format version/);
-  expect(() => decodeSnapshot({ ...fixture().snapshot, version: 7 })).toThrow(/schema version/);
+  expect(() => decodeSnapshot({ ...fixture().snapshot, version: 8 })).toThrow(/schema version/);
   expect(() => decodeSnapshot({ ...fixture().snapshot, unknown: true })).toThrow(/invalid structure/);
   expect(() => decodeBackup("x".repeat(BACKUP_LIMIT + 1))).toThrow(/5 MiB/);
 });

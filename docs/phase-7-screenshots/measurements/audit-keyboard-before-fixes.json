@@ -1,0 +1,180 @@
+{
+ "log": [
+  {
+   "step": "Tab from the library heading reaches New palette",
+   "focus": "button[button] New palette",
+   "dialog": null,
+   "ring": true,
+   "ok": true
+  },
+  {
+   "info": "tab stops from the library heading to New palette",
+   "count": 14,
+   "first": [
+    "Duplicate Laurel",
+    "Duplicate Graphite",
+    "Duplicate Discord-inspired",
+    "Duplicate Burning Troy"
+   ],
+   "reachedDuplicateButtons": 13
+  },
+  {
+   "step": "New palette opens with focus on the Name field",
+   "focus": "input[text] Name",
+   "dialog": "New palette",
+   "ring": true,
+   "ok": true
+  },
+  {
+   "info": "Tab x70 in the editor",
+   "leftTheDialog": false,
+   "escapedTo": null
+  },
+  {
+   "info": "Shift+Tab x25 in the editor",
+   "stillInDialog": true
+  },
+  {
+   "info": "invalid hex",
+   "ariaInvalid": "true",
+   "saveDisabled": true,
+   "checks": "Fix. Give the palette a name.Fix. Dark accent must be a color like #1A2B3C.",
+   "live": "polite"
+  },
+  {
+   "info": "Enter in an invalid field leaves the dialog open and the palette unsaved",
+   "stillOpen": true
+  },
+  {
+   "step": "Escape from New palette returns focus to New palette",
+   "focus": "button[button] New palette",
+   "dialog": null,
+   "ring": true,
+   "ok": true
+  },
+  {
+   "step": "Tab from Name goes to the first color field",
+   "focus": "input[text] Dark canvas",
+   "dialog": "New palette",
+   "ring": true,
+   "ok": true
+  },
+  {
+   "info": "Enter in the Name field saved the palette",
+   "savedByEnter": true
+  },
+  {
+   "step": "After saving, focus is on the New palette button (the opener)",
+   "focus": "button[button] New palette",
+   "dialog": null,
+   "ring": true,
+   "ok": true
+  },
+  {
+   "step": "Edit opens with focus on Name",
+   "focus": "input[text] Name",
+   "dialog": "Edit palette",
+   "ring": true,
+   "ok": true
+  },
+  {
+   "step": "Cancel from Edit returns focus to the Edit button",
+   "focus": "button[button] Edit Keyboard palette",
+   "dialog": null,
+   "ring": true,
+   "ok": true
+  },
+  {
+   "step": "Save from Duplicate returns focus to the Duplicate button",
+   "focus": "button[button] Duplicate Palimpsest",
+   "dialog": null,
+   "ring": true,
+   "ok": true
+  },
+  {
+   "info": "ArrowDown x2 on the Troy Saga palette select",
+   "value": "laurel"
+  },
+  {
+   "step": "The select keeps focus after assigning",
+   "focus": "select[select-one] Troy Saga paletteBuilt in, or the foundationLaur",
+   "dialog": null,
+   "ring": true,
+   "ok": true
+  },
+  {
+   "step": "Delete confirmation opens on Keep palette (the safe choice)",
+   "focus": "button[button] Keep palette",
+   "dialog": "Delete Keyboard palette?",
+   "ring": true,
+   "ok": true
+  },
+  {
+   "step": "Escape from the delete dialog returns focus to Delete",
+   "focus": "button[button] Delete Keyboard palette",
+   "dialog": null,
+   "ring": true,
+   "ok": true
+  },
+  {
+   "step": "Tab reaches Delete palette",
+   "focus": "button[button] Delete palette",
+   "dialog": "Delete Keyboard palette?",
+   "ring": true,
+   "ok": true
+  },
+  {
+   "step": "After deleting, focus lands somewhere sensible rather than on the document body",
+   "focus": "(document body)",
+   "dialog": null,
+   "ring": null,
+   "ok": false
+  },
+  {
+   "step": "Songs: the section palette select is reachable and keeps focus",
+   "focus": "select[select-one] Troy Saga paletteBuilt in, or the foundationLaur",
+   "dialog": null,
+   "ring": true,
+   "ok": true
+  },
+  {
+   "info": "Appearance popover opens with focus inside it",
+   "inPopover": true,
+   "at": "Appearance"
+  },
+  {
+   "step": "Arrow keys move through the appearance radios",
+   "focus": "div Appearance",
+   "dialog": null,
+   "ring": true,
+   "ok": false
+  },
+  {
+   "step": "Escape closes the popover and focus returns to Appearance",
+   "focus": "button[button] Appearance",
+   "dialog": null,
+   "ring": true,
+   "ok": true
+  }
+ ],
+ "problems": [
+  {
+   "step": "After deleting, focus lands somewhere sensible rather than on the document body",
+   "focus": {
+    "body": true,
+    "name": "(document body)"
+   }
+  },
+  {
+   "step": "Arrow keys move through the appearance radios",
+   "focus": {
+    "tag": "div",
+    "name": "Appearance",
+    "ring": true,
+    "dialog": null,
+    "outline": "solid 2px",
+    "body": false
+   }
+  }
+ ]
+}

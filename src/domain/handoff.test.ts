@@ -99,7 +99,7 @@ describe("importing a snapshot", () => {
     ], ["z", "b"], ["a"]);
     return {
       session: { ...base.session, performance: { mode: "solo", songId: "epic:song:monster", cast: [], customRoles: [] } },
-      version: 6,
+      version: 7,
       durable: { ...base.durable,
         templates: [{ id: "t", name: "Mine", markdown: "{{current}}" }],
         settings: { ...base.durable.settings, readinessDurationMs: 45_000, discordExport: { templateId: "t" } },

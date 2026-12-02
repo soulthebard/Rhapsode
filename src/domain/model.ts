@@ -145,9 +145,55 @@ export interface Settings {
   readonly holdReturn?: HoldReturn;
   readonly wheelSound: boolean;
   readonly externalWheelUrl?: string;
-  readonly theme:
-    | { readonly mode: "adaptive" | "neutral" }
-    | { readonly mode: "fixed"; readonly themeId: string };
+  readonly theme: ThemeSettings;
+}
+
+/** The four base colors of a palette in one appearance, and its optional expressive secondary accent. */
+export interface PaletteColors {
+  readonly canvas: string;
+  readonly surface: string;
+  readonly accent: string;
+  readonly foreground: string;
+  readonly secondary?: string;
+}
+
+/** A palette the manager made. Its ID always starts with `custom:`, so it can never collide with a built-in one. */
+export interface CustomPalette {
+  readonly id: string;
+  readonly name: string;
+  readonly dark: PaletteColors;
+  /** Absent means the light appearance is derived from the dark one. */
+  readonly light?: PaletteColors;
+}
+
+export type ThemeAppearance = "system" | "light" | "dark";
+export type ThemeIntensity = "subtle" | "tinted" | "immersive";
+
+/**
+ * The saved theme (docs/phase-7.md). It is the only place theme choices are stored, as part of the durable
+ * settings, so backups and migrations carry it. The public song wheel never reads it.
+ */
+export type ThemeSettings = {
+  readonly appearance: ThemeAppearance;
+  readonly intensity: ThemeIntensity;
+  /** The intensity used in fullscreen. `inherit` follows `intensity`. */
+  readonly fullscreenIntensity: "inherit" | ThemeIntensity;
+  /** The core foundation: what Tinted and Subtle blend toward, and what Adaptive uses when a song has no palette. */
+  readonly base: "laurel" | "graphite" | "discord-inspired";
+  /** Palette IDs the manager assigned to sections, by section ID. They take precedence over the built-in pairing. */
+  readonly sectionPalettes: Readonly<Record<string, string>>;
+  readonly customPalettes: readonly CustomPalette[];
+} & (
+  | { readonly mode: "adaptive" | "neutral" }
+  | { readonly mode: "fixed"; readonly themeId: string }
+);
+
+/** The theme of a new installation. Saved data from before Phase 7 migrates to `dark`, the only appearance it had. */
+export function defaultTheme(): ThemeSettings {
+  return {
+    mode: "adaptive", appearance: "system", intensity: "tinted", fullscreenIntensity: "immersive",
+    base: "laurel", sectionPalettes: {}, customPalettes: [],
+  };
 }
 
 export interface Session {
@@ -173,14 +219,15 @@ export interface SettingsV3 extends Settings {
 /**
  * The current schema. Version 4 added the optional list styles on templates. Version 5 removed the
  * mention format, which no longer has a purpose. Version 6 added held-singer return positions, the song
- * performance and its cast, completed-song history, and the catalog the manager has added to. Versions 1
- * to 5 migrate to it without losing anything.
+ * performance and its cast, completed-song history, and the catalog the manager has added to. Version 7
+ * widened the theme setting (appearance, intensities, base, section palettes and custom palettes). Versions 1
+ * to 6 migrate to it without losing anything.
  */
 export interface Snapshot {
-  readonly version: 6;
+  readonly version: 7;
   readonly session: Session;
   readonly durable: {
-    readonly version: 6;
+    readonly version: 7;
     readonly directory: readonly Singer[];
     readonly catalog: CatalogData;
     readonly templates: readonly ExportTemplate[];
@@ -198,12 +245,12 @@ export function emptySession(): Session {
 
 export function emptySnapshot(): Snapshot {
   return {
-    version: 6,
+    version: 7,
     session: emptySession(),
     durable: {
-      version: 6, directory: [], catalog: emptyCatalog(), templates: [],
+      version: 7, directory: [], catalog: emptyCatalog(), templates: [],
       settings: {
-        readinessDurationMs: 120_000, wheelSound: false, theme: { mode: "adaptive" },
+        readinessDurationMs: 120_000, wheelSound: false, theme: defaultTheme(),
         discordExport: {},
       },
     },

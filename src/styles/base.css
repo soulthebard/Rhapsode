@@ -24,7 +24,7 @@
   --content-max: 105rem;
   --dashboard-gap: 0.5rem;
   --feedback-time: 120ms;
-  color-scheme: dark;
+  color-scheme: dark; /* theme.css follows the appearance */
   font-family: var(--font-ui);
   background: var(--color-canvas);
   color: var(--color-foreground);

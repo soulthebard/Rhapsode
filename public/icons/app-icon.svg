@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <title>Rhapsode</title>
+  <rect width="120" height="120" rx="26" fill="#202220"/>
+  <path transform="translate(60 60) scale(1.16) translate(-60 -59)" d="M29 23 L23 48 Q23 77 60 95 Q97 77 97 48 L91 23 M26 40 H94 M46 41 V76 M60 41 V84 M74 41 V76" fill="none" stroke="#D5BF96" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

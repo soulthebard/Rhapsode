@@ -7,6 +7,7 @@ import type { Snapshot } from "../domain/model";
 import { addToSession, chooseSong, commitCast, updateCatalog, updateQueue } from "../domain/session-actions";
 import type { SessionResult } from "../domain/session-actions";
 import { readSnapshot, writeSnapshot } from "./indexed-db";
+import { legacySettings, migratedTheme } from "./legacy-fixtures";
 import { decodeSessionFile, decodeSessionFragment, encodeSessionFile, encodeSessionLink, sessionFragment } from "./session-handoff";
 import { decodeBackup, decodeSnapshot, encodeBackup } from "./snapshot";
 import { commitWorkspace, loadWorkspace } from "./workspace";
@@ -101,7 +102,7 @@ describe("the return preference", () => {
   test("version 5 data has none and may not carry one", () => {
     const { snapshot } = populated();
     const old = { version: 5, session: { version: 1, performedSongIds: [], performance: { mode: "unspecified" }, queue: { active: [], held: [] } },
-      durable: { ...snapshot.durable, version: 5, catalog: [], directory: [], settings: { ...snapshot.durable.settings, holdReturn: "next" } } };
+      durable: { ...snapshot.durable, version: 5, catalog: [], directory: [], settings: { ...legacySettings(snapshot.durable.settings), holdReturn: "next" } } };
     expect(() => decodeSnapshot(old)).toThrow(/invalid values/);
   });
 });
@@ -116,20 +117,20 @@ describe("earlier saved data", () => {
       session: { version: 1, performedSongIds: [], performance: { mode: "unspecified" }, queue: {
         active: session.queue.active, held: session.queue.held.map(({ heldFrom: _held, ...entry }) => entry),
       } },
-      durable: { ...durable, version: 5, catalog: [] },
+      durable: { ...durable, version: 5, catalog: [], settings: legacySettings(durable.settings) },
     };
   }
 
   test("a version 5 record opens with everything intact, adds no positions, and is not rewritten by reading", async () => {
     const old = version5();
     const migrated = decodeSnapshot(old);
-    expect(migrated.version).toBe(6);
+    expect(migrated.version).toBe(7);
     expect(migrated.session.queue.active).toEqual(old.session.queue.active);
     expect(migrated.session.queue.held).toEqual(old.session.queue.held);
     expect(migrated.session.queue.held[0]).not.toHaveProperty("heldFrom");
     expect(migrated.durable.directory).toEqual(old.durable.directory);
     expect(migrated.durable.templates).toEqual(old.durable.templates);
-    expect(migrated.durable.settings).toEqual(old.durable.settings);
+    expect(migrated.durable.settings).toEqual({ ...old.durable.settings, theme: migratedTheme() });
     expect(migrated.durable.catalog).toEqual({ musicals: [], sagas: [], characters: [], songs: [] });
     expect(migrated.session.performance).toEqual({ mode: "unspecified" });
     const name = crypto.randomUUID();
@@ -278,7 +279,7 @@ describe("scheduled removal marks", () => {
       active: snapshot.session.queue.active.map((entry) => ({ ...entry, finalTurn })) } } });
     expect(() => decodeSnapshot(bad(false))).toThrow(/malformed/);
     expect(() => decodeSnapshot(bad("yes"))).toThrow(/malformed/);
-    const old = { ...snapshot, version: 5, session: { ...snapshot.session, version: 1, performance: { mode: "unspecified" } }, durable: { ...snapshot.durable, version: 5, catalog: [] } };
+    const old = { ...snapshot, version: 5, session: { ...snapshot.session, version: 1, performance: { mode: "unspecified" } }, durable: { ...snapshot.durable, version: 5, catalog: [], settings: legacySettings(snapshot.durable.settings) } };
     expect(() => decodeSnapshot(old)).toThrow(/malformed/);
   });
 
@@ -344,7 +345,7 @@ describe("the name shown on the dashboard", () => {
     expect(() => decodeSnapshot(withChoice("Captain Pancakes", []))).toThrow(/invalid values/);
     const { durable, session } = withChoice("Captain Pancakes");
     const old = { version: 5, session: { ...session, version: 1, performedSongIds: [], queue: { active: [], held: [] }, performance: { mode: "unspecified" } },
-      durable: { ...durable, version: 5, catalog: [] } };
+      durable: { ...durable, version: 5, catalog: [], settings: legacySettings(durable.settings) } };
     expect(() => decodeSnapshot(old)).toThrow(/invalid values/);
   });
 

@@ -1,11 +1,14 @@
 import { identityKey, isDiscordUserId, normalizeAlias, normalizeUsername } from "../domain/identity";
 import { isTemplateLists } from "../domain/list-style";
 import { catalogProblems, effectiveCatalog, searchKey } from "../domain/catalog";
+import { defaultTheme } from "../domain/model";
 import type {
-  CastRole, CustomRole, CatalogData, Character, ExportTemplate, Musical, Performance, Queue, QueueEntry, Saga, SettingsV3, Singer, Snapshot, Song,
+  CastRole, CustomRole, CatalogData, Character, CustomPalette, ExportTemplate, Musical, PaletteColors, Performance, Queue, QueueEntry, Saga,
+  SettingsV3, Singer, Snapshot, Song, ThemeSettings,
 } from "../domain/model";
+import { CUSTOM_PREFIX, THEME_LIMITS } from "../domain/theme-settings";
 
-type Version = 1 | 2 | 3 | 4 | 5 | 6;
+type Version = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export const BACKUP_LIMIT = 5 * 1024 * 1024;
 const FORMAT = "rhapsode-backup";
@@ -140,16 +143,58 @@ function template(value: unknown, version: Version): value is ExportTemplate {
     (value.lists === undefined || isTemplateLists(value.lists));
 }
 
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+const APPEARANCES = ["system", "light", "dark"];
+const INTENSITIES = ["subtle", "tinted", "immersive"];
+
+function paletteColors(value: unknown): value is PaletteColors {
+  return isRecord(value, ["canvas", "surface", "accent", "foreground", "secondary"]) &&
+    ["canvas", "surface", "accent", "foreground"].every((key) => typeof value[key] === "string" && HEX.test(value[key])) &&
+    (value.secondary === undefined || (typeof value.secondary === "string" && HEX.test(value.secondary)));
+}
+
+function customPalette(value: unknown): value is CustomPalette {
+  return isRecord(value, ["id", "name", "dark", "light"]) && text(value.id) && value.id.startsWith(CUSTOM_PREFIX) &&
+    value.id.length <= THEME_LIMITS.idLength && text(value.name) && value.name.length <= THEME_LIMITS.nameLength &&
+    paletteColors(value.dark) && (value.light === undefined || paletteColors(value.light));
+}
+
+/**
+ * Before version 7 the theme held only a mode and, for Fixed, a palette. That data keeps the dark appearance it was
+ * always shown in, as the default for new installations does not apply to saved data. Version 7 holds every choice.
+ */
+function theme(value: unknown, version: Version): ThemeSettings | undefined {
+  const fixed = isRecord(value) && value.mode === "fixed";
+  if (version < 7) {
+    if (!isRecord(value, ["mode", "themeId"])) return undefined;
+    if (fixed) return text(value.themeId) ? { ...defaultTheme(), appearance: "dark", mode: "fixed", themeId: value.themeId } : undefined;
+    return (value.mode === "adaptive" || value.mode === "neutral") && value.themeId === undefined ?
+      { ...defaultTheme(), appearance: "dark", mode: value.mode } : undefined;
+  }
+  if (!isRecord(value, ["mode", "themeId", "appearance", "intensity", "fullscreenIntensity", "base", "sectionPalettes", "customPalettes"])) return undefined;
+  const { mode, themeId, appearance, intensity, fullscreenIntensity, base, sectionPalettes, customPalettes } = value;
+  if (typeof appearance !== "string" || !APPEARANCES.includes(appearance) || typeof intensity !== "string" || !INTENSITIES.includes(intensity) ||
+      typeof fullscreenIntensity !== "string" || !["inherit", ...INTENSITIES].includes(fullscreenIntensity) || (base !== "laurel" && base !== "graphite" && base !== "discord-inspired") ||
+      !isRecord(sectionPalettes) || Object.keys(sectionPalettes).length > THEME_LIMITS.sectionPalettes ||
+      !Object.entries(sectionPalettes).every(([section, id]) => text(section) && text(id) && id.length <= THEME_LIMITS.idLength) ||
+      !list(customPalettes, customPalette) || customPalettes.length > THEME_LIMITS.customPalettes || !unique(customPalettes, (item) => item.id)) return undefined;
+  const common = {
+    appearance: appearance as ThemeSettings["appearance"], intensity: intensity as ThemeSettings["intensity"],
+    fullscreenIntensity: fullscreenIntensity as ThemeSettings["fullscreenIntensity"], base: base as ThemeSettings["base"],
+    sectionPalettes: sectionPalettes as Record<string, string>, customPalettes,
+  };
+  if (mode === "fixed") return text(themeId) ? { ...common, mode, themeId } : undefined;
+  return (mode === "adaptive" || mode === "neutral") && themeId === undefined ? { ...common, mode } : undefined;
+}
+
 function settings(value: unknown, version: Version): SettingsV3 | undefined {
   if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : []), ...(version >= 6 ? ["holdReturn"] : [])])) return undefined;
-  const { readinessDurationMs, wheelSound, externalWheelUrl, theme, holdReturn } = value;
+  const { readinessDurationMs, wheelSound, externalWheelUrl, holdReturn } = value;
   if (holdReturn !== undefined && holdReturn !== "end" && holdReturn !== "previous" && holdReturn !== "next") return undefined;
   if (typeof readinessDurationMs !== "number" || !Number.isSafeInteger(readinessDurationMs) ||
       readinessDurationMs <= 0 || typeof wheelSound !== "boolean" ||
-      (externalWheelUrl !== undefined && (!text(externalWheelUrl) || !/^https?:\/\/\S+$/i.test(externalWheelUrl))) ||
-      !isRecord(theme, ["mode", "themeId"])) return undefined;
-  const decodedTheme: SettingsV3["theme"] | undefined = theme.mode === "fixed" && text(theme.themeId) ? { mode: "fixed", themeId: theme.themeId } :
-    (theme.mode === "adaptive" || theme.mode === "neutral") && theme.themeId === undefined ? { mode: theme.mode } : undefined;
+      (externalWheelUrl !== undefined && (!text(externalWheelUrl) || !/^https?:\/\/\S+$/i.test(externalWheelUrl)))) return undefined;
+  const decodedTheme = theme(value.theme, version);
   if (!decodedTheme) return undefined;
   // Data from before the setting existed keeps the plain usernames it was always exported with.
   // The default for new installations does not apply to saved data.
@@ -220,7 +265,7 @@ function legacyPerformance(value: unknown, singerIds: ReadonlySet<string>): Perf
 export function decodeSnapshot(value: unknown): Snapshot {
   if (!isRecord(value) || !("version" in value)) throw new SnapshotError("The saved snapshot has an invalid structure.");
   const { version, session, durable } = value;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
   if (!isRecord(value, ["version", "session", "durable"])) throw new SnapshotError("The saved snapshot has an invalid structure.");
   if (!isRecord(session, ["version", "queue", "performance", "performedSongIds"]) ||
       !isRecord(durable, ["version", "directory", "catalog", "templates", "settings"])) {
@@ -286,9 +331,9 @@ export function decodeSnapshot(value: unknown): Snapshot {
   }
   if (!unique(durable.templates, (item) => item.id)) throw new SnapshotError("The templates contain duplicate IDs.");
   return {
-    version: 6,
+    version: 7,
     session: { version: 2, queue: session.queue, performance: settled, performedSongIds: session.performedSongIds },
-    durable: { version: 6, directory, catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
+    durable: { version: 7, directory, catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
   };
 }
 

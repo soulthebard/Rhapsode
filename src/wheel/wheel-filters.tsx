@@ -9,7 +9,7 @@ import { filterSongs } from "../domain/catalog";
 import type { Song } from "../domain/model";
 import type { CheckState, WheelPool, WheelScope } from "../domain/wheel";
 import { checkState, clearAll, selectAll, setScope, setSkipPerformed, setSongs, tally } from "../domain/wheel";
-import { sectionColor } from "../domain/wheel-palette";
+import { useSectionColor } from "./section-colors";
 import { Icon } from "../ui/icons";
 import { WheelLinkRow } from "./wheel-link-row";
 
@@ -43,6 +43,7 @@ export function WheelFilters({ catalog, pool, disabled, change, performedCount }
   /** Songs already performed this session, when there is a session. The skip option is offered only then. */
   performedCount: number | undefined;
 }) {
+  const colorOf = useSectionColor();
   const [text, setText] = useState("");
   const [charactersOpen, setCharactersOpen] = useState(false);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(catalog.musicals.map(({ id }) => id)));
@@ -117,7 +118,7 @@ export function WheelFilters({ catalog, pool, disabled, change, performedCount }
                     aria-label={`${sectionOpen ? "Hide" : "Show"} songs in ${section.title}`} onClick={() => toggleOpen(section.id)}>
                     <Icon name={sectionOpen ? "chevron-down" : "chevron-right"} />
                   </button>
-                  <span className="wheel-swatch" style={{ background: sectionColor(section.id, section.official) }} aria-hidden="true" />
+                  <span className="wheel-swatch" style={{ background: colorOf(section.id, section.official) }} aria-hidden="true" />
                   {scopeCheck({ kind: "section", id: section.id }, section.official ? section.title : `${section.title} (unofficial)`)}
                 </div>
                 {sectionOpen && <ul>

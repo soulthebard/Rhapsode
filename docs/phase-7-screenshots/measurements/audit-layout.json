@@ -1,0 +1,97 @@
+{
+ "header": [
+  {
+   "width": 320,
+   "headerBefore": 96,
+   "toggle": [
+    32,
+    32
+   ],
+   "headerHeight": 96,
+   "overflowX": 0,
+   "toggleInside": true,
+   "appearance": "light"
+  },
+  {
+   "width": 390,
+   "headerBefore": 96,
+   "toggle": [
+    32,
+    32
+   ],
+   "headerHeight": 96,
+   "overflowX": 0,
+   "toggleInside": true,
+   "appearance": "light"
+  },
+  {
+   "width": 600,
+   "headerBefore": 56,
+   "toggle": [
+    32,
+    32
+   ],
+   "headerHeight": 56,
+   "overflowX": 0,
+   "toggleInside": true,
+   "appearance": "light"
+  },
+  {
+   "width": 768,
+   "headerBefore": 56,
+   "toggle": [
+    32,
+    32
+   ],
+   "headerHeight": 56,
+   "overflowX": 0,
+   "toggleInside": true,
+   "appearance": "light"
+  },
+  {
+   "width": 1024,
+   "headerBefore": 56,
+   "toggle": [
+    32,
+    32
+   ],
+   "headerHeight": 56,
+   "overflowX": 0,
+   "toggleInside": true,
+   "appearance": "light"
+  },
+  {
+   "width": 1280,
+   "headerBefore": 56,
+   "toggle": [
+    32,
+    32
+   ],
+   "headerHeight": 56,
+   "overflowX": 0,
+   "toggleInside": true,
+   "appearance": "light"
+  }
+ ],
+ "focus": [
+  {
+   "appearance": "dark",
+   "outline": "solid 2px rgb(154, 199, 255)",
+   "offset": "2px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "canvas": "rgb(32, 34, 38)"
+  },
+  {
+   "appearance": "light",
+   "outline": "solid 2px rgb(102, 131, 168)",
+   "offset": "2px",
+   "bg": "rgba(0, 0, 0, 0)",
+   "canvas": "rgb(236, 238, 242)"
+  }
+ ],
+ "motion": {
+  "fadesStarted": 0,
+  "transition": "0s",
+  "appearance": "light"
+ }
+}

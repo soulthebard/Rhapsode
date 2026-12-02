@@ -2,30 +2,13 @@
  * Segment colors for the song wheel. A section keeps one color wherever it appears, and the color does not follow the
  * application theme, so the wheel looks the same under any palette. EPIC's nine sagas use the accents of its nine
  * approved saga palettes. A section without a palette, such as the Cut Song Saga or a manager's own, takes a
- * deterministic fallback, so the same section always has the same color.
+ * deterministic fallback, so the same section always has the same color. The pairing table is `SECTION_PALETTE` in theme.ts,
+ * which the adaptive theme uses too, and the wheel always uses the palette's dark accent, whatever appearance is showing.
  */
-import { PALETTES, contrast, mix } from "./theme";
-import type { PaletteId } from "./theme";
-
-/**
- * Which approved palette belongs to which EPIC saga. This is the pairing in the approved canonical palette table
- * (docs/ui-ux.md section 2.4, "EPIC / Troy" and so on), kept in one table so the theme work in Phase 7 uses the same
- * one. A test reads that table and compares it with this one.
- */
-const SAGA_PALETTE: Readonly<Record<string, PaletteId>> = {
-  "epic:saga:troy": "burning-troy",
-  "epic:saga:cyclops": "obsidian",
-  "epic:saga:ocean": "abyssal-tide",
-  "epic:saga:circe": "enchanted-orchid",
-  "epic:saga:underworld": "stygian-mist",
-  "epic:saga:thunder": "olympian-gold",
-  "epic:saga:wisdom": "athenian-azure",
-  "epic:saga:vengeance": "poseidons-trident",
-  "epic:saga:ithaca": "crimson-bow",
-};
+import { PALETTES, SECTION_PALETTE, contrast, mix } from "./theme";
 
 /** The nine saga colors in saga order, for a small picture of the wheel. */
-export const SAGA_COLORS: readonly string[] = Object.values(SAGA_PALETTE).map((id) => PALETTES[id].accent);
+export const SAGA_COLORS: readonly string[] = Object.values(SECTION_PALETTE).map((id) => PALETTES[id].accent);
 
 const DARK_TEXT = "#171A1C";
 const LIGHT_TEXT = "#F5F3EC";
@@ -51,9 +34,13 @@ export function fallbackColor(sectionId: string): string {
   return `#${[r, g, b].map((channel) => Math.round((channel + m) * 255).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
 }
 
-/** The base color of a section. Bundled sections that deliberately have no palette use the neutral. */
-export function sectionColor(sectionId: string, official: boolean): string {
-  const palette = SAGA_PALETTE[sectionId];
+/**
+ * The base color of a section: the accent of a palette the manager assigned to it, else its built-in palette's accent. Bundled
+ * sections that deliberately have no palette use the neutral.
+ */
+export function sectionColor(sectionId: string, official: boolean, assigned?: string): string {
+  if (assigned) return assigned;
+  const palette = Object.hasOwn(SECTION_PALETTE, sectionId) ? SECTION_PALETTE[sectionId] : undefined;
   if (palette) return PALETTES[palette].accent;
   return official ? fallbackColor(sectionId) : NEUTRAL;
 }
@@ -64,13 +51,20 @@ export interface SegmentPaint {
   readonly text: string;
 }
 
+/** The two softer label colors fall to about 4.0:1 on a mid-tone fill, so a fill they cannot serve gets pure black or white. */
+const LABEL_FLOOR = 4.5;
+const BLACK = "#000000";
+const WHITE = "#FFFFFF";
+
 /**
- * Alternating songs of one section differ slightly in depth, so neighbors stay apart without another hue. Whichever
- * text color has the higher contrast on the fill is used, and the lower of the two depths is never darker than the
- * text can read on.
+ * Alternating songs of one section differ slightly in depth, so neighbors stay apart without another hue. The label takes
+ * the softer dark or cream color with the higher contrast on the fill. A manager's own color can sit in the middle where
+ * neither reaches 4.5:1, and there pure black or white is used, which reaches at least 4.58:1 on any fill. A label
+ * therefore always meets the ordinary-text ratio, whatever color a section is given.
  */
 export function segmentPaint(base: string, alternate: boolean): SegmentPaint {
   const fill = alternate ? mix(base, "#1B1D1F", 0.16) : base;
-  const text = contrast(DARK_TEXT, fill) >= contrast(LIGHT_TEXT, fill) ? DARK_TEXT : LIGHT_TEXT;
-  return { fill, text };
+  const soft = contrast(DARK_TEXT, fill) >= contrast(LIGHT_TEXT, fill) ? DARK_TEXT : LIGHT_TEXT;
+  if (contrast(soft, fill) >= LABEL_FLOOR) return { fill, text: soft };
+  return { fill, text: contrast(BLACK, fill) >= contrast(WHITE, fill) ? BLACK : WHITE };
 }
