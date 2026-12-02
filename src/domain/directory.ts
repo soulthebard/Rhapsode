@@ -79,7 +79,7 @@ export function changeDirectory(
     const nickname = command.nickname.trim();
     if (nickname.length > 32 || /\p{C}/u.test(nickname)) return reject("Use up to 32 printable characters for the nickname.");
     const aliases = aliasesFor(command.aliases, username);
-    if (!aliases) return reject("Enter one username or legacy Name#1234 handle per alias line.");
+    if (!aliases) return reject("Enter one alias per line: 2–32 characters, without commas, quotes, @, < or >.");
     const edited: Singer = {
       id: sourceId, username, aliases,
       ...(discordUserId ? { discordUserId } : {}), ...(nickname ? { nickname } : {}),

@@ -292,3 +292,34 @@ describe("scheduled removal marks", () => {
     expect(() => decodeSessionFile(JSON.stringify(falseMark))).toThrow();
   });
 });
+
+describe("free-form aliases", () => {
+  const withAliases = (aliases: string[]): Snapshot => {
+    const { snapshot } = populated();
+    return { ...snapshot, durable: { ...snapshot.durable, directory: snapshot.durable.directory.map((singer, index) => index === 0 ? { ...singer, aliases } : singer) } };
+  };
+
+  test("saved with spaces, accents, other scripts and emoji, they survive a backup and a refresh", async () => {
+    const snapshot = withAliases(["Soul the Bard", "Captain Pancakes", "✨ Athena ✨", "José", "The Real Odysseus", "bobby.h", "Old Name#1234"]);
+    expect(decodeBackup(encodeBackup(snapshot))).toEqual(snapshot);
+    const name = crypto.randomUUID();
+    await commitWorkspace(name, undefined, { snapshot, history: [] });
+    expect(await loadWorkspace(name)).toMatchObject({ snapshot });
+  });
+
+  test("aliases saved by every earlier version are still valid and read exactly as before", () => {
+    const earlier = ["bobby.h", "old.handle", "Old Name#1234", "Last, First#4321"];
+    const snapshot = withAliases(earlier);
+    expect(decodeSnapshot(JSON.parse(JSON.stringify(snapshot))).durable.directory[0]?.aliases).toEqual(earlier);
+  });
+
+  test("a record is refused when an alias is not in the form that is saved, or breaks the rules", () => {
+    for (const bad of ["Soul,Bard", "  padded  ", "Two  spaces", "x", "a@b", "<tag>", "n".repeat(33), `zero${String.fromCharCode(0x200b)}width`]) {
+      expect(() => decodeSnapshot(withAliases([bad]))).toThrow(/invalid values/);
+    }
+  });
+
+  test("two aliases that differ only by case or spacing are one alias", () => {
+    expect(() => decodeSnapshot(withAliases(["Captain Pancakes", "captain pancakes"]))).toThrow(/invalid values/);
+  });
+});

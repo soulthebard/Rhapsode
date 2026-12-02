@@ -12,10 +12,35 @@ export function isDiscordUserId(input: string): boolean {
   return /^[1-9][0-9]{0,19}$/.test(input);
 }
 
+/** Characters an alias cannot hold: controls, invisible or direction-changing marks, and the ones that break entry lists. */
+const ALIAS_FORBIDDEN = /[\p{Cc}\p{Cs}\u2028\u2029\u200B\u2060\uFEFF\u202A-\u202E\u2066-\u2069,"\u201C\u201D<>@]/u;
+
+/**
+ * A free-form alias: a nickname or display name with spaces, accents, other scripts, or emoji, such as
+ * "Captain Pancakes" or "✨ Athena ✨". It is 2 to 32 characters, in Unicode composed form, with runs of spaces
+ * reduced to one. It is only a way to find a singer. Usernames and Discord IDs keep their own strict rules.
+ */
+function displayName(alias: string): string | undefined {
+  if (ALIAS_FORBIDDEN.test(alias)) return undefined;
+  const name = alias.normalize("NFC").replace(/\s+/gu, " ").trim();
+  const length = [...name].length;
+  return length >= 2 && length <= 32 ? name : undefined;
+}
+
+/**
+ * What an alias is saved as. A Discord username and a legacy Name#1234 handle are read exactly as they always were,
+ * so every alias saved earlier is still valid and unchanged. Anything else that is a sensible display name is
+ * accepted as free-form text.
+ */
 export function normalizeAlias(input: string): string | undefined {
   const alias = input.trim().replace(/^@/, "");
   return normalizeUsername(input) ??
-    (/^[^@#\p{C}]{2,32}#[0-9]{4}$/u.test(alias) ? alias : undefined);
+    (/^[^@#\p{C}]{2,32}#[0-9]{4}$/u.test(alias) ? alias : displayName(alias));
+}
+
+/** The same folding the typed text of a search gets, so that "  captain   PANCAKES" finds "Captain Pancakes". */
+export function foldSearch(input: string): string {
+  return input.trim().replace(/^@/, "").normalize("NFC").replace(/\s+/gu, " ").toLowerCase();
 }
 
 export function identityKey(input: string): string | undefined {
@@ -23,11 +48,11 @@ export function identityKey(input: string): string | undefined {
 }
 
 export function searchDirectory(directory: readonly Singer[], input: string): readonly Singer[] {
-  const query = input.trim().replace(/^@/, "").toLowerCase();
+  const query = foldSearch(input);
   if (!query) return [];
   return directory.filter((singer) =>
     [singer.username, ...(singer.aliases ?? []), singer.discordUserId].some(
-      (value) => value?.toLowerCase().startsWith(query),
+      (value) => value !== undefined && foldSearch(value).startsWith(query),
     ),
   );
 }

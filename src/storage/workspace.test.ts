@@ -179,7 +179,7 @@ test("rejects broken references and malformed durable data before restoring a fi
   expect(() => decodeBackup(group([], [{ id: "x", name: "Odysseus", singerIds: [] }]))).toThrow(/repeats the name/);
   expect(() => decodeBackup(group([{ characterId: "epic:char:odysseus", singerIds: ["a", "a"] }]))).toThrow(/malformed/);
   expect(() => decodeBackup(backup({ ...snapshot, durable: { ...snapshot.durable,
-    directory: [{ id: "a", username: "alpha", aliases: ["no discriminator here"] }],
+    directory: [{ id: "a", username: "alpha", aliases: ["bad,alias"] }],
   } }))).toThrow(/invalid values/);
 });
 

@@ -143,7 +143,7 @@ describe("identity decisions", () => {
 
   test("explains invalid names and unknown legacy handles", () => {
     expect(only("two words")).toMatchObject({ kind: "invalid" });
-    expect(only("Stranger#0042")).toMatchObject({ kind: "invalid", message: expect.stringContaining("current username") });
+    expect(only("Stranger#0042")).toMatchObject({ kind: "invalid", message: expect.stringContaining("current Discord username") });
   });
 
   test("honours the separate Discord ID field of single entry", () => {

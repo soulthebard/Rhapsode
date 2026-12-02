@@ -55,8 +55,8 @@ Verified against a real version 4 record written by the previous production buil
 Executed on Windows, Node 26.9.0, 2026-12-01:
 
 - `npm run lint`, `npm run typecheck` (both projects) and `npm run build` pass.
-- `npm test`: **609 tests across 26 files** (494 across 20 before this phase).
-- `npm run test:browser`: **42 tests** (22 before), including five new workflows: Solo and Advance with Undo, a group cast saved and copied in the approved format and kept through Solo and a reload, Cancel, an empty cast, a failed copy with Retry copy, the return preference through a reload and a rotated queue, and a custom catalog song.
+- `npm test`: **626 tests across 26 files** (494 across 20 before this phase).
+- `npm run test:browser`: **43 tests** (22 before), including five new workflows: Solo and Advance with Undo, a group cast saved and copied in the approved format and kept through Solo and a reload, Cancel, an empty cast, a failed copy with Retry copy, the return preference through a reload and a rotated queue, and a custom catalog song.
 - Upgrade check from a real version 4 profile (a script kept outside the repository): the record is read without being rewritten, the queue, timer duration, theme, wheel link, three templates and announcement are unchanged, the first save leaves nothing else different, holding records position 2, a refresh keeps everything, and an earlier held singer still defaults to the end. No console error or outside request.
 - Screenshots of the Song panel, picker, Cut Song Saga filter, cast dialog (empty, filled), committed Group, Return popover, Settings, Songs screen, and 900, 700 and 390 px widths were inspected by me. They are for the owner's review and are not an approval.
 
@@ -115,6 +115,10 @@ Measured in headless Chromium against the previous build, with 14 waiting and 6 
 - **Song commitment.** A browser test drives the picker with a Group cast committed: searching, filtering and arrowing leave the saved record identical, picking and Cancel or Escape leave it identical, the selected song cannot be chosen again, and confirming a different song saves Solo with an empty cast.
 - **Screenshot observations** (not measurements): the panel scrolls inside itself when the picker is open in Group, so the first screenshot had the confirmation below the fold. That is why it moved next to the search. In neutral theme the primary buttons read pale, as elsewhere in the app.
 
+## Alias patch (public preview)
+
+Requested after deployment. Aliases and nicknames now accept free-form names such as "Soul the Bard", "Captain Pancakes", "✨ Athena ✨", "José" and "The Real Odysseus". The change is in one place, `normalizeAlias`: a username and a legacy handle are read exactly as before, so every alias saved earlier is still valid and unchanged, and only text that was refused before can now be accepted. Usernames and Discord IDs keep their strict rules, and a free-form name never becomes a new singer. Matching, autocomplete, the directory search and bulk entry fold typed text the same way (case, runs of spaces, composed accents), so "  JOSÉ  the" finds "José the Bard". Casting reuses the same resolver. An alias shared by two singers stays an ambiguity the manager resolves by choice. Covered by unit tests (including backup round trips, earlier aliases, and refusals) and a browser test that adds the five example names, finds them by autocomplete, adds them in bulk, and casts them.
+
 ## Escaping inspection
 
 My edit scripts lost backslashes three times (a timestamp pattern, a Markdown escape pattern and the cast-field pattern). All three were repaired the same session and are covered by tests. I then listed every added line containing a backslash in tracked files, and read every new file for the same, and found no other damage in code. The search found damage in a **committed** document: `docs/phase-3.md` had six stray backslashes before backticks, from an earlier session's edit script. They are removed in the working tree.
@@ -131,7 +135,7 @@ The catalog is used exactly as approved, and nothing was changed to resolve a do
 
 - A cast participant can be added by username, saved username or alias, or a saved Discord ID. An unsaved Discord ID needs the singer added in Singers first.
 - A role rename applies to every song of the musical that uses the role. A bundled role's new name stays when its song is restored. A custom performance role whose name later matches a song role is dropped when the catalog changes.
-- A nickname is added only for a new singer, and must be a valid alias (a username or a legacy Name#1234 handle), so a name with spaces is refused.
+- A nickname is added only for a new singer. An alias is a Discord username, a legacy Name#1234 handle, or a free-form name of 2 to 32 characters (spaces, accents, other scripts and emoji are fine, runs of spaces become one, and the text is stored in composed Unicode form). Commas, quotes, `@`, `<`, `>`, control characters and invisible or direction-changing marks are refused, so entry lists stay unambiguous. Two aliases that differ only by case or spacing are the same alias.
 - Choosing or casting is not covered by Undo, deliberately.
 - The cast announcement, mentions and the `{{cast}}` field have not been tried in a real Discord client. The [manual matrix](discord-feasibility.md) still applies.
 - Focus after saving a cast moves to the Group button by design, and was not checked with a screen reader. Layout was checked in headless Chromium and emulated touch, not on a physical device or other engines. WCAG conformance is not established.

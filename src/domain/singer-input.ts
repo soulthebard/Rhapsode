@@ -2,7 +2,7 @@
  * Single and bulk singer entry. Parsing and identity decisions live here, and
  * additions are checked against the same `addSingers` rules that commit them.
  */
-import { identityKey, isDiscordUserId, matchIdentity, normalizeAlias, normalizeUsername } from "./identity";
+import { foldSearch, identityKey, isDiscordUserId, matchIdentity, normalizeAlias, normalizeUsername } from "./identity";
 import type { Singer, Snapshot } from "./model";
 import { addSingers } from "./queue";
 import type { AddSinger } from "./queue";
@@ -37,7 +37,7 @@ export type SingerResolution =
   | { readonly kind: "needs-reading"; readonly whole: string; readonly parts: readonly string[] }
   | { readonly kind: "invalid"; readonly message: string };
 
-export const ALIAS_RULE = "Enter a nickname as a Discord username or a legacy Name#1234 handle, which is how aliases are saved.";
+export const ALIAS_RULE = "A nickname can be 2–32 characters: letters, numbers, spaces, accents, or emoji, without commas, quotes, @, < or >.";
 const USERNAME_RULE = "Usernames use 2–32 letters, numbers, underscores, or periods, without consecutive periods.";
 const MENTION = /^<@!?([0-9]+)>$/;
 const MENTION_RUN = /^(?:<@!?[0-9]+>\s*){2,}$/;
@@ -156,8 +156,8 @@ function resolveName(
 ): SingerResolution {
   const key = identityKey(text);
   if (key === undefined) {
-    const hint = /\s/.test(text.trim()) ? "Put a comma or a new line between singers." : USERNAME_RULE;
-    return { kind: "invalid", message: `Not a Discord username. ${hint}` };
+    const hint = /\s/.test(text.trim()) ? "Put a comma or a new line between singers, or add this name as an alias." : USERNAME_RULE;
+    return { kind: "invalid", message: `Not a Discord username or a saved alias. ${hint}` };
   }
   const match = matchIdentity(directory, key, discordUserId);
   if (match.kind === "match") {
@@ -173,7 +173,7 @@ function resolveName(
   }
   const username = normalizeUsername(text);
   if (username === undefined) {
-    return { kind: "invalid", message: "No saved singer has this legacy handle. Enter their current username." };
+    return { kind: "invalid", message: "No saved singer has this name or alias. Enter their current Discord username." };
   }
   return { kind: "new", username, ...(discordUserId ? { discordUserId } : {}) };
 }
@@ -354,9 +354,9 @@ export interface Suggestion {
  * so listing nickname matches here does not treat a nickname as identity.
  */
 export function suggestSingers(directory: readonly Singer[], input: string, limit = 8): readonly Suggestion[] {
-  const query = input.trim().replace(/^@/, "").toLowerCase();
+  const query = foldSearch(input);
   if (!query || query.includes(",") || query.includes("\n")) return [];
-  const starts = (value: string | undefined) => value?.toLowerCase().startsWith(query) === true;
+  const starts = (value: string | undefined) => value !== undefined && foldSearch(value).startsWith(query);
   const ranked = directory.flatMap((singer): { rank: number; suggestion: Suggestion }[] => {
     if (singer.discordUserId === query) return [{ rank: 0, suggestion: { singer, matched: { by: "id", value: query } } }];
     if (singer.username === query) return [{ rank: 1, suggestion: { singer } }];
