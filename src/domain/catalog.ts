@@ -77,9 +77,10 @@ export interface SongFilter {
 }
 
 /**
- * Songs in catalog order. Every word of the search must appear in the song's title, its saga, its musical, or one
- * of its roles. The Cut Song Saga is a saga like any other, so choosing it shows only its songs and choosing a
- * released saga never shows them.
+ * Songs in catalog order. Every word of the search must appear in the song's title, its section, its musical, or one
+ * of its roles. A section is whatever a musical groups its songs into: an act, a saga, or a manager's own grouping.
+ * Choosing one shows only its songs, so an unofficial section never mixes into an official one.
+ * (The stored records and their IDs still use the name saga, which is internal and unchanged.)
  */
 export function filterSongs(catalog: Catalog, filter: SongFilter = {}): readonly Song[] {
   const words = searchKey(filter.text ?? "").split(" ").filter(Boolean);
@@ -161,11 +162,11 @@ export function changeCatalog(
     }
     case "add-saga": {
       const title = cleanText(command.title, TITLE_LIMIT);
-      if (!title) return reject(`Enter a saga title of up to ${TITLE_LIMIT} characters.`);
-      if (!catalog.musical(command.musicalId)) return reject("Choose a musical for this saga.");
+      if (!title) return reject(`Enter a section title of up to ${TITLE_LIMIT} characters.`);
+      if (!catalog.musical(command.musicalId)) return reject("Choose a musical for this section.");
       if (idTaken(command.id)) return reject("The catalog changed. Try again.");
       if (catalog.sagas.some((saga) => saga.musicalId === command.musicalId && searchKey(saga.title) === searchKey(title))) {
-        return reject("This musical already has a saga with that title.");
+        return reject("This musical already has a section with that title.");
       }
       const order = Math.max(-1, ...catalog.sagas.filter((saga) => saga.musicalId === command.musicalId).map((saga) => saga.order)) + 1;
       const saga = { id: command.id, musicalId: command.musicalId, title, order, official: false };
@@ -182,9 +183,9 @@ export function changeCatalog(
         return done({ ...stored, musicals: stored.musicals.map((other) => other === musical ? { ...other, title } : other) }, "Title saved.");
       }
       const saga = stored.sagas.find(({ id }) => id === command.id);
-      if (!saga) return reject("This saga is no longer in the catalog.");
+      if (!saga) return reject("This section is no longer in the catalog.");
       if (catalog.sagas.some((other) => other.id !== saga.id && other.musicalId === saga.musicalId && searchKey(other.title) === searchKey(title))) {
-        return reject("This musical already has a saga with that title.");
+        return reject("This musical already has a section with that title.");
       }
       return done({ ...stored, sagas: stored.sagas.map((other) => other === saga ? { ...other, title } : other) }, "Title saved.");
     }
@@ -192,10 +193,10 @@ export function changeCatalog(
       const title = cleanText(command.title, TITLE_LIMIT);
       if (!title) return reject(`Enter a song title of up to ${TITLE_LIMIT} characters.`);
       const saga = catalog.saga(command.sagaId);
-      if (!saga) return reject("Choose a saga for this song.");
+      if (!saga) return reject("Choose a section for this song.");
       const existing = catalog.song(command.id);
       if (existing && existing.sagaId !== command.sagaId && isBuiltIn("songs", command.id, bundled)) {
-        return reject("A built-in song stays in its saga, so the official order does not change.");
+        return reject("A built-in song stays in its section, so the official order does not change.");
       }
       if (existing && existing.musicalId !== saga.musicalId) return reject("A song cannot move to another musical.");
       if (!existing && idTaken(command.id)) return reject("The catalog changed. Try again.");
@@ -250,8 +251,8 @@ export function changeCatalog(
       const kind = command.kind === "musical" ? "musicals" : command.kind === "saga" ? "sagas" : "songs";
       if (isBuiltIn(kind, command.id, bundled)) return reject("Built-in entries cannot be deleted.");
       if (!stored[kind].some(({ id }) => id === command.id)) return reject("This entry is no longer in the catalog.");
-      if (command.kind === "musical" && catalog.sagas.some(({ musicalId }) => musicalId === command.id)) return reject("Delete this musical's sagas first.");
-      if (command.kind === "saga" && catalog.songs.some(({ sagaId }) => sagaId === command.id)) return reject("Delete this saga's songs first.");
+      if (command.kind === "musical" && catalog.sagas.some(({ musicalId }) => musicalId === command.id)) return reject("Delete this musical's sections first.");
+      if (command.kind === "saga" && catalog.songs.some(({ sagaId }) => sagaId === command.id)) return reject("Delete this section's songs first.");
       return done({ ...stored, [kind]: stored[kind].filter(({ id }) => id !== command.id) }, "Deleted.");
     }
   }

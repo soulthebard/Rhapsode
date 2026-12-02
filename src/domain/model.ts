@@ -4,6 +4,11 @@ export interface Singer {
   readonly discordUserId?: string;
   readonly nickname?: string;
   readonly aliases?: readonly string[];
+  /**
+   * One of the aliases, shown on the dashboard in place of the username, which is then shown beside it. It changes
+   * only what is displayed here. Announcements still use the Discord ID, or the username when there is no ID.
+   */
+  readonly displayAlias?: string;
 }
 
 export interface QueueEntry {

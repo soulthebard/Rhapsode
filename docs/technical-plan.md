@@ -120,7 +120,7 @@ Implemented. See the [Phase 4.1 record](phase-4.1.md#template-schema).
 - Keep visible focus, logical tab order, semantic labels, and adequate contrast across themes.
 - Respect reduced-motion preferences. The wheel simplifies or eliminates substantial rotation while every spin keeps its fixed 3,000-millisecond duration and presents the selected result immediately at the end.
 - Target a useful half-monitor layout before optimizing for narrow mobile screens.
-- Do not encode saga identity only by color.
+- Do not encode section identity only by color.
 
 ## Open decisions
 
@@ -142,4 +142,4 @@ The linked records are authoritative.
 | Undo history size, and whether a reload clears it | 50 queue changes, cleared on reload. [Phase 2](phase-2.md#queue-and-directory) |
 | Return-from-hold shortcuts besides dragging | [Handoff 01 section 4.5](ui-ux.md#45-placement-and-holding) |
 | What happens when an export exceeds the message limit | A warning, with Copy still available. [Phase 3](phase-3.md#discord-announcement). Automatic splitting is still open, above |
-| Default saga palettes and Fixed theme choices | Handoff 01 [palettes](ui-ux.md#24-canonical-palettes-approved) and [theme modes](ui-ux.md#26-theme-modes-and-customization). [Phase 4](phase-4.md#theme) records the blend base. Adaptive theming and customization remain Phase 7 |
+| Default section palettes (EPIC's nine are named for its sagas) and Fixed theme choices | Handoff 01 [palettes](ui-ux.md#24-canonical-palettes-approved) and [theme modes](ui-ux.md#26-theme-modes-and-customization). [Phase 4](phase-4.md#theme) records the blend base. Adaptive theming and customization remain Phase 7 |

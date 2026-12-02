@@ -6,6 +6,7 @@
 import { useId, useState } from "react";
 import type { Catalog } from "./domain/catalog";
 import { rolesOf, searchKey } from "./domain/catalog";
+import { accessibleName, displayName } from "./domain/directory";
 import type { CustomRole, Singer, Snapshot } from "./domain/model";
 import { CUSTOM_ROLE_LIMIT } from "./domain/performance";
 import type { CastEdit } from "./domain/performance";
@@ -49,10 +50,11 @@ function SingerField({ roleName, singerIds, lookup, directory, add, remove, firs
   return <div className="cast-role__singers">
     {singerIds.length > 0 && <ul className="chips" aria-label={`Singers in ${roleName}`}>
       {singerIds.map((id) => {
-        const name = lookup(id)?.username ?? "Unknown singer";
+        const found = lookup(id);
+        const name = found ? displayName(found) : "Unknown singer";
         return <li key={id} className="chip">
-          <span>{name}</span>
-          <button type="button" className="chip__remove" aria-label={`Remove ${name} from ${roleName}`} onClick={() => remove(id)}>
+          <span title={found ? accessibleName(found) : undefined}>{name}{found?.displayAlias && <small className="chip__username">@{found.username}</small>}</span>
+          <button type="button" className="chip__remove" aria-label={`Remove ${found ? accessibleName(found) : name} from ${roleName}`} onClick={() => remove(id)}>
             <Icon name="close" />
           </button>
         </li>;

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { DragEvent, ReactNode } from "react";
+import { accessibleName } from "./domain/directory";
 import type { QueueEntry, Singer, Snapshot } from "./domain/model";
 import { FinalTurnBadge } from "./now-playing";
 import { SingerName } from "./singer-surfaces";
@@ -15,7 +16,7 @@ const EDGE = 32;
 export type RowAction =
   | { type: "reorder"; index: number }
   | { type: "hold" | "boot" | "mark-final" | "clear-final" };
-export type SurfaceKind = "move" | "details" | "correct" | "return";
+export type SurfaceKind = "move" | "details" | "edit" | "return";
 
 export function carriesEntry(event: DragEvent) {
   return event.dataTransfer.types.includes(DRAG_TYPE);
@@ -23,7 +24,7 @@ export function carriesEntry(event: DragEvent) {
 
 /** Pointer reordering. Keyboard and single-pointer users have the row menu instead. */
 function Grip({ entry, singer, onEnd }: { entry: QueueEntry; singer: Singer; onEnd: () => void }) {
-  return <span className="grip" draggable aria-hidden="true" title={`Drag ${singer.username} to a queue position`}
+  return <span className="grip" draggable aria-hidden="true" title={`Drag ${accessibleName(singer)} to a queue position`}
     onDragStart={(event) => {
       event.dataTransfer.setData(DRAG_TYPE, entry.id);
       event.dataTransfer.effectAllowed = "move";
@@ -99,7 +100,7 @@ export function QueuePanel({
     { label: entry.finalTurn ? "Cancel removal after turn" : "Remove after turn", icon: "user-x",
       onSelect: () => act(entry, { type: entry.finalTurn ? "clear-final" : "mark-final" }) },
     { label: "View singer details", onSelect: (trigger) => openSurface(entry, "details", trigger) },
-    { label: "Correct username…", icon: "pencil", onSelect: (trigger) => openSurface(entry, "correct", trigger) },
+    { label: "Edit singer…", icon: "pencil", onSelect: (trigger) => openSurface(entry, "edit", trigger) },
     "separator",
     { label: "Boot from session", icon: "user-x", danger: true, onSelect: () => act(entry, { type: "boot" }) },
   ];
@@ -146,7 +147,7 @@ export function QueuePanel({
               <Grip entry={entry} singer={singer} onEnd={clear} />
               <span className="row__position">{position}<span className="visually-hidden">{position === 1 ? ", next in line" : ""}</span></span>
               <span className="row__name"><SingerName singer={singer} directory={directory} />{entry.finalTurn && <FinalTurnBadge />}</span>
-              <Menu label={`Actions for ${singer.username}`} focusId={`row:${entry.id}`} items={[
+              <Menu label={`Actions for ${accessibleName(singer)}`} focusId={`row:${entry.id}`} items={[
                 { label: "Move to front", onSelect: () => act(entry, { type: "reorder", index: 1 }),
                   unavailable: position === 1 && "Already next in line." },
                 { label: "Move to bottom", onSelect: () => act(entry, { type: "reorder", index: active.length - 1 }),
@@ -188,9 +189,9 @@ export function QueuePanel({
                   <Grip entry={entry} singer={singer} onEnd={clear} />
                   <span className="row__name"><SingerName singer={singer} directory={directory} />{entry.finalTurn && <FinalTurnBadge />}</span>
                   <button type="button" className="button button--compact" data-focus={`held:${entry.id}`}
-                    aria-haspopup="dialog" aria-label={`Return ${singer.username}`}
+                    aria-haspopup="dialog" aria-label={`Return ${accessibleName(singer)}`}
                     onClick={(event) => openSurface(entry, "return", event.currentTarget)}>Return</button>
-                  <Menu label={`Actions for held singer ${singer.username}`} items={common(entry)}>
+                  <Menu label={`Actions for held singer ${accessibleName(singer)}`} items={common(entry)}>
                     <Icon name="ellipsis" />
                   </Menu>
                 </li>;

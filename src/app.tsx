@@ -241,7 +241,7 @@ export function App() {
         advanced ? "Queue advanced and announcement copied." : "Announcement copied.";
       patch({ phase: "idle", copyRetry: null, exportNotice: { tone: "success", text } });
       // The retry button leaves with the failure, so focus moves to the ordinary Copy button.
-      if (retried && !keepFocus) setFocusRequest({ ids: [cast ? "performance-copy" : "action-copy"] });
+      if (retried && !keepFocus) setFocusRequest({ ids: [cast ? "performance-group" : "action-copy"] });
       return;
     }
     const retryable = Boolean(result.text.trim());
@@ -424,7 +424,7 @@ export function App() {
       const singer = directory.find((record) => record.id === id);
       return singer ? singerLabel(singer) : id;
     };
-    const draft = { change: result, success: "Directory updated." };
+    const draft = { change: result, success: command.type === "edit" && command.confirmed ? "Singer updated." : "Directory updated." };
     const confirm = (title: string, button: string, text: string) => patch({ pending: { title, button, text, draft } });
     if (command.type === "delete") {
       const { queue, performance } = ready.snapshot.session;
@@ -443,7 +443,7 @@ export function App() {
         `Merge ${label(command.sourceId)} into ${label(command.targetId)}? One directory record will remain. If both are queued, the earlier active position takes precedence, then the earlier held position. A merge cannot be undone.`);
     } else {
       const previous = directory.find(({ id }) => id === command.id);
-      if (previous?.discordUserId && previous.discordUserId !== command.discordUserId.trim()) {
+      if (previous?.discordUserId && previous.discordUserId !== command.discordUserId.trim() && !command.confirmed) {
         confirm("Change this Discord ID?", "Change Discord ID",
           `Change the Discord ID on ${label(command.id)}? Verify the account before confirming.`);
       } else void save(draft);
@@ -473,15 +473,6 @@ export function App() {
     return undefined;
   }
 
-  function copyCast() {
-    if (!ready || blocked || busy.current) return;
-    const text = castTextOf(ready);
-    busy.current = true;
-    patch({ phase: "copying", exportNotice: { tone: "info", text: "Copying the cast…" } });
-    void copyText(text, writeClipboard).then((result) => reportCopy(result, false, false, false, "cast"))
-      .finally(() => { busy.current = false; });
-  }
-
   const catalog = useMemo(() => effectiveCatalog(ready?.snapshot.durable.catalog), [ready?.snapshot.durable.catalog]);
   const performanceActions: PerformanceActions = {
     catalog, disabled: blocked,
@@ -489,7 +480,6 @@ export function App() {
     clearSong: () => { if (ready) runSession(removeSong(ready.snapshot, ready.history), ["performance-song", "performance"]); },
     selectSolo: () => { if (ready) runSession(chooseSolo(ready.snapshot, ready.history), ["performance-solo"]); },
     openCast: () => { if (!blocked) setCastOpen(true); },
-    copyCast,
   };
 
   function catalogCommand(command: CatalogCommand): string | undefined {
@@ -871,7 +861,7 @@ export function App() {
             openAdd={() => { setAddResult(""); setAddOpen(true); }}
             addDraftCount={addDraft.text ? unfinishedEntries(ready.snapshot, addDraft) : 0}
             suppressSurfaces={!dashboardShown || modalOpen} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
-            importQueue={() => openImporter("queue")} performance={performanceActions} />
+            importQueue={() => openImporter("queue")} performance={performanceActions} editSinger={directoryCommand} />
           <ExportPanel message={announcement}
             previewMode={previewMode} setPreviewMode={setPreviewMode} notice={exportNotice} canRetry={copyRetry !== null}
             previewCollapsed={previewCollapsed} setPreviewCollapsed={(collapsed) => {

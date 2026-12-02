@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { Catalog } from "./domain/catalog";
-import type { QueueEntry, Snapshot } from "./domain/model";
+import { displayName } from "./domain/directory";
+import type { DirectoryCommand } from "./domain/directory";
+import type { QueueEntry, Singer, Snapshot } from "./domain/model";
 import type { QueueCommand } from "./domain/queue";
 import { survivorAfterRemoval } from "./domain/queue-feedback";
 import { sessionPlace } from "./domain/session-place";
@@ -11,7 +13,7 @@ import { PerformancePanel } from "./performance-panel";
 import type { CurrentAction } from "./now-playing";
 import { carriesEntry, DRAG_TYPE, QueuePanel } from "./queue-panel";
 import type { RowAction, SurfaceKind } from "./queue-panel";
-import { CorrectUsernameDialog, MovePopover, ReturnPopover, SingerDetails } from "./singer-surfaces";
+import { EditSingerDialog, MovePopover, ReturnPopover, SingerDetails } from "./singer-surfaces";
 
 /** Applies a queue command. Returns why it was refused, and otherwise saves it. */
 export type RunQueue = (command: QueueCommand, focus?: readonly string[]) => string | undefined;
@@ -26,11 +28,14 @@ export interface PerformanceActions {
   readonly clearSong: () => void;
   readonly selectSolo: () => void;
   readonly openCast: (trigger: HTMLElement) => void;
-  readonly copyCast: () => void;
 }
 
+const displayNameOf = (singer: Singer | undefined) => singer ? displayName(singer) : "Unknown singer";
+
 export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraftCount, openDirectory, suppressSurfaces,
-  holdingOpen, setHoldingOpen, importQueue, performance }: {
+  holdingOpen, setHoldingOpen, importQueue, performance, editSinger }: {
+  /** Saves edits to a singer's directory record. Returns why they were refused. */
+  editSinger: (command: Extract<DirectoryCommand, { type: "edit" }>) => string | undefined;
   performance: PerformanceActions;
   /** Opens the Discord announcement importer from the empty queue. */
   importQueue: () => void;
@@ -84,7 +89,7 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
   const targetSinger = singer(target ?? undefined);
   const place = targetSinger && sessionPlace(snapshot.session.queue, targetSinger.id);
   const waitingNames = (without?: string) => active.slice(1)
-    .filter(({ id }) => id !== without).map((entry) => singer(entry)?.username ?? "Unknown singer");
+    .filter(({ id }) => id !== without).map((entry) => displayNameOf(singer(entry)));
 
   function close(restore: boolean) {
     const anchor = surface?.anchor;
@@ -115,30 +120,29 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
         openSurface={(entry, kind, anchor) => setSurface({ entryId: entry.id, kind, anchor })} />
       <PerformancePanel catalog={performance.catalog} performance={snapshot.session.performance} directory={directory}
         current={singer(current)} disabled={performance.disabled} choose={performance.choose}
-        clearSong={performance.clearSong} selectSolo={performance.selectSolo} openCast={performance.openCast}
-        copyCast={performance.copyCast} />
+        clearSong={performance.clearSong} selectSolo={performance.selectSolo} openCast={performance.openCast} />
     </div>
 
     {!suppressSurfaces && surface && target && targetSinger && <>
       {surface.kind === "details" && <SingerDetails key={target.id} anchor={surface.anchor} singer={targetSinger}
         place={place} onClose={close} openDirectory={() => { setSurface(null); openDirectory(targetSinger.id); }} />}
-      {surface.kind === "move" && <MovePopover key={target.id} anchor={surface.anchor} username={targetSinger.username}
+      {surface.kind === "move" && <MovePopover key={target.id} anchor={surface.anchor} username={displayName(targetSinger)}
         // Moving the current singer promotes the next one, so positions describe the list after that.
         others={target === current ? waitingNames(next?.id) : waitingNames(target.id)}
-        note={target === current ? `${singer(next)?.username ?? "The next singer"} becomes the current singer.` : undefined}
+        note={target === current ? `${next ? displayNameOf(singer(next)) : "The next singer"} becomes the current singer.` : undefined}
         current={place?.where === "waiting" ? place.position : undefined} onClose={close}
         onMove={(index) => {
           setSurface(null);
           run({ type: "reorder", entryId: target.id, index }, [`row:${target.id}`, "current-more"]);
         }} />}
-      {surface.kind === "return" && <ReturnPopover key={target.id} anchor={surface.anchor} username={targetSinger.username}
+      {surface.kind === "return" && <ReturnPopover key={target.id} anchor={surface.anchor} username={displayName(targetSinger)}
         waiting={waitingNames()} hasCurrent={current !== undefined} entry={target} preference={snapshot.durable.settings.holdReturn} onClose={close}
         onReturn={(index) => {
           setSurface(null);
           run({ type: "return", entryId: target.id, index }, [`row:${target.id}`, "current-more", "add-singer"]);
         }} />}
-      {surface.kind === "correct" && <CorrectUsernameDialog key={target.id} singer={targetSinger} onClose={() => setSurface(null)}
-        apply={(username) => run({ type: "correct-username", entryId: target.id, username })} />}
+      {surface.kind === "edit" && <EditSingerDialog key={target.id} singer={targetSinger} onClose={() => setSurface(null)}
+        apply={editSinger} />}
     </>}
   </>;
 }

@@ -44,7 +44,7 @@ test("a nickname becomes an alias at once: autocomplete and casting find the sin
   const panel = page.getByRole("region", { name: "Song" });
   await panel.getByRole("combobox", { name: "Search songs" }).fill("charybdis");
   await panel.getByRole("option", { name: /^Charybdis/ }).click();
-  await panel.getByRole("button", { name: "Choose song" }).click();
+  await panel.getByRole("button", { name: "Confirm song" }).click();
   await panel.getByRole("button", { name: "Group" }).click();
   const cast = page.getByRole("dialog", { name: "Cast “Charybdis”" });
   const field = cast.getByRole("combobox", { name: "Add singer to Odysseus", exact: true });
@@ -133,7 +133,7 @@ test("nicknames with spaces, accents and emoji are accepted, and work in autocom
   const panel = page.getByRole("region", { name: "Song" });
   await panel.getByRole("combobox", { name: "Search songs" }).fill("charybdis");
   await panel.getByRole("option", { name: /^Charybdis/ }).click();
-  await panel.getByRole("button", { name: "Choose song" }).click();
+  await panel.getByRole("button", { name: "Confirm song" }).click();
   await panel.getByRole("button", { name: "Group" }).click();
   const cast = page.getByRole("dialog", { name: "Cast “Charybdis”" });
   const field = cast.getByRole("combobox", { name: "Add singer to Odysseus", exact: true });

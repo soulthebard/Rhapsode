@@ -1,7 +1,7 @@
 /** Scheduled removal: marking, the Advance confirmation, Undo, and what is saved. */
 import type { Page } from "@playwright/test";
 import {
-  clipboardAttempts, expect, expectQueue, nowPlaying, openSeededApp, savedRecord, setClipboardFailing, SEEDED_QUEUE, test,
+  clipboardAttempts, expect, expectMode, expectQueue, nowPlaying, openSeededApp, savedRecord, setClipboardFailing, SEEDED_QUEUE, test,
   undoButton,
 } from "./support/app";
 
@@ -131,8 +131,8 @@ test("with one singer left, removal empties the queue, and Undo brings them back
   const panel = page.getByRole("region", { name: "Song" });
   await panel.getByRole("combobox", { name: "Search songs" }).fill("monster");
   await panel.getByRole("option", { name: /^Monster/ }).click();
-  await panel.getByRole("button", { name: "Choose song" }).click();
-  await expect(panel.locator(".performance__state")).toHaveText("Solo");
+  await panel.getByRole("button", { name: "Confirm song" }).click();
+  await expectMode(panel, "Solo");
 
   await page.getByRole("button", { name: "Advance", exact: true }).click();
   await dialog(page).getByRole("button", { name: "Remove & Advance" }).click();
@@ -143,7 +143,7 @@ test("with one singer left, removal empties the queue, and Undo brings them back
   await undoButton(page).click();
   await expect(nowPlaying(page).getByRole("button", { name: "More actions for marrow.lark" })).toBeVisible();
   await expect(nowPlaying(page).getByText("Final turn")).toBeVisible();
-  await expect(panel.locator(".performance__state")).toHaveText("Solo");
+  await expectMode(panel, "Solo");
   expect((await savedRecord(page)).snapshot).toMatchObject({ session: { performedSongIds: [] } });
 });
 
@@ -156,17 +156,17 @@ test("with one singer and a song, Advance finishes the song, keeps the singer, a
   const panel = page.getByRole("region", { name: "Song" });
   await panel.getByRole("combobox", { name: "Search songs" }).fill("charybdis");
   await panel.getByRole("option", { name: /^Charybdis/ }).click();
-  await panel.getByRole("button", { name: "Choose song" }).click();
-  await expect(panel.locator(".performance__state")).toHaveText("Solo");
+  await panel.getByRole("button", { name: "Confirm song" }).click();
+  await expectMode(panel, "Solo");
   // The singer stays, so the timer is reset explicitly rather than by a new Now Playing.
   await page.getByRole("button", { name: "Start timer" }).click();
   await expect(nowPlaying(page).getByText("Running")).toBeVisible();
   await page.getByRole("button", { name: "Advance", exact: true }).click();
-  await expect(panel.locator(".performance__state")).toHaveText("Unspecified");
+  await expectMode(panel, "Unspecified");
   await expect(nowPlaying(page).getByText("Inactive")).toBeVisible();
   await expect(nowPlaying(page).getByRole("button", { name: "More actions for marrow.lark" })).toBeVisible();
   expect((await savedRecord(page)).snapshot).toMatchObject({ session: { performedSongIds: ["epic:song:charybdis"] } });
   await undoButton(page).click();
-  await expect(panel.locator(".performance__state")).toHaveText("Solo");
+  await expectMode(panel, "Solo");
   await setClipboardFailing(page, false);
 });

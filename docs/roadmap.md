@@ -132,7 +132,7 @@ Scope:
 
 - Implement the dashboard according to the Handoff 01 specification, within the [UI and UX direction](requirements.md#ui-and-ux-direction). The specification supplies the detailed layout scope and any further acceptance criteria.
 - Expand singer entry to meet the [singer input requirements](requirements.md#singer-input), reviewing and extending the existing bulk add.
-- Apply the visual foundations in Handoff 01. The owner's Phase 4 assignment on 2026-12-01 replaced the earlier instruction to keep the neutral prototype appearance. Adaptive saga theming, customization, and final branding belong to Phase 7.
+- Apply the visual foundations in Handoff 01. The owner's Phase 4 assignment on 2026-12-01 replaced the earlier instruction to keep the neutral prototype appearance. Adaptive section theming, customization, and final branding belong to Phase 7.
 
 Acceptance criteria:
 
@@ -230,8 +230,8 @@ This phase completes the embedded and standalone wheel functionality, and with i
 
 Scope:
 
-- Build an SVG wheel with saga colors, pointer, seeded/testable winner selection, animated rotation, and gradual deceleration.
-- Add musical, saga, and character filters; performed-song exclusion; custom include/exclude; optional sounds; and expanded/fullscreen mode.
+- Build an SVG wheel with section colors, pointer, seeded/testable winner selection, animated rotation, and gradual deceleration.
+- Add musical, section, and character filters; performed-song exclusion; custom include/exclude; optional sounds; and expanded/fullscreen mode.
 - Add entry shuffle and restore-original-order controls.
 - Add an explicit confirmation step before assigning a winning song.
 - Embed the wheel in the dashboard and build the standalone public wheel from the same component, selection logic, and catalog.
@@ -267,8 +267,8 @@ Scope:
 Acceptance criteria:
 
 - The application follows the approved visual specification, within the [visual identity requirements](requirements.md#visual-identity).
-- Text, focus, and status cues remain readable in every theme; saga meaning is not color-only.
-- Adaptive colors follow the selected song's saga, a Fixed theme stays as chosen, and Neutral stays available.
+- Text, focus, and status cues remain readable in every theme; section meaning is not color-only.
+- Adaptive colors follow the selected song's section, a Fixed theme stays as chosen, and Neutral stays available.
 - Typography, spacing, control placement, and half-monitor operation stay consistent across themes.
 
 ## Phase 8 — Release verification and official deployment

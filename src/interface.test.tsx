@@ -13,7 +13,7 @@ import { Dashboard } from "./dashboard";
 import { emptySnapshot } from "./domain/model";
 import type { Snapshot } from "./domain/model";
 import { readinessView } from "./domain/readiness";
-import { addToSession, updateQueue } from "./domain/session-actions";
+import { addToSession, chooseSong, updateQueue } from "./domain/session-actions";
 import { ExportPanel } from "./export-panel";
 import { SettingsScreen } from "./settings-screen";
 import { ImportReview, PREPARING, ShareSurface } from "./handoff-panel";
@@ -47,7 +47,7 @@ const render = (markup: Parameters<typeof renderToStaticMarkup>[0]) => {
 const dashboard = (snapshot: Snapshot) => render(<Dashboard snapshot={snapshot} run={() => undefined} readiness={null}
   feedback={null} openAdd={nothing} addDraftCount={0} openDirectory={nothing} suppressSurfaces={false}
   holdingOpen setHoldingOpen={nothing} importQueue={nothing}
-  performance={{ catalog: effectiveCatalog(), disabled: false, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing, copyCast: nothing }} />);
+  editSinger={() => undefined} performance={{ catalog: effectiveCatalog(), disabled: false, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing }} />);
 
 describe("dashboard", () => {
   test("shows the current singer, the next singer, and numbers the waiting list without repeating Now Playing", () => {
@@ -103,10 +103,32 @@ describe("dashboard", () => {
     expect(dashboard(session(["alpha", "bravo"])).html).not.toContain("singer-hint");
   });
 
-  test("renders the song panel, and no wheel or importer controls", () => {
+  test("an uncommitted song browser holds a search, one source button, the results, and Confirm song, and nothing else", () => {
     const markup = dashboard(session(["alpha", "bravo"], ["charlie"])).html;
-    expect(markup).toContain('aria-label="Performance: Unspecified"');
+    expect(markup).toContain('aria-label="Search songs"');
+    expect(markup).toContain('aria-label="Song source: EPIC: The Musical"');
+    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Confirm song</);
+    // No filter selects, no Cancel button, no instructional prose, no Unspecified badge.
+    expect(markup).not.toContain("<select");
+    expect(markup).not.toMatch(/>Cancel</);
+    expect(markup).not.toMatch(/Unspecified|Browsing does not change|Pick a song|they sing it solo/);
     expect(markup).not.toMatch(/wheel|fullscreen|import existing/i);
+  });
+
+  test("a committed song has icon buttons beside its title, the mode buttons, and no Edit cast or Copy cast", () => {
+    const base = session(["alpha", "bravo"]);
+    const chosen = chooseSong(base, [], "epic:song:full-speed-ahead").change;
+    if (!chosen) throw new Error("no change");
+    const markup = dashboard(chosen.snapshot).html;
+    expect(markup).toContain('aria-label="Change song"');
+    expect(markup).toContain('title="Change song"');
+    expect(markup).toContain('aria-label="Clear song"');
+    expect(markup).toContain('title="Clear song"');
+    expect(markup).not.toMatch(/>Change song<|>Clear song<|Edit cast|Copy cast/);
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>Solo</);
+    expect(markup).not.toContain("Performance: ");
+    expect(markup).not.toMatch(/sings every role/);
+    expect(markup).not.toContain('placeholder="Search songs"');
   });
 });
 

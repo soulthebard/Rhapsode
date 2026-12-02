@@ -43,7 +43,7 @@ const dashboard = (snapshot: Snapshot) => {
   return render(<Dashboard snapshot={snapshot} run={() => undefined} feedback={null} openAdd={nothing} addDraftCount={0}
     readiness={<ReadinessPanel control={{ view, run: nothing, soundFailed: false, announcement: "" }} />}
     openDirectory={nothing} suppressSurfaces={false} holdingOpen setHoldingOpen={nothing} importQueue={nothing}
-    performance={{ catalog: effectiveCatalog(), disabled: false, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing, copyCast: nothing }} />);
+    editSinger={() => undefined} performance={{ catalog: effectiveCatalog(), disabled: false, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing }} />);
 };
 
 describe("dashboard geometry", () => {

@@ -1,4 +1,5 @@
 import type { DragEvent, ReactNode } from "react";
+import { accessibleName } from "./domain/directory";
 import type { Singer } from "./domain/model";
 import { SingerName } from "./singer-surfaces";
 import { Icon } from "./ui/icons";
@@ -20,7 +21,7 @@ export function NowPlaying({ directory, current, next, finalTurn, canSkipToBotto
   canSkipToBottom: boolean;
   /** `choice` says where a skipped singer goes; Skip itself means the bottom of the queue. */
   act: (command: CurrentAction, from: CurrentAction | "more") => void;
-  openSurface: (kind: "move" | "details" | "correct", anchor: HTMLElement) => void;
+  openSurface: (kind: "move" | "details" | "edit", anchor: HTMLElement) => void;
   readiness: ReactNode;
   dropProps: { onDragOver: (event: DragEvent) => void; onDrop: (event: DragEvent) => void };
 }) {
@@ -34,7 +35,7 @@ export function NowPlaying({ directory, current, next, finalTurn, canSkipToBotto
         {current && finalTurn && <FinalTurnBadge />}
       </p>
       <div className="now-playing__actions" role="group" aria-label="Current singer actions">
-        <Menu label={current ? `Skip ${current.username}` : "Skip"} className="button" focusId="current-skip" disabled={!current}
+        <Menu label={current ? `Skip ${accessibleName(current)}` : "Skip"} className="button" focusId="current-skip" disabled={!current}
           items={[
             { label: "Move to bottom", icon: "skip-forward", onSelect: () => act("skip", "skip"),
               unavailable: !canSkipToBottom && "No one else is waiting." },
@@ -45,21 +46,21 @@ export function NowPlaying({ directory, current, next, finalTurn, canSkipToBotto
           <Icon name="skip-forward" />Skip<Icon name="chevron-down" />
         </Menu>
         <button type="button" className="button" data-focus="current-hold" disabled={!current}
-          aria-label={current ? `Hold ${current.username}` : undefined} onClick={() => act("hold", "hold")}>
+          aria-label={current ? `Hold ${accessibleName(current)}` : undefined} onClick={() => act("hold", "hold")}>
           <Icon name="pause-circle" />Hold
         </button>
         <button type="button" className="button button--danger-text" data-focus="current-boot" disabled={!current}
-          aria-label={current ? `Boot ${current.username} from this session` : undefined} onClick={() => act("boot", "boot")}>
+          aria-label={current ? `Boot ${accessibleName(current)} from this session` : undefined} onClick={() => act("boot", "boot")}>
           <Icon name="user-x" />Boot
         </button>
-        <Menu label={current ? `More actions for ${current.username}` : "More actions"} focusId="current-more" disabled={!current}
+        <Menu label={current ? `More actions for ${accessibleName(current)}` : "More actions"} focusId="current-more" disabled={!current}
           items={[
             { label: "Move into the waiting list…", onSelect: (trigger) => openSurface("move", trigger),
               unavailable: !canSkipToBottom && "No one else is waiting." },
             { label: finalTurn ? "Cancel removal after turn" : "Remove after turn", icon: "user-x",
               onSelect: () => act(finalTurn ? "clear-final" : "mark-final", "more") },
             { label: "View singer details", onSelect: (trigger) => openSurface("details", trigger) },
-            { label: "Correct username…", icon: "pencil", onSelect: (trigger) => openSurface("correct", trigger) },
+            { label: "Edit singer…", icon: "pencil", onSelect: (trigger) => openSurface("edit", trigger) },
           ]}>
           <Icon name="ellipsis" />
         </Menu>

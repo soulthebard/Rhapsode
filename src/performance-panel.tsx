@@ -2,9 +2,12 @@
 import { useId, useMemo, useState } from "react";
 import type { Catalog } from "./domain/catalog";
 import { filterSongs, rolesOf } from "./domain/catalog";
+import { displayName } from "./domain/directory";
 import type { Performance, Singer } from "./domain/model";
 import { Note } from "./ui/feedback";
 import { Icon } from "./ui/icons";
+import { Menu } from "./ui/menu";
+import type { MenuItem } from "./ui/menu";
 
 const sagaLabel = (catalog: Catalog, sagaId: string) => {
   const saga = catalog.saga(sagaId);
@@ -20,15 +23,39 @@ function discards({ title, assignedRoles, customRoles, mode }: NonNullable<Param
   return `“${title}” has ${parts}${mode === "solo" ? ", kept while you are in Solo" : ""}, and they are cleared when the new song is chosen.`;
 }
 
+type Source = { readonly musicalId?: string; readonly sagaId?: string };
+
+/** The one button that narrows the list: a musical, or a section within it. */
+function SourceMenu({ catalog, source, choose }: { catalog: Catalog; source: Source; choose: (source: Source) => void }) {
+  const several = catalog.musicals.length > 1;
+  const name = source.sagaId ? catalog.saga(source.sagaId)?.title ?? "" :
+    source.musicalId ? catalog.musical(source.musicalId)?.title ?? "" : several ? "All musicals" : catalog.musicals[0]?.title ?? "All songs";
+  const selected = (candidate: Source) => (candidate.sagaId ?? "") === (source.sagaId ?? "") && (candidate.musicalId ?? "") === (source.musicalId ?? "");
+  const item = (label: string, candidate: Source): MenuItem =>
+    ({ label, ...(selected(candidate) ? { icon: "check" as const } : {}), onSelect: () => choose(candidate) });
+  const items: MenuItem[] = [];
+  if (several) items.push(item("All musicals", {}), "separator");
+  catalog.musicals.forEach((musical, index) => {
+    if (index > 0) items.push("separator");
+    items.push(item(several ? musical.title : `${musical.title}, all sections`, several || index > 0 ? { musicalId: musical.id } : {}));
+    for (const saga of catalog.sagas.filter(({ musicalId }) => musicalId === musical.id)) {
+      items.push(item(`${several ? "  " : ""}${sagaLabel(catalog, saga.id)}`, { musicalId: musical.id, sagaId: saga.id }));
+    }
+  });
+  return <Menu label={`Song source: ${name}`} items={items} className="button button--compact picker__source" focusId="performance-source">
+    <span className="picker__source-name">{name}</span><Icon name="chevron-down" />
+  </Menu>;
+}
+
 /**
- * A searchable list of songs, narrowed by musical and saga. Browsing, searching, and filtering only look: nothing is
- * committed until the manager confirms a song with Choose song. A song picked in the list is a candidate, and
- * Cancel drops it. Confirming a different song starts it as Solo and clears the previous cast.
+ * A searchable list of songs, narrowed by a source button. Browsing, searching, and filtering only look: nothing is
+ * committed until the manager confirms a song with Confirm song. A song picked in the list is a candidate. Confirming a
+ * different song starts it as Solo and clears the previous cast. Escape puts the browser away without a change.
  */
 export function SongPicker({ catalog, choose, onClose, autoFocus, committed }: {
   catalog: Catalog;
   choose: (songId: string) => void;
-  /** Present when the picker replaces a selected song, so it can be put away again. */
+  /** Present when the browser replaces a selected song, so it can be put away again. */
   onClose?: () => void;
   autoFocus?: boolean;
   /** The song that is committed now, and what choosing a different song would discard. */
@@ -44,31 +71,23 @@ export function SongPicker({ catalog, choose, onClose, autoFocus, committed }: {
 }) {
   const listId = useId();
   const [text, setText] = useState("");
-  const [musicalId, setMusicalId] = useState("");
-  const [sagaId, setSagaId] = useState("");
+  const [source, setSource] = useState<Source>({});
   const [active, setActive] = useState(0);
   const [candidateId, setCandidateId] = useState<string | undefined>(undefined);
   const songs = useMemo(() => filterSongs(catalog, {
-    text, ...(musicalId ? { musicalId } : {}), ...(sagaId ? { sagaId } : {}),
-  }), [catalog, text, musicalId, sagaId]);
-  const sagas = catalog.sagas.filter((saga) => !musicalId || saga.musicalId === musicalId);
-  const showMusicals = catalog.musicals.length > 1;
+    text, ...(source.musicalId ? { musicalId: source.musicalId } : {}), ...(source.sagaId ? { sagaId: source.sagaId } : {}),
+  }), [catalog, text, source]);
   const current = songs[Math.min(active, songs.length - 1)];
   const candidate = candidateId ? catalog.song(candidateId) : undefined;
   const alreadyChosen = candidate !== undefined && candidate.id === committed?.songId;
-
-  function cancel() {
-    setCandidateId(undefined);
-    if (onClose) onClose();
-    else setText("");
-  }
+  const discarding = committed !== undefined && (committed.assignedRoles > 0 || committed.customRoles > 0);
 
   return <div className="picker">
-    <label className="field picker__search">Search songs
-      <input type="search" role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list"
+    <div className="picker__bar">
+      <input type="search" role="combobox" aria-label="Search songs" aria-expanded="true" aria-controls={listId} aria-autocomplete="list"
         aria-activedescendant={current ? `${listId}-${current.id}` : undefined} data-focus="performance-song"
         data-autofocus={autoFocus ? true : undefined} autoComplete="off" spellCheck={false} value={text}
-        placeholder="Title, saga, or role"
+        placeholder="Search songs"
         onChange={(event) => { setText(event.target.value); setActive(0); }}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return;
@@ -83,40 +102,12 @@ export function SongPicker({ catalog, choose, onClose, autoFocus, committed }: {
             else if (current) setCandidateId(current.id);
           } else if (event.key === "Escape" && (onClose || candidateId)) {
             event.preventDefault();
-            cancel();
+            setCandidateId(undefined);
+            if (onClose) onClose();
+            else setText("");
           }
         }} />
-    </label>
-    <div className="picker__confirm">
-      <p className="picker__pick" role="status">
-        {candidate ? (alreadyChosen ? `“${candidate.title}” is already the selected song.` : `Picked: “${candidate.title}”`) :
-          "Pick a song, then choose it. Browsing does not change the selected song."}
-      </p>
-      {committed && (committed.assignedRoles > 0 || committed.customRoles > 0) && <Note tone="warning">
-        <strong>Choosing a different song discards this cast.</strong> {discards(committed)} Cancel keeps everything as it is.
-      </Note>}
-      {candidate && !alreadyChosen && committed && <p className="muted">
-        The song you picked starts as Solo.
-      </p>}
-      <div className="picker__buttons">
-        <button type="button" className="button button--primary" disabled={!candidate || alreadyChosen}
-          onClick={() => { if (candidate) choose(candidate.id); }}>Choose song</button>
-        <button type="button" className="button" disabled={!candidate && !onClose} onClick={cancel}>Cancel</button>
-      </div>
-    </div>
-    <div className="picker__filters">
-      {showMusicals && <label className="field">Musical
-        <select value={musicalId} onChange={(event) => { setMusicalId(event.currentTarget.value); setSagaId(""); setActive(0); }}>
-          <option value="">All musicals</option>
-          {catalog.musicals.map((musical) => <option key={musical.id} value={musical.id}>{musical.title}</option>)}
-        </select>
-      </label>}
-      <label className="field">Saga
-        <select value={sagaId} onChange={(event) => { setSagaId(event.currentTarget.value); setActive(0); }}>
-          <option value="">All sagas</option>
-          {sagas.map((saga) => <option key={saga.id} value={saga.id}>{sagaLabel(catalog, saga.id)}</option>)}
-        </select>
-      </label>
+      <SourceMenu catalog={catalog} source={source} choose={(next) => { setSource(next); setActive(0); }} />
     </div>
     <ul id={listId} className="picker__list" role="listbox" aria-label="Songs">
       {songs.map((song, index) => <li key={song.id} id={`${listId}-${song.id}`} role="option"
@@ -130,7 +121,15 @@ export function SongPicker({ catalog, choose, onClose, autoFocus, committed }: {
       </li>)}
       {songs.length === 0 && <li className="picker__none" role="presentation">No songs match.</li>}
     </ul>
-    <p className="visually-hidden" role="status">{songs.length === 1 ? "1 song" : `${songs.length} songs`}</p>
+    <p className="visually-hidden" role="status">
+      {candidate ? (alreadyChosen ? `${candidate.title} is already the selected song.` : `Picked ${candidate.title}.`) :
+        songs.length === 1 ? "1 song" : `${songs.length} songs`}
+    </p>
+    {discarding && <Note tone="warning">
+      <strong>Choosing a different song discards this cast.</strong> {discards(committed)}
+    </Note>}
+    <button type="button" className="button button--primary picker__confirm" disabled={!candidate || alreadyChosen}
+      onClick={() => { if (candidate) choose(candidate.id); }}>Confirm song</button>
   </div>;
 }
 
@@ -138,7 +137,7 @@ export function SongPicker({ catalog, choose, onClose, autoFocus, committed }: {
 function CastSummary({ performance, catalog, directory }: { performance: Extract<Performance, { mode: "solo" | "group" }>; catalog: Catalog; directory: readonly Singer[] }) {
   const song = catalog.song(performance.songId);
   if (!song) return null;
-  const names = (ids: readonly string[]) => ids.map((id) => directory.find((singer) => singer.id === id)?.username ?? "Unknown singer");
+  const names = (ids: readonly string[]) => ids.map((id) => directory.find((singer) => singer.id === id)).map((singer) => singer ? displayName(singer) : "Unknown singer");
   const assigned = new Map(performance.cast.map(({ characterId, singerIds }) => [characterId, singerIds]));
   const rows = [
     ...rolesOf(catalog, song).map(({ id, name }) => ({ key: id, name, who: names(assigned.get(id) ?? []) })),
@@ -154,15 +153,15 @@ function CastSummary({ performance, catalog, directory }: { performance: Extract
 
 /**
  * Stacked under the queue in the pinned shell (640 to 839 px), the open panel would take rows from a queue that
- * used to have the whole height, so it starts collapsed there. Its header still shows the state, and one press
- * opens it. Everywhere else it starts open. The choice is the manager's from then on.
+ * used to have the whole height, so it starts collapsed there. Its header still shows the song and the mode, and one
+ * press opens it. Everywhere else it starts open. The choice is the manager's from then on.
  */
 const STACKED_IN_PINNED_SHELL = "(min-width: 40em) and (max-width: 52.49em) and (min-height: 37.5em)";
 function startsCollapsed(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(STACKED_IN_PINNED_SHELL).matches;
 }
 
-export function PerformancePanel({ catalog, performance, directory, current, disabled, choose, clearSong, selectSolo, openCast, copyCast }: {
+export function PerformancePanel({ catalog, performance, directory, current, disabled, choose, clearSong, selectSolo, openCast }: {
   catalog: Catalog;
   performance: Performance;
   directory: readonly Singer[];
@@ -172,69 +171,62 @@ export function PerformancePanel({ catalog, performance, directory, current, dis
   choose: (songId: string) => void;
   clearSong: () => void;
   selectSolo: () => void;
+  /** Group always opens the casting dialog, also when Group is already the mode. */
   openCast: (trigger: HTMLElement) => void;
-  copyCast: () => void;
 }) {
   const [collapsed, setCollapsed] = useState(startsCollapsed);
   const [changing, setChanging] = useState(false);
   const bodyId = useId();
   const song = performance.mode === "unspecified" ? undefined : catalog.song(performance.songId);
-  const state = performance.mode === "unspecified" || !song ? "Unspecified" : performance.mode === "solo" ? "Solo" : "Group";
+  const mode = performance.mode === "group" ? "Group" : "Solo";
   const retained = performance.mode === "solo" ?
     performance.cast.filter(({ singerIds }) => singerIds.length).length + performance.customRoles.length : 0;
-  const hasRetainedCast = performance.mode === "solo" && (performance.cast.length > 0 || performance.customRoles.length > 0);
 
   return <section className={`performance${collapsed ? " performance--collapsed" : ""}`} aria-labelledby="performance-heading"
     data-focus="performance">
     <header className="performance__header">
       <h2 id="performance-heading">Song</h2>
-      {/* Shown only when the panel is collapsed, so the committed song is still identified. */}
+      {/* The collapsed panel still says which song is committed and in which mode. */}
       {song && collapsed && <span className="performance__current" title={song.title}>{song.title}</span>}
-      <span className={`badge performance__state performance__state--${state.toLowerCase()}`}
-        aria-label={`Performance: ${state}`}>{state}</span>
+      {song && collapsed && <span className="badge performance__state" aria-label={`Performance: ${mode}`}>{mode}</span>}
       <button type="button" className="button button--quiet button--icon performance__toggle"
         aria-expanded={!collapsed} aria-controls={bodyId} aria-label={collapsed ? "Show song panel" : "Hide song panel"}
-        onClick={() => setCollapsed(!collapsed)}>
+        title={collapsed ? "Show song panel" : "Hide song panel"} onClick={() => setCollapsed(!collapsed)}>
         <Icon name={collapsed ? "chevron-right" : "chevron-down"} />
       </button>
     </header>
     <div id={bodyId} className="performance__body">
       {!current && <p className="muted">Add a singer to choose a song.</p>}
-      {current && !song && <>
-        <p className="muted">Unspecified. Choose a song for {current.username}; they sing it solo unless you cast a group.</p>
-        <SongPicker catalog={catalog} choose={choose} />
-      </>}
+      {current && !song && <SongPicker catalog={catalog} choose={choose} />}
       {current && song && <>
         <div className="performance__song">
-          <p className="performance__title" data-focus="performance-title" tabIndex={-1}>{song.title}</p>
+          <div className="performance__heading">
+            <p className="performance__title" data-focus="performance-title" tabIndex={-1}>{song.title}</p>
+            <div className="performance__icons">
+              <button type="button" className="button button--quiet button--icon" aria-expanded={changing} disabled={disabled}
+                aria-label={changing ? "Cancel changing song" : "Change song"} title={changing ? "Cancel changing song" : "Change song"}
+                data-focus="performance-change" onClick={() => setChanging(!changing)}>
+                <Icon name={changing ? "undo" : "pencil"} />
+              </button>
+              <button type="button" className="button button--quiet button--icon" disabled={disabled}
+                aria-label="Clear song" title="Clear song" onClick={() => { setChanging(false); clearSong(); }}>
+                <Icon name="close" />
+              </button>
+            </div>
+          </div>
           <p className="muted">{sagaLabel(catalog, song.sagaId)}{song.track !== undefined && ` · track ${song.track}`}</p>
         </div>
         <div className="performance__mode" role="group" aria-label="Performance mode">
           <button type="button" className="button" aria-pressed={performance.mode === "solo"} disabled={disabled}
             data-focus="performance-solo" onClick={selectSolo}>Solo</button>
           <button type="button" className="button" aria-pressed={performance.mode === "group"} disabled={disabled}
-            data-focus="performance-group" aria-haspopup="dialog"
+            data-focus="performance-group" aria-haspopup="dialog" title="Cast a group"
             onClick={(event) => openCast(event.currentTarget)}>Group</button>
         </div>
-        {performance.mode === "solo" && <p className="muted performance__hint">
-          {current.username} sings every role.
-          {hasRetainedCast && ` The group cast is kept (${retained} assigned). Choose Group to use it again.`}
+        {performance.mode === "solo" && retained > 0 && <p className="muted performance__hint">
+          The group cast is kept ({retained} assigned). Group uses it again.
         </p>}
-        {performance.mode === "group" && <>
-          <CastSummary performance={performance} catalog={catalog} directory={directory} />
-          <div className="performance__actions">
-            <button type="button" className="button" disabled={disabled} onClick={(event) => openCast(event.currentTarget)}>Edit cast</button>
-            <button type="button" className="button" disabled={disabled} data-focus="performance-copy" onClick={copyCast}>
-              <Icon name="clipboard" />Copy cast
-            </button>
-          </div>
-        </>}
-        <div className="performance__actions">
-          <button type="button" className="button button--quiet" aria-expanded={changing} disabled={disabled}
-            onClick={() => setChanging(!changing)}>Change song</button>
-          <button type="button" className="button button--quiet" disabled={disabled}
-            onClick={() => { setChanging(false); clearSong(); }}>Clear song</button>
-        </div>
+        {performance.mode === "group" && <CastSummary performance={performance} catalog={catalog} directory={directory} />}
         {changing && <SongPicker catalog={catalog} autoFocus onClose={() => setChanging(false)}
           committed={{
             songId: song.id, title: song.title, mode: performance.mode === "group" ? "group" : "solo",

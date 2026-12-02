@@ -170,3 +170,13 @@ textarea.preview-stage__text:focus-visible { outline-offset: -2px; }
 @media (max-width: 36em) {
   .field-pair { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Edit singer: the name shown on the dashboard, and the aliases it is chosen from. */
+.alias-editor { display: grid; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; border: 0; }
+.alias-editor legend { padding: 0; font-weight: 600; }
+.alias-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.alias-row > input[type="text"], .alias-row > input:not([type]) { flex: 1; min-width: 0; }
+.alias-row--username { padding-block: 0.125rem; }
+.alias-add { display: flex; gap: 0.375rem; }
+.alias-add input { flex: 1; min-width: 0; }
+.singer-hint--username { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

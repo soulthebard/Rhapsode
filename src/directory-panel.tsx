@@ -26,6 +26,7 @@ function Identity({ singer }: { singer: Singer }) {
   const details = [
     singer.nickname,
     aliases.length > 0 ? `${aliases.length === 1 ? "Alias" : "Aliases"}: ${aliases.join("; ")}` : undefined,
+    singer.displayAlias ? `Shown on the dashboard: ${singer.displayAlias}` : undefined,
     singer.discordUserId ? `ID ${singer.discordUserId}` : undefined,
   ].filter(Boolean);
   return <div className="directory__identity">

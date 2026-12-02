@@ -146,6 +146,7 @@ Solo means the current singer performs all parts. Group enables character castin
 - Allow characters to remain unassigned.
 - Allow guest performers who are not currently queued.
 - Support custom characters, both permanent ones added in the catalog editor and roles added for a single performance, which are cleared with the cast and never change the catalog.
+- Edit a singer from the queue: the Discord username, the Discord ID, and nicknames and aliases, one of which can be chosen as the name the dashboard shows beside the username. The choice never changes announcements, queue position, scheduled removal or casting.
 - Allow a singer to be marked "Remove after turn": a compact indicator, cancellable at any time, kept through reordering, Holding, refresh, backup and sharing, and confirmed with Remove & Advance, Keep & Advance or Cancel when their turn is completed. Scheduled removal never deletes a directory record, and Skip and Hold do not trigger it.
 - Advance with one singer and a selected song completes the song and keeps the singer.
 - Copy casting assignments independently.
@@ -155,7 +156,7 @@ Solo means the current singer performs all parts. Group enables character castin
 ## 8. Song catalog
 
 - Include built-in song catalogs. EPIC: The Musical ships first, with an unofficial, provisional Cut Song Saga that never alters the official track order. ILIUM follows when its catalog is approved.
-- Organize data by musical, saga, song, and character.
+- Organize data by musical, section, song, and character. A section is whatever a musical groups its songs into: acts, sagas, or a manager's own grouping. The interface says Section and shows each section's own name, such as EPIC's named sagas or the Cut Song Saga. Stored records and IDs keep their existing names, so terminology needs no migration.
 - Make the catalog editable.
 - Support custom songs and additional musicals.
 - Keep catalog data independent from application logic.
@@ -169,9 +170,9 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Use a fixed duration of exactly 3,000 milliseconds for every spin, including in reduced-motion mode, and present the result immediately when it ends.
 - In reduced-motion mode, simplify or eliminate substantial rotational movement while keeping the three-second selection interval and immediate result presentation. The exact presentation can be refined in the Design Lab before Phase 6.
 - Show a visible selection pointer.
-- Color-code song slices by saga.
+- Color-code song slices by section.
 - Let users shuffle the physical order of wheel entries and restore the original order.
-- Filter by musical, saga, and character.
+- Filter by musical, section, and character.
 - Optionally exclude songs already performed in the current session.
 - Support inclusion and exclusion of custom songs.
 - Support optional sound effects.
@@ -233,6 +234,8 @@ Create a compact, desktop-first dashboard that works well on half a monitor besi
 
 ### Design handoffs
 
+Terminology supplement (2026-12-01): where the design documents below say saga for a catalog grouping, read section. A saga is one kind of section, and EPIC's section names (Troy Saga and the rest, and the unofficial Cut Song Saga) are unchanged. Unofficial status is shown with the section it belongs to, not in general introductory text.
+
 - Handoff 01 occurs before Phase 4 and establishes the structural UI/UX specification. [Handoff 01.1](handoff-01.1.md), approved on 2026-12-01, supplements it with Phase 4 refinements.
 - **Holding allocation supplement**, approved on 2026-12-01. It adds to [Handoff 01.1 section 2.5](handoff-01.1.md#25-queue-heading-and-holding-r-05-r-06): the approximate 35% Holding allocation is a soft maximum.
   - When the waiting list is short, Holding may borrow otherwise unused space without reducing the number of fully visible waiting singers.
@@ -288,7 +291,7 @@ Secondary interfaces:
 - Application name: Rhapsode.
 - Use a modern utility aesthetic with restrained ancient Greek and EPIC/ILIUM influence.
 - Provide Adaptive, Fixed, and Neutral theme modes.
-- In Adaptive mode, colors follow the selected song's saga.
+- In Adaptive mode, colors follow the selected song's section. EPIC's palettes belong to its named sagas, and a section without a palette uses the chosen fallback.
 - In Fixed mode, the manager chooses a permanent theme.
 - In Neutral mode, use a simple Discord-inspired appearance.
 - Maintain consistent typography, spacing, control placement, and readability across themes.

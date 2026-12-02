@@ -1,5 +1,7 @@
-/** Small surfaces opened from a singer: details, placement, return, and username correction. */
+/** Small surfaces opened from a singer: details, placement, return, and editing. */
 import { useState } from "react";
+import { displayName } from "./domain/directory";
+import type { DirectoryCommand } from "./domain/directory";
 import type { HoldReturn, Singer } from "./domain/model";
 import { defaultReturnChoice } from "./domain/queue";
 import type { QueueEntry } from "./domain/model";
@@ -17,8 +19,11 @@ export function sharedUsernameHint(directory: readonly Singer[], singer: Singer)
 
 export function SingerName({ singer, directory }: { singer: Singer; directory: readonly Singer[] }) {
   const hint = sharedUsernameHint(directory, singer);
+  const alias = singer.displayAlias;
   return <>
-    <span className="singer-name" title={singer.username}>{singer.username}</span>
+    <span className="singer-name" title={alias ? `${alias} (@${singer.username})` : singer.username}>{alias ?? singer.username}</span>
+    {/* The username stays in view beside a chosen alias, in small type, so the row does not grow. */}
+    {alias && <span className="singer-hint singer-hint--username">@{singer.username}</span>}
     {hint && <span className="singer-hint">{hint}</span>}
   </>;
 }
@@ -152,32 +157,89 @@ export function ReturnPopover({ anchor, username, waiting, hasCurrent, entry, pr
   </Popover>;
 }
 
-export function CorrectUsernameDialog({ singer, apply, onClose }: {
+type AliasRow = { readonly key: string; readonly text: string };
+
+/**
+ * Edits one singer's details in place: the Discord username, the Discord ID, and the nicknames and aliases, one of
+ * which can be shown on the dashboard instead of the username. It changes the directory record only, so the singer's
+ * place in the queue, a removal mark, and any cast assignments are untouched.
+ */
+export function EditSingerDialog({ singer, apply, onClose }: {
   singer: Singer;
-  /** Returns why the correction was refused. */
-  apply: (username: string) => string | undefined;
+  /** Returns why the change was refused. */
+  apply: (command: Extract<DirectoryCommand, { type: "edit" }>) => string | undefined;
   onClose: () => void;
 }) {
   const [username, setUsername] = useState(singer.username);
+  const [discordId, setDiscordId] = useState(singer.discordUserId ?? "");
+  const [rows, setRows] = useState<readonly AliasRow[]>((singer.aliases ?? []).map((text, index) => ({ key: `a${index}`, text })));
+  const [shown, setShown] = useState<string>(() => (singer.aliases ?? []).findIndex((alias) => alias === singer.displayAlias) < 0 ? "" :
+    `a${(singer.aliases ?? []).findIndex((alias) => alias === singer.displayAlias)}`);
+  const [added, setAdded] = useState(0);
+  const [newAlias, setNewAlias] = useState("");
   const [problem, setProblem] = useState("");
-  const form = `correct-${singer.id}`;
-  return <Dialog title={`Correct ${singer.username}`} size="small" onDismiss={onClose} footer={<>
+  const form = `edit-${singer.id}`;
+  const replacingId = singer.discordUserId !== undefined && discordId.trim() !== singer.discordUserId;
+
+  const addRow = (text: string) => {
+    setRows((previous) => [...previous, { key: `n${added}`, text }]);
+    setAdded(added + 1);
+    setNewAlias("");
+    setProblem("");
+  };
+
+  function submit() {
+    const pending = newAlias.trim() ? [...rows, { key: `n${added}`, text: newAlias }] : rows;
+    const chosen = pending.find(({ key }) => key === shown);
+    const refused = apply({
+      type: "edit", id: singer.id, username, discordUserId: discordId, nickname: singer.nickname ?? "",
+      aliases: pending.map(({ text }) => text), displayAlias: chosen?.text ?? "", confirmed: true,
+    });
+    if (refused) setProblem(refused);
+    else onClose();
+  }
+
+  return <Dialog title={`Edit ${displayName(singer)}`} size="add" onDismiss={onClose} footer={<>
     <button type="button" className="button" onClick={onClose}>Cancel</button>
-    <button type="submit" form={form} className="button button--primary">Save correction</button>
+    <button type="submit" form={form} className="button button--primary">Save</button>
   </>}>
-    <p>The queue position stays the same.</p>
-    <form id={form} onSubmit={(event) => {
-      event.preventDefault();
-      const refused = apply(username);
-      if (refused) setProblem(refused);
-      else onClose();
-    }}>
-      <label className="field">Username
+    <form id={form} onSubmit={(event) => { event.preventDefault(); submit(); }}>
+      <label className="field">Discord username
         <input data-autofocus value={username} required autoComplete="off" spellCheck={false}
-          aria-invalid={problem ? true : undefined}
-          onChange={(event) => { setUsername(event.target.value); setProblem(""); }} />
+          aria-invalid={problem ? true : undefined} onChange={(event) => { setUsername(event.target.value); setProblem(""); }} />
       </label>
+      <label className="field"><span>Discord ID <span className="muted">(optional)</span></span>
+        <input value={discordId} inputMode="numeric" autoComplete="off" onChange={(event) => { setDiscordId(event.target.value); setProblem(""); }} />
+      </label>
+      {replacingId && <Note tone="warning">Changing the Discord ID changes which account this singer is. Check it before saving.</Note>}
+      <fieldset className="alias-editor">
+        <legend>Dashboard name, nicknames and aliases</legend>
+        <label className="alias-row alias-row--username">
+          <input type="radio" name={`${form}-shown`} checked={shown === ""} onChange={() => setShown("")} />
+          <span>Show the username <span className="muted">@{username.trim().replace(/^@/, "") || singer.username}</span></span>
+        </label>
+        {rows.map((row, index) => <div key={row.key} className="alias-row">
+          <input type="radio" name={`${form}-shown`} checked={shown === row.key} disabled={!row.text.trim()}
+            aria-label={`Show ${row.text.trim() || "alias " + (index + 1)} on the dashboard`} onChange={() => setShown(row.key)} />
+          <input value={row.text} maxLength={40} autoComplete="off" aria-label={`Alias ${index + 1}`}
+            onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
+            onChange={(event) => { const text = event.target.value; setRows((previous) => previous.map((r) => r.key === row.key ? { ...r, text } : r)); setProblem(""); }} />
+          <button type="button" className="button button--quiet button--compact" aria-label={`Remove ${row.text.trim() || "alias " + (index + 1)}`}
+            onClick={() => { setRows((previous) => previous.filter((r) => r.key !== row.key)); if (shown === row.key) setShown(""); setProblem(""); }}>Remove</button>
+        </div>)}
+        <div className="alias-add">
+          <input value={newAlias} maxLength={40} autoComplete="off" placeholder="Add a nickname or alias" aria-label="Add a nickname or alias"
+            onChange={(event) => { setNewAlias(event.target.value); setProblem(""); }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              event.preventDefault();
+              if (newAlias.trim()) addRow(newAlias);
+            }} />
+          <button type="button" className="button button--compact" disabled={!newAlias.trim()} onClick={() => addRow(newAlias)}>Add</button>
+        </div>
+      </fieldset>
     </form>
+    <p className="muted">Only the dashboard shows the chosen name. Announcements still mention the Discord ID, or the username without one.</p>
     <div role="status">{problem && <Note tone="error">{problem}</Note>}</div>
   </Dialog>;
 }

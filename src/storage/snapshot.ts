@@ -33,13 +33,15 @@ function unique<T>(items: readonly T[], key: (item: T) => string) {
 }
 
 function singer(value: unknown, version: Version): value is Singer {
-  if (!isRecord(value, ["id", "username", "discordUserId", "nickname", ...(version >= 2 ? ["aliases"] : [])])) return false;
-  const { id, username, discordUserId, nickname, aliases } = value;
+  if (!isRecord(value, ["id", "username", "discordUserId", "nickname", ...(version >= 2 ? ["aliases"] : []), ...(version >= 6 ? ["displayAlias"] : [])])) return false;
+  const { id, username, discordUserId, nickname, aliases, displayAlias } = value;
   return text(id) && text(username) && normalizeUsername(username) === username &&
     (discordUserId === undefined || (text(discordUserId) && isDiscordUserId(discordUserId))) &&
     (nickname === undefined || (text(nickname) && nickname.length <= 32 && !/\p{C}/u.test(nickname))) &&
     (aliases === undefined || (list(aliases, text) && aliases.every((alias) => normalizeAlias(alias) === alias) &&
-      unique(aliases, (alias) => identityKey(alias) ?? "")));
+      unique(aliases, (alias) => identityKey(alias) ?? ""))) &&
+    // The name shown on the dashboard is always one of the singer's own aliases.
+    (displayAlias === undefined || (text(displayAlias) && Array.isArray(aliases) && aliases.includes(displayAlias)));
 }
 
 const LABEL_LIMIT = 200;

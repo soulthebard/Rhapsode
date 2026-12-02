@@ -1,5 +1,5 @@
 /**
- * The song catalog: the bundled EPIC songs and the manager's own musicals, sagas, and songs. A bundled song can
+ * The song catalog: the bundled songs and the manager's own musicals, sections, and songs. A bundled song can
  * have its roles edited and be restored; custom entries can be renamed or deleted. Nothing here touches the
  * current performance except to drop what no longer exists.
  */
@@ -48,14 +48,15 @@ function SongEditor({ catalog, stored, song, isNew, sagaId, apply, close }: {
       <label className="field">Title
         <input data-autofocus value={title} maxLength={100} autoComplete="off" onChange={(event) => { setTitle(event.target.value); setProblem(""); }} />
       </label>
-      <label className="field">Saga
+      <label className="field">Section
         <select value={saga} disabled={builtIn} onChange={(event) => setSaga(event.currentTarget.value)}>
           {catalog.sagas.map((option) => <option key={option.id} value={option.id}>
             {catalog.musical(option.musicalId)?.title} · {option.title}{option.official ? "" : " (unofficial)"}
           </option>)}
         </select>
       </label>
-      {builtIn && <p className="muted">A built-in song stays in its saga, so the official order does not change.</p>}
+      {builtIn && <p className="muted">A built-in song stays in its section, so the official order does not change.</p>}
+      {catalog.saga(saga)?.official === false && <p className="muted">This section is unofficial and provisional.</p>}
       <fieldset className="role-editor">
         <legend>Roles, in casting order</legend>
         <ul className="role-editor__list">
@@ -112,7 +113,7 @@ function SongEditor({ catalog, stored, song, isNew, sagaId, apply, close }: {
   </section>;
 }
 
-/** Adds a musical or a saga. Both are plain titles. */
+/** Adds a musical or a section. Both are plain titles. */
 function AddGroupings({ catalog, apply }: { catalog: Catalog; apply: (command: CatalogCommand) => string | undefined }) {
   const [musicalTitle, setMusicalTitle] = useState("");
   const [sagaTitle, setSagaTitle] = useState("");
@@ -124,7 +125,7 @@ function AddGroupings({ catalog, apply }: { catalog: Catalog; apply: (command: C
     if (!refused) done();
   };
   return <section className="card" aria-labelledby="groupings-heading">
-    <h2 id="groupings-heading">Musicals and sagas</h2>
+    <h2 id="groupings-heading">Musicals and sections</h2>
     <form className="inline-form" onSubmit={(event) => {
       event.preventDefault();
       run({ type: "add-musical", id: crypto.randomUUID(), title: musicalTitle }, () => setMusicalTitle(""));
@@ -143,10 +144,10 @@ function AddGroupings({ catalog, apply }: { catalog: Catalog; apply: (command: C
           {catalog.musicals.map((musical) => <option key={musical.id} value={musical.id}>{musical.title}</option>)}
         </select>
       </label>
-      <label className="field">New saga
+      <label className="field">New section
         <input value={sagaTitle} maxLength={100} autoComplete="off" onChange={(event) => setSagaTitle(event.target.value)} />
       </label>
-      <button type="submit" className="button" disabled={!sagaTitle.trim() || !musicalId}><Icon name="plus" />Add saga</button>
+      <button type="submit" className="button" disabled={!sagaTitle.trim() || !musicalId}><Icon name="plus" />Add section</button>
     </form>
     <div role="status">{problem && <Note tone="error">{problem}</Note>}</div>
   </section>;
@@ -163,11 +164,13 @@ export function CatalogScreen({ catalog, stored, apply }: {
   const [editing, setEditing] = useState<Editing>(null);
   const songs = filterSongs(catalog, { text, ...(sagaId ? { sagaId } : {}) });
   const editedSong = editing && !editing.isNew ? catalog.song(editing.id) : undefined;
-  const sagaTitle = (id: string) => catalog.saga(id)?.title ?? "";
+  const sagaTitle = (id: string) => {
+    const section = catalog.saga(id);
+    return section ? `${section.title}${section.official ? "" : " (unofficial)"}` : "";
+  };
 
   return <div className="screen catalog">
     <h1 tabIndex={-1} data-focus="screen-heading">Song catalog</h1>
-    <p className="muted">The EPIC: The Musical songs ship with Rhapsode. The Cut Song Saga is an unofficial grouping of songs that were not released, and it is not exhaustive. Your changes are saved with your data and never alter the official track order.</p>
     <div className="catalog__layout">
       <section className="card" aria-labelledby="songs-heading">
         <h2 id="songs-heading">Songs</h2>
@@ -175,9 +178,9 @@ export function CatalogScreen({ catalog, stored, apply }: {
           <label className="field">Search
             <input type="search" value={text} autoComplete="off" onChange={(event) => setText(event.target.value)} />
           </label>
-          <label className="field">Saga
+          <label className="field">Section
             <select value={sagaId} onChange={(event) => setSagaId(event.currentTarget.value)}>
-              <option value="">All sagas</option>
+              <option value="">All sections</option>
               {catalog.sagas.map((saga) => <option key={saga.id} value={saga.id}>{saga.title}{saga.official ? "" : " (unofficial)"}</option>)}
             </select>
           </label>

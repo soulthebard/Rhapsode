@@ -37,7 +37,7 @@ Phase 4 received [formal visual approval](phase-4.md#formal-approval) on 2026-12
 - [ ] **Operating system preferences (A-18).** Check reduced motion and forced colors with the system settings on. Both were emulated.
 - [ ] **Keyboard-only tasks (A-02, S-22).** Complete directory edit, merge and delete, Settings, restore, and an import from the keyboard alone. Tab reach, focus placement, and several key activations were checked.
 - [ ] **Focus and non-text contrast (A-05, A-10).** The focus ring measured at least 3:1 on 30 dashboard stops in Laurel and Graphite. Inspect the other screens and control borders. Tokens have tests.
-- [ ] **Other palettes (T-13).** The nine saga palettes have token tests only. Check them on screen once a feature can select them.
+- [ ] **Other palettes (T-13).** The nine section palettes (EPIC's sagas) have token tests only. Check them on screen once a feature can select them.
 - [ ] **Future surfaces (D-09, N-17).** Confirm the performance and wheel regions fit the shell when Phases 5 and 6 add them.
 
 The timer's [background-tab run and speaker check](#outstanding-verification-and-inputs) and the [manual Discord checks](#outstanding-verification-and-inputs) remain open.
@@ -69,12 +69,13 @@ Approved for the backlog and not yet implemented. Items without their own date w
 - [x] **Optional early preview, Phase 4.5.** Deployed on 2026-12-01 at <https://soulthebard.github.io/Rhapsode/>. See the [record](phase-4.5.md). Managers can now share that address, so session links work between setups, and session files remain the fallback.
 - [ ] **Official deployment, Phase 8.** Complete [release verification](roadmap.md#phase-8--release-verification-and-official-deployment), including a handoff on the deployed site.
 
+
 ## Phase 5 outstanding verification
 
 Phase 5 is implemented and awaiting visual review. Nothing here was checked, and none of it is a defect found.
 
 - [ ] **Visual review and approval** of the Song panel, casting dialog, Songs screen, and the Holding settings, from the prepared screenshots, then a deployment decision.
-- [ ] **Catalog accuracy.** Verify every title, saga, track order and role against an authoritative source, and the provisional Cut Song Saga entries. See [catalog discrepancies](phase-5.md#catalog-discrepancies).
+- [ ] **Catalog accuracy.** Verify every title, section, track order and role against an authoritative source, and the provisional Cut Song Saga entries. See [catalog discrepancies](phase-5.md#catalog-discrepancies).
 - [ ] **Cast and mention behavior in a real Discord client.** Paste a cast announcement with ID mentions, plain @usernames and a role with several singers, and record the client, platform and date in the [feasibility record](discord-feasibility.md).
 - [ ] **Screen reader and keyboard pass** on the casting dialog, the song search combobox, and the Return preference. Focus after Save and copy goes to the Group button and was not checked with assistive technology.
 - [ ] **Physical touch and other engines** for the stacked Song panel, the picker, and the casting dialog at 390 px.
@@ -84,7 +85,7 @@ Phase 5 is implemented and awaiting visual review. Nothing here was checked, and
 
 - **Pasting a link into Rhapsode.** A field that accepts a pasted link would let a recipient import a link made at another address. Session files cover this today.
 - **Session file name.** Downloads are always `rhapsode-session.json`. Consider adding the creation time if managers keep several.
-- **Browser automation.** Forty-three [browser regression scenarios](../tests/browser/README.md) are in the repository, ten from before Phase 4.1, nine for the importer, and three for the announcement text. Four more of the earlier ones were deferred on 2026-12-01 until later work needs them: keyboard reach to the primary actions at 1280 × 800 and 640 × 600; focus placement for dialogs, row menus, and the Holding shortcut; complete-row capacity at those two sizes; and a short waiting list where Holding borrows space. Include a two-profile handoff, focus restoration, and drag-and-drop in the focused Playwright coverage planned for Phase 8.
+- **Browser automation.** Fifty-two [browser regression scenarios](../tests/browser/README.md) are in the repository, ten from before Phase 4.1, nine for the importer, and three for the announcement text. Four more of the earlier ones were deferred on 2026-12-01 until later work needs them: keyboard reach to the primary actions at 1280 × 800 and 640 × 600; focus placement for dialogs, row menus, and the Holding shortcut; complete-row capacity at those two sizes; and a short waiting list where Holding borrows space. Include a two-profile handoff, focus restoration, and drag-and-drop in the focused Playwright coverage planned for Phase 8.
 - **Draft preview copy.** The unsaved-draft preview has no copy button. Select all text remains.
 - Consider whether to signal stale tabs proactively. The current revision check already rejects stale writes and asks the manager to load the latest saved data.
 - During Phase 9, observe whether managers need changes to queue placement, keyboard focus after mutations, copy feedback, or half-monitor scrolling. Prioritize what affects a live session.

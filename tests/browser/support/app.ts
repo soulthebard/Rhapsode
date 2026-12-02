@@ -188,3 +188,14 @@ export interface SavedSnapshot {
     readonly settings: object;
   };
 }
+
+/** The Song panel's mode, read from its controls: Solo or Group is the pressed button, and Unspecified has no mode buttons. */
+export async function expectMode(panel: Locator, mode: "Unspecified" | "Solo" | "Group") {
+  if (mode === "Unspecified") {
+    await expect(panel.getByRole("group", { name: "Performance mode" })).toHaveCount(0);
+    await expect(panel.getByRole("combobox", { name: "Search songs" })).toBeVisible();
+    return;
+  }
+  await expect(panel.getByRole("button", { name: mode, exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByRole("button", { name: mode === "Solo" ? "Group" : "Solo", exact: true })).toHaveAttribute("aria-pressed", "false");
+}

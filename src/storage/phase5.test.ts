@@ -323,3 +323,32 @@ describe("free-form aliases", () => {
     expect(() => decodeSnapshot(withAliases(["Captain Pancakes", "captain pancakes"]))).toThrow(/invalid values/);
   });
 });
+
+describe("the name shown on the dashboard", () => {
+  const withChoice = (displayAlias: unknown, aliases: string[] = ["Captain Pancakes"]): Snapshot => {
+    const { snapshot } = populated();
+    return { ...snapshot, durable: { ...snapshot.durable, directory: snapshot.durable.directory.map((s, index) =>
+      index === 0 ? { ...s, aliases, ...(displayAlias === undefined ? {} : { displayAlias: displayAlias as string }) } : s) } };
+  };
+
+  test("survives a backup and a refresh", async () => {
+    const snapshot = withChoice("Captain Pancakes");
+    expect(decodeBackup(encodeBackup(snapshot))).toEqual(snapshot);
+    const name = crypto.randomUUID();
+    await commitWorkspace(name, undefined, { snapshot, history: [] });
+    expect(await loadWorkspace(name)).toMatchObject({ snapshot });
+  });
+
+  test("is refused when it is not one of the singer's aliases, and on earlier versions", () => {
+    expect(() => decodeSnapshot(withChoice("Somebody Else"))).toThrow(/invalid values/);
+    expect(() => decodeSnapshot(withChoice("Captain Pancakes", []))).toThrow(/invalid values/);
+    const { durable, session } = withChoice("Captain Pancakes");
+    const old = { version: 5, session: { ...session, version: 1, performedSongIds: [], queue: { active: [], held: [] }, performance: { mode: "unspecified" } },
+      durable: { ...durable, version: 5, catalog: [] } };
+    expect(() => decodeSnapshot(old)).toThrow(/invalid values/);
+  });
+
+  test("is absent from every record saved before it existed, which read as before", () => {
+    expect(populated().snapshot.durable.directory.every((s) => !("displayAlias" in s))).toBe(true);
+  });
+});

@@ -1,12 +1,11 @@
 /** Phase 5 workflows: choosing a song, casting a group, the saved cast, and where a held singer returns. */
 import type { Page } from "@playwright/test";
 import {
-  clipboardAttempts, expect, expectQueue, goToDashboard, goToSettings, nowPlaying, openSeededApp, savedRecord,
+  clipboardAttempts, expect, expectMode, expectQueue, goToDashboard, goToSettings, nowPlaying, openSeededApp, savedRecord,
   setClipboardFailing, test,
 } from "./support/app";
 
 const panel = (page: Page) => page.getByRole("region", { name: "Song" });
-const state = (page: Page) => panel(page).locator(".performance__state");
 
 async function chooseSong(page: Page, search: string, title: string) {
   // A selected song is replaced through Change song, which opens the same search.
@@ -15,7 +14,7 @@ async function chooseSong(page: Page, search: string, title: string) {
   const search_ = panel(page).getByRole("combobox", { name: "Search songs" });
   await search_.fill(search);
   await panel(page).getByRole("option", { name: new RegExp(title) }).click();
-  await panel(page).getByRole("button", { name: "Choose song" }).click();
+  await panel(page).getByRole("button", { name: "Confirm song" }).click();
   await expect(panel(page).getByText(title, { exact: true })).toBeVisible();
 }
 
@@ -29,19 +28,18 @@ async function cast(page: Page, role: string, username: string) {
 
 test("a new song selects Solo, and advancing records it and clears the turn", async ({ page }) => {
   await openSeededApp(page);
-  await expect(state(page)).toHaveText("Unspecified");
+  await expectMode(panel(page), "Unspecified");
   await chooseSong(page, "full speed", "Full Speed Ahead");
-  await expect(state(page)).toHaveText("Solo");
+  await expectMode(panel(page), "Solo");
   await expect(panel(page).getByRole("button", { name: "Solo" })).toHaveAttribute("aria-pressed", "true");
-  await expect(panel(page).getByText("marrow.lark sings every role.")).toBeVisible();
 
   await page.getByRole("button", { name: "Advance", exact: true }).click();
-  await expect(state(page)).toHaveText("Unspecified");
+  await expectMode(panel(page), "Unspecified");
   expect((await savedRecord(page)).snapshot).toMatchObject({ session: { performedSongIds: ["epic:song:full-speed-ahead"] } });
 
   // Undoing the advance brings back the song and takes it out of the history.
   await page.getByRole("group", { name: "Primary actions" }).getByRole("button", { name: "Undo" }).click();
-  await expect(state(page)).toHaveText("Solo");
+  await expectMode(panel(page), "Solo");
   expect((await savedRecord(page)).snapshot).toMatchObject({ session: { performedSongIds: [] } });
 });
 
@@ -65,7 +63,7 @@ test("a group cast is saved, copied in the approved format, kept through Solo an
   await dialog.getByRole("button", { name: "Save and copy cast" }).click();
 
   await expect(dialog).toHaveCount(0);
-  await expect(state(page)).toHaveText("Group");
+  await expectMode(panel(page), "Group");
   const copied = (await clipboardAttempts(page)).map(({ text }) => text);
   expect(copied).toHaveLength(1);
   expect(copied[0]).toBe([
@@ -76,11 +74,11 @@ test("a group cast is saved, copied in the approved format, kept through Solo an
   await expectQueue(page, { current: "marrow.lark", waiting: ["tidewright", "quill_ember", "novaharp", "brinecaller"], held: ["harbor.hymn"] });
 
   await panel(page).getByRole("button", { name: "Solo" }).click();
-  await expect(state(page)).toHaveText("Solo");
+  await expectMode(panel(page), "Solo");
   await panel(page).getByRole("button", { name: "Group" }).click();
   await expect(dialog.getByRole("list", { name: "Singers in Narrator" })).toContainText("a_guest");
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(state(page)).toHaveText("Solo");
+  await expectMode(panel(page), "Solo");
 
   await page.reload();
   await panel(page).getByRole("button", { name: "Group" }).click();
@@ -100,12 +98,12 @@ test("Cancel keeps the committed cast, an empty cast is valid, and a failed copy
   const dialog = page.getByRole("dialog", { name: "Cast “Charybdis”" });
   await cast(page, "Odysseus", "tidewright");
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(state(page)).toHaveText("Solo");
+  await expectMode(panel(page), "Solo");
 
   await setClipboardFailing(page, true);
   await panel(page).getByRole("button", { name: "Group" }).click();
   await dialog.getByRole("button", { name: "Save and copy cast" }).click();
-  await expect(state(page)).toHaveText("Group");
+  await expectMode(panel(page), "Group");
   await expect(page.getByText(/Cast saved\. Clipboard copy failed/)).toBeVisible();
   expect((await savedRecord(page)).snapshot).toMatchObject({ session: { performance: { mode: "group", songId: "epic:song:charybdis" } } });
 
@@ -114,8 +112,11 @@ test("Cancel keeps the committed cast, an empty cast is valid, and a failed copy
   await expect(page.getByText("Saved cast copied.")).toBeVisible();
   expect((await clipboardAttempts(page)).at(-1)).toMatchObject({ succeeded: true, text: "# Charybdis\n**Odysseus:** Unassigned" });
 
-  await panel(page).getByRole("button", { name: "Copy cast" }).click();
-  await expect(page.getByText("Cast copied.")).toBeVisible();
+  // Group opens the casting dialog also when it is already the mode, and saving the unchanged cast copies it again.
+  await panel(page).getByRole("button", { name: "Group" }).click();
+  await dialog.getByRole("button", { name: "Save and copy cast" }).click();
+  await expect(page.getByText("Cast saved and copied.")).toBeVisible();
+  expect((await clipboardAttempts(page)).at(-1)).toMatchObject({ succeeded: true, text: "# Charybdis\n**Odysseus:** Unassigned" });
 });
 
 test("Return from hold follows the saved preference, which keeps its place through a reload", async ({ page }) => {
@@ -188,29 +189,29 @@ test("browsing, searching, filtering and cancelling change nothing, and confirmi
   const castDialog = page.getByRole("dialog", { name: "Cast “Full Speed Ahead”" });
   await cast(page, "Eurylochus", "tidewright");
   await castDialog.getByRole("button", { name: "Save and copy cast" }).click();
-  await expect(state(page)).toHaveText("Group");
-  await expect(panel(page).getByRole("button", { name: "Copy cast" })).toBeEnabled();
+  await expectMode(panel(page), "Group");
   const committed = await savedRecord(page);
 
-  // Browsing: open the picker, search, filter by saga, and move through the results without picking.
+  // Browsing: open the picker, search, filter by section, and move through the results without picking.
   await panel(page).getByRole("button", { name: "Change song" }).click();
   const search = panel(page).getByRole("combobox", { name: "Search songs" });
   await search.fill("monster");
   await search.press("ArrowDown");
-  await panel(page).getByLabel("Saga").selectOption({ label: "Cut Song Saga (unofficial)" });
-  await panel(page).getByLabel("Saga").selectOption({ label: "All sagas" });
-  await expect(panel(page).getByText("Browsing does not change the selected song.")).toBeVisible();
-  await expect(state(page)).toHaveText("Group");
+  await panel(page).getByRole("button", { name: /^Song source/ }).click();
+  await page.getByRole("menuitem", { name: "Cut Song Saga (unofficial)" }).click();
+  await panel(page).getByRole("button", { name: /^Song source/ }).click();
+  await page.getByRole("menuitem", { name: /all sections$/ }).click();
+  await expectMode(panel(page), "Group");
   expect(await savedRecord(page)).toEqual(committed);
 
   // Picking is not committing, and Cancel keeps the committed performance, mode, and cast.
   await panel(page).getByRole("option", { name: /^Monster/ }).click();
-  await expect(panel(page).getByText("Picked: “Monster”")).toBeVisible();
+  await expect(panel(page).locator('[data-candidate="true"]')).toContainText("Monster");
   await expect(panel(page).getByText("Choosing a different song discards this cast.")).toBeVisible();
   await expect(panel(page).getByText(/“Full Speed Ahead” has 1 role with singers assigned/)).toBeVisible();
   expect(await savedRecord(page)).toEqual(committed);
-  await panel(page).getByRole("button", { name: "Cancel" }).click();
-  await expect(state(page)).toHaveText("Group");
+  await panel(page).getByRole("button", { name: "Cancel changing song" }).click();
+  await expectMode(panel(page), "Group");
   await expect(panel(page).getByText("Full Speed Ahead", { exact: true })).toBeVisible();
   expect(await savedRecord(page)).toEqual(committed);
 
@@ -220,21 +221,21 @@ test("browsing, searching, filtering and cancelling change nothing, and confirmi
   await panel(page).getByRole("option", { name: /^Monster/ }).click();
   await panel(page).getByRole("combobox", { name: "Search songs" }).press("Escape");
   expect(await savedRecord(page)).toEqual(committed);
-  await expect(state(page)).toHaveText("Group");
+  await expectMode(panel(page), "Group");
 
   // The selected song cannot be "chosen" again, so its cast is not touched by accident.
   await panel(page).getByRole("button", { name: "Change song" }).click();
   await panel(page).getByRole("combobox", { name: "Search songs" }).fill("full speed");
   await panel(page).getByRole("option", { name: /^Full Speed Ahead/ }).click();
-  await expect(panel(page).getByRole("button", { name: "Choose song" })).toBeDisabled();
-  await panel(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(panel(page).getByRole("button", { name: "Confirm song" })).toBeDisabled();
+  await panel(page).getByRole("button", { name: "Cancel changing song" }).click();
 
   // Confirming a different song commits it as Solo, with the old cast gone.
   await panel(page).getByRole("button", { name: "Change song" }).click();
   await panel(page).getByRole("combobox", { name: "Search songs" }).fill("monster");
   await panel(page).getByRole("option", { name: /^Monster/ }).click();
-  await panel(page).getByRole("button", { name: "Choose song" }).click();
-  await expect(state(page)).toHaveText("Solo");
+  await panel(page).getByRole("button", { name: "Confirm song" }).click();
+  await expectMode(panel(page), "Solo");
   const after = (await savedRecord(page)).snapshot as unknown as { session: { performance: unknown } };
   expect(after.session.performance).toEqual({ mode: "solo", songId: "epic:song:monster", cast: [], customRoles: [] });
 });
@@ -262,14 +263,14 @@ test("performance-specific roles are renamed and removed in the casting dialog, 
   await dialog.getByRole("button", { name: "Remove role Cameo" }).click();
   await expect(dialog.getByLabel("Custom role name")).toHaveCount(1);
   await dialog.getByRole("button", { name: "Save and copy cast" }).click();
-  await expect(state(page)).toHaveText("Group");
+  await expectMode(panel(page), "Group");
   expect((await clipboardAttempts(page)).at(-1)?.text).toBe([
     "# Full Speed Ahead", "**Odysseus:** Unassigned", "**Eurylochus:** Unassigned", "**Polites:** Unassigned", "**Soldiers:** Unassigned",
     "**Prompter:** @tidewright, <@100000000000000102>",
   ].join("\n"));
 
   // Reopened, the renamed role is the one that was kept, and a name clash is refused.
-  await panel(page).getByRole("button", { name: "Edit cast" }).click();
+  await panel(page).getByRole("button", { name: "Group" }).click();
   await expect(dialog.getByLabel("Custom role name")).toHaveValue("Prompter");
   await dialog.getByLabel("Custom role name").fill("Odysseus");
   await dialog.getByRole("button", { name: "Save and copy cast" }).click();
@@ -285,7 +286,7 @@ test("a role renamed in the catalog keeps its singers in the active cast", async
   const dialog = page.getByRole("dialog", { name: "Cast “Charybdis”" });
   await cast(page, "Odysseus", "tidewright");
   await dialog.getByRole("button", { name: "Save and copy cast" }).click();
-  await expect(state(page)).toHaveText("Group");
+  await expectMode(panel(page), "Group");
 
   await page.getByRole("button", { name: "Songs", exact: true }).click();
   await page.getByRole("button", { name: /^Charybdis/ }).click();
@@ -315,11 +316,11 @@ test("a retained cast and performance-specific roles are named in a warning befo
   await dialog.getByLabel("New role for this performance").fill("Narrator");
   await dialog.getByRole("button", { name: "Add role" }).click();
   await dialog.getByRole("button", { name: "Save and copy cast" }).click();
-  await expect(state(page)).toHaveText("Group");
+  await expectMode(panel(page), "Group");
 
   // In Solo the cast is kept unused, and the warning says it would still be discarded.
   await panel(page).getByRole("button", { name: "Solo" }).click();
-  await expect(state(page)).toHaveText("Solo");
+  await expectMode(panel(page), "Solo");
   const committed = await savedRecord(page);
   await panel(page).getByRole("button", { name: "Change song" }).click();
   const warning = panel(page).getByText("Choosing a different song discards this cast.");
@@ -329,16 +330,16 @@ test("a retained cast and performance-specific roles are named in a warning befo
   await panel(page).getByRole("option", { name: /^Monster/ }).click();
   await expect(warning).toBeVisible();
   expect(await savedRecord(page)).toEqual(committed);
-  await panel(page).getByRole("button", { name: "Cancel" }).click();
+  await panel(page).getByRole("button", { name: "Cancel changing song" }).click();
   expect(await savedRecord(page)).toEqual(committed);
 
   // Group again: the same warning, and no warning for a song with nothing to discard.
   await panel(page).getByRole("button", { name: "Group" }).click();
   await dialog.getByRole("button", { name: "Save and copy cast" }).click();
-  await expect(state(page)).toHaveText("Group");
+  await expectMode(panel(page), "Group");
   await panel(page).getByRole("button", { name: "Change song" }).click();
   await expect(panel(page).getByText(/kept while you are in Solo/)).toHaveCount(0);
-  await panel(page).getByRole("button", { name: "Cancel" }).click();
+  await panel(page).getByRole("button", { name: "Cancel changing song" }).click();
   await panel(page).getByRole("button", { name: "Clear song" }).click();
   await chooseSong(page, "monster", "Monster");
   await panel(page).getByRole("button", { name: "Change song" }).click();
@@ -350,8 +351,9 @@ test("a collapsed Song panel names the committed song and the mode, stays one pr
   await openSeededApp(page);
   await page.reload();
   await expect(panel(page).getByRole("button", { name: "Show song panel" })).toBeVisible();
-  // Opened for the first time at this width, the panel starts collapsed and says no song is selected.
-  await expect(state(page)).toHaveText("Unspecified");
+  // Opened for the first time at this width, the panel starts collapsed. With no song there is nothing to name.
+  await expect(panel(page).locator(".performance__header")).not.toContainText("Solo");
+  await expect(panel(page).locator(".performance__state")).toHaveCount(0);
   const queueHeight = () => page.locator("#queue").evaluate((el) => Math.round(el.getBoundingClientRect().height));
   const collapsedHeight = await queueHeight();
 
@@ -359,7 +361,7 @@ test("a collapsed Song panel names the committed song and the mode, stays one pr
   await chooseSong(page, "charybdis", "Charybdis");
   await panel(page).getByRole("button", { name: "Group" }).click();
   await page.getByRole("dialog", { name: "Cast “Charybdis”" }).getByRole("button", { name: "Save and copy cast" }).click();
-  await expect(state(page)).toHaveText("Group");
+  await expectMode(panel(page), "Group");
   const openHeight = await queueHeight();
 
   await panel(page).getByRole("button", { name: "Hide song panel" }).click();
@@ -373,5 +375,114 @@ test("a collapsed Song panel names the committed song and the mode, stays one pr
   expect(restoredHeight).toBe(collapsedHeight);
   // One press opens it, with the controls in reach.
   await panel(page).getByRole("button", { name: "Show song panel" }).click();
-  await expect(panel(page).getByRole("button", { name: "Edit cast" })).toBeVisible();
+  await expect(panel(page).getByRole("group", { name: "Performance mode" })).toBeVisible();
+  await expect(panel(page).getByRole("list", { name: "Cast" }).or(panel(page).getByLabel("Cast"))).toBeVisible();
+});
+
+test("the uncommitted song browser has a search, one source button, the results and Confirm song, and nothing else", async ({ page }) => {
+  await openSeededApp(page);
+  await expect(panel(page).getByRole("button")).toHaveText(["EPIC: The Musical", "Confirm song"]);
+  await expect(panel(page).getByRole("combobox", { name: "Search songs" })).toBeVisible();
+  await expect(panel(page).getByRole("listbox", { name: "Songs" })).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Confirm song" })).toBeDisabled();
+  // No filter selects, badge, or instructional prose.
+  await expect(panel(page).locator("select, .badge, .performance__state")).toHaveCount(0);
+  await expect(panel(page).locator("p:not(.visually-hidden)")).toHaveCount(0);
+
+  // The source button reaches musicals and sagas, and filtering only changes what is listed.
+  const before = await savedRecord(page);
+  await panel(page).getByRole("button", { name: /^Song source/ }).click();
+  const items = await page.getByRole("menuitem").allTextContents();
+  expect(items).toEqual(expect.arrayContaining(["EPIC: The Musical, all sections", "Troy Saga", "Cut Song Saga (unofficial)"]));
+  await page.getByRole("menuitem", { name: "Cut Song Saga (unofficial)" }).click();
+  await expect(panel(page).getByRole("button", { name: "Song source: Cut Song Saga" })).toBeVisible();
+  await expect(panel(page).getByRole("option")).toHaveCount(10);
+  await expect(panel(page).getByRole("option", { name: /^Pick Me/ })).toBeVisible();
+  await panel(page).getByRole("button", { name: /^Song source/ }).click();
+  await page.getByRole("menuitem", { name: "Troy Saga" }).click();
+  await expect(panel(page).getByRole("option")).toHaveCount(5);
+  await panel(page).getByRole("button", { name: /^Song source/ }).click();
+  await page.getByRole("menuitem", { name: /all sections$/ }).click();
+  await expect(panel(page).getByRole("option")).toHaveCount(50);
+  expect(await savedRecord(page)).toEqual(before);
+});
+
+test("the committed song has icon buttons with names and tooltips, no Edit cast or Copy cast, and no badge while expanded", async ({ page }) => {
+  await openSeededApp(page);
+  await chooseSong(page, "full speed", "Full Speed Ahead");
+  const change = panel(page).getByRole("button", { name: "Change song" });
+  const clear = panel(page).getByRole("button", { name: "Clear song" });
+  await expect(change).toHaveAttribute("title", "Change song");
+  await expect(clear).toHaveAttribute("title", "Clear song");
+  await expect(panel(page).getByRole("button", { name: /Edit cast|Copy cast/ })).toHaveCount(0);
+  await expect(panel(page).locator(".performance__state")).toHaveCount(0);
+  await expect(panel(page).getByText("Troy Saga · track 3")).toBeVisible();
+  // While the browser is open, the same button cancels, and the committed song stays.
+  await change.click();
+  await expect(panel(page).getByRole("button", { name: "Cancel changing song" })).toHaveAttribute("aria-expanded", "true");
+  await panel(page).getByRole("button", { name: "Cancel changing song" }).click();
+  await expect(panel(page).getByRole("combobox", { name: "Search songs" })).toHaveCount(0);
+  await expectMode(panel(page), "Solo");
+  await clear.click();
+  await expectMode(panel(page), "Unspecified");
+});
+
+test("Group opens the casting dialog every time, and saving an unchanged cast copies it again, with recovery from a failed copy", async ({ page }) => {
+  await openSeededApp(page);
+  await chooseSong(page, "charybdis", "Charybdis");
+  await panel(page).getByRole("button", { name: "Group" }).click();
+  const dialog = page.getByRole("dialog", { name: "Cast “Charybdis”" });
+  await cast(page, "Odysseus", "tidewright");
+  await dialog.getByRole("button", { name: "Save and copy cast" }).click();
+  await expectMode(panel(page), "Group");
+  expect(await clipboardAttempts(page)).toHaveLength(1);
+  // The cast summary stays.
+  await expect(panel(page).getByLabel("Cast")).toContainText("tidewright");
+
+  // Group is already selected, and still opens the dialog. Saving without a change copies the same text again.
+  await panel(page).getByRole("button", { name: "Group" }).click();
+  await expect(dialog.getByRole("list", { name: "Singers in Odysseus" })).toContainText("tidewright");
+  await dialog.getByRole("button", { name: "Save and copy cast" }).click();
+  await expect(page.getByText("Cast saved and copied.")).toBeVisible();
+  const attempts = await clipboardAttempts(page);
+  expect(attempts).toHaveLength(2);
+  expect(attempts[1]?.text).toBe(attempts[0]?.text);
+
+  // A failed copy keeps the saved cast, says so, and Retry copy writes it.
+  await setClipboardFailing(page, true);
+  await panel(page).getByRole("button", { name: "Group" }).click();
+  await dialog.getByRole("button", { name: "Save and copy cast" }).click();
+  await expect(page.getByText(/Cast saved\. Clipboard copy failed/)).toBeVisible();
+  await expectMode(panel(page), "Group");
+  await setClipboardFailing(page, false);
+  await page.getByRole("button", { name: "Retry copy" }).click();
+  await expect(page.getByText("Saved cast copied.")).toBeVisible();
+  expect((await clipboardAttempts(page)).at(-1)).toMatchObject({ succeeded: true, text: attempts[0]?.text });
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the icon buttons, mode buttons and Confirm song are at least 44 px", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Now playing" })).toBeAttached();
+    const { restoreBackup, WORKSPACE } = await import("./support/app");
+    await page.getByRole("button", { name: "Sections" }).click();
+    await page.getByRole("menuitem", { name: "Settings" }).click();
+    await page.getByLabel("Restore JSON backup").setInputFiles(WORKSPACE);
+    await page.getByRole("dialog", { name: "Restore this backup?" }).getByRole("button", { name: "Replace saved data" }).click();
+    await expect(page.getByText("Backup restored.")).toBeVisible();
+    void restoreBackup;
+    await page.getByRole("button", { name: "Rhapsode, dashboard" }).click();
+    const size = async (locator: ReturnType<typeof panel>) => locator.evaluate((el) => { const r = el.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); });
+    expect(await size(panel(page).getByRole("button", { name: "Confirm song" }))).toBeGreaterThanOrEqual(44);
+    expect(await size(panel(page).getByRole("button", { name: /^Song source/ }))).toBeGreaterThanOrEqual(44);
+    await panel(page).getByRole("combobox", { name: "Search songs" }).fill("charybdis");
+    await panel(page).getByRole("option", { name: /^Charybdis/ }).click();
+    await panel(page).getByRole("button", { name: "Confirm song" }).click();
+    await expectMode(panel(page), "Solo");
+    for (const name of ["Change song", "Clear song", "Solo", "Group"]) {
+      expect(await size(panel(page).getByRole("button", { name, exact: true })), name).toBeGreaterThanOrEqual(44);
+    }
+  });
 });

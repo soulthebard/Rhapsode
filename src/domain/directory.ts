@@ -5,13 +5,29 @@ import { usernameConflict } from "./queue";
 import type { UndoEntry } from "./queue";
 
 export type DirectoryCommand =
-  | { type: "edit"; id: string; username: string; discordUserId: string; nickname: string; aliases: readonly string[] }
+  | {
+      type: "edit"; id: string; username: string; discordUserId: string; nickname: string; aliases: readonly string[];
+      /** One of the aliases, shown on the dashboard. Empty shows the username, and absent leaves it as it is. */
+      displayAlias?: string;
+      /** The caller has already asked the manager about changing a saved Discord ID. */
+      confirmed?: boolean;
+    }
   | { type: "merge"; sourceId: string; targetId: string }
   | { type: "delete"; id: string };
 
 export type DirectoryResult =
   | { kind: "rejected"; message: string }
   | { kind: "changed"; snapshot: Snapshot; history: readonly UndoEntry[] };
+
+/** What the dashboard shows for a singer: the chosen alias, or the username. */
+export function displayName(singer: Singer): string {
+  return singer.displayAlias ?? singer.username;
+}
+
+/** A name for controls: the shown name, and the username too when it is not what is shown. */
+export function accessibleName(singer: Singer): string {
+  return singer.displayAlias ? `${singer.displayAlias} (@${singer.username})` : singer.username;
+}
 
 export function singerLabel(singer: Singer) {
   return [singer.username, singer.nickname && `“${singer.nickname}”`, singer.discordUserId && `ID ${singer.discordUserId}`]
@@ -80,9 +96,16 @@ export function changeDirectory(
     if (nickname.length > 32 || /\p{C}/u.test(nickname)) return reject("Use up to 32 printable characters for the nickname.");
     const aliases = aliasesFor(command.aliases, username);
     if (!aliases) return reject("Enter one alias per line: 2–32 characters, without commas, quotes, @, < or >.");
+    // The alias chosen for the dashboard must be one of the aliases that remain.
+    const wanted = command.displayAlias === undefined ? source.displayAlias : command.displayAlias.trim();
+    const shown = wanted ? normalizeAlias(wanted) : undefined;
+    if (wanted && (shown === undefined || !aliases.includes(shown))) {
+      if (command.displayAlias !== undefined) return reject("Choose one of this singer’s aliases to show on the dashboard.");
+    }
     const edited: Singer = {
       id: sourceId, username, aliases,
       ...(discordUserId ? { discordUserId } : {}), ...(nickname ? { nickname } : {}),
+      ...(shown !== undefined && aliases.includes(shown) ? { displayAlias: shown } : {}),
     };
     if (username !== source.username || discordUserId !== (source.discordUserId ?? "")) {
       const exact = discordUserId && directory.find((record) =>
@@ -110,9 +133,12 @@ export function changeDirectory(
     const nickname = target.nickname ?? source.nickname;
     const aliases = aliasesFor([...(target.aliases ?? []), source.username, ...(source.aliases ?? [])], target.username);
     if (!aliases) return reject("Review the aliases on these records before merging.");
+    const { displayAlias: shown, ...rest } = target;
     const merged: Singer = {
-      ...target, aliases,
+      ...rest, aliases,
       ...(discordUserId ? { discordUserId } : {}), ...(nickname ? { nickname } : {}),
+      // The kept record's own choice stays, if that alias is still there.
+      ...(shown !== undefined && aliases.includes(shown) ? { displayAlias: shown } : {}),
     };
     const primaryConflict = nextDirectory.find((singer) =>
       singer.id !== merged.id && singer.username === identityKey(merged.username) &&
