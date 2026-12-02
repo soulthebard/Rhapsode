@@ -80,7 +80,9 @@ test("merge preserves the earliest active slot, remaps casting and undo, and ret
   const start = filled();
   const held = changed(updateQueue(start.snapshot, start.history, { type: "hold", entryId: "entry-b" }));
   const snapshot = { ...held.snapshot, session: { ...held.snapshot.session, performance: {
-    mode: "group" as const, cast: [{ character: { id: "part", name: "Part" }, singerId: "a" }],
+    mode: "group" as const, songId: "epic:song:monster",
+    cast: [{ characterId: "epic:char:odysseus", singerIds: ["a"] }],
+    customRoles: [{ id: "extra", name: "Extra", singerIds: ["a", "c"] }],
   } } };
   const result = changeDirectory(snapshot, held.history, { type: "merge", sourceId: "a", targetId: "b" });
   if (result.kind !== "changed") throw new Error(result.message);
@@ -89,7 +91,9 @@ test("merge preserves the earliest active slot, remaps casting and undo, and ret
   expect(result.snapshot.session.queue).toEqual({
     active: [{ id: "entry-a", singerId: "b" }, { id: "entry-c", singerId: "c" }], held: [],
   });
-  expect(result.snapshot.session.performance).toMatchObject({ cast: [{ singerId: "b" }] });
+  expect(result.snapshot.session.performance).toMatchObject({
+    cast: [{ singerIds: ["b"] }], customRoles: [{ singerIds: ["b", "c"] }],
+  });
   for (const entry of result.history) {
     const all = [...entry.queue.active, ...entry.queue.held].map(({ singerId }) => singerId);
     expect(all).not.toContain("a");

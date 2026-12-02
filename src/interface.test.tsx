@@ -3,6 +3,7 @@
  * out. Focus, keyboard, layout, and clipboard behavior need a real browser and
  * are recorded in docs/phase-4.md.
  */
+import { effectiveCatalog } from "./domain/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { AddSingersDialog, EMPTY_DRAFT, unfinishedEntries } from "./add-singers";
@@ -45,7 +46,8 @@ const render = (markup: Parameters<typeof renderToStaticMarkup>[0]) => {
 
 const dashboard = (snapshot: Snapshot) => render(<Dashboard snapshot={snapshot} run={() => undefined} readiness={null}
   feedback={null} openAdd={nothing} addDraftCount={0} openDirectory={nothing} suppressSurfaces={false}
-  holdingOpen setHoldingOpen={nothing} importQueue={nothing} />);
+  holdingOpen setHoldingOpen={nothing} importQueue={nothing}
+  performance={{ catalog: effectiveCatalog(), disabled: false, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing, copyCast: nothing }} />);
 
 describe("dashboard", () => {
   test("shows the current singer, the next singer, and numbers the waiting list without repeating Now Playing", () => {
@@ -68,7 +70,9 @@ describe("dashboard", () => {
     expect(view.html).toContain('aria-label="More actions for alpha"');
     // Drag handles are for pointers only; the row menu is the accessible route.
     expect(view.html).toMatch(/<span class="grip" draggable="true" aria-hidden="true"/);
-    expect(view.html).not.toContain("<input");
+    // The queue has no fields of its own. The only one on the dashboard is the song search.
+    expect(view.html.match(/<input/g)).toHaveLength(1);
+    expect(view.html).toContain('type="search"');
   });
 
   test.each([
@@ -99,9 +103,10 @@ describe("dashboard", () => {
     expect(dashboard(session(["alpha", "bravo"])).html).not.toContain("singer-hint");
   });
 
-  test("renders no performance, wheel, catalog, or importer controls", () => {
+  test("renders the song panel, and no wheel or importer controls", () => {
     const markup = dashboard(session(["alpha", "bravo"], ["charlie"])).html;
-    expect(markup).not.toMatch(/wheel|casting|song|catalog|fullscreen|import existing/i);
+    expect(markup).toContain('aria-label="Performance: Unspecified"');
+    expect(markup).not.toMatch(/wheel|fullscreen|import existing/i);
   });
 });
 
@@ -179,7 +184,7 @@ describe("header and navigation", () => {
 
   test("keeps session backups under Settings, apart from session sharing", () => {
     const { text } = render(<SettingsScreen settings={emptySnapshot().durable.settings} saveDuration={nothing}
-      saveTheme={nothing} exportBackup={nothing} restoreBackup={nothing} />);
+      saveTheme={nothing} saveHoldReturn={nothing} exportBackup={nothing} restoreBackup={nothing} />);
     expect(text).toContain("Export saved backup");
     expect(text).toContain("use Share session instead");
   });
@@ -191,7 +196,7 @@ describe("session sharing and import", () => {
     current: "alpha", waiting: 2, held: 1,
   };
   const share = (changes: Partial<SessionShare>, stale = false) => render(<ShareSurface anchor={null as never}
-    share={{ ...PREPARING, data: { ...data, ...changes } }} stale={stale} omitsData={false} busy={false}
+    share={{ ...PREPARING, data: { ...data, ...changes } }} stale={stale} busy={false}
     copy={nothing} refresh={nothing} downloadFile={nothing} onClose={nothing} />);
 
   test("describes a snapshot and warns about long links", () => {
@@ -214,7 +219,8 @@ describe("session sharing and import", () => {
 
   const review = (snapshot: Snapshot, active: string[]) => render(<ImportReview revision="r1" snapshot={snapshot}
     incoming={{ key: 1, kind: "review", choices: {}, handoff: {
-      format: "rhapsode-session", version: 1, createdAt: "2026-12-01T10:00:00.000Z",
+      format: "rhapsode-session", version: 2, createdAt: "2026-12-01T10:00:00.000Z",
+      guests: [], performedSongIds: [], catalog: { musicals: [], sagas: [], characters: [], songs: [] },
       queue: { active: active.map((username) => ({ username })), held: [{ username: "held_one" }] },
     } }}
     disabled={false} cancelDisabled={false} problem={null} choose={nothing} confirm={nothing} cancel={nothing}

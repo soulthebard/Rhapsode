@@ -9,6 +9,13 @@ export interface Singer {
 export interface QueueEntry {
   readonly id: string;
   readonly singerId: string;
+  /**
+   * Held entries only: the numerical position in the active queue (0 is Now Playing) the singer held when
+   * placed on hold, or 1 (Next in Line) for a singer held from Now Playing. Returning to it is the default.
+   */
+  readonly heldFrom?: number;
+  /** Scheduled removal: the singer leaves the session after finishing their turn. Kept through moves and Holding. */
+  readonly finalTurn?: true;
 }
 
 export interface Queue {
@@ -17,34 +24,79 @@ export interface Queue {
   readonly held: readonly QueueEntry[];
 }
 
-export type Character = { readonly id: string; readonly name: string };
-
-export type Performance =
-  | { readonly mode: "unspecified" | "solo"; readonly songId?: string }
-  | {
-      readonly mode: "group";
-      readonly songId?: string;
-      readonly cast: readonly {
-        readonly character: Character;
-        readonly singerId?: string;
-      }[];
-    };
-
-export interface Song {
-  readonly id: string;
-  readonly title: string;
-  readonly characters: readonly Character[];
-  readonly source: "built-in" | "custom";
+/** One assignment in a group performance. A role may have no singer, and a singer may fill several roles. */
+export interface CastRole {
+  readonly characterId: string;
+  readonly singerIds: readonly string[];
 }
+
+/**
+ * A role added for one performance only. It is never part of the catalog: it lasts until the song changes or
+ * the turn ends, and it can be renamed or removed while it lasts.
+ */
+export interface CustomRole {
+  readonly id: string;
+  readonly name: string;
+  readonly singerIds: readonly string[];
+}
+
+/**
+ * What the current singer is performing. Without a song nothing else is held. The cast of a group
+ * performance is kept when the mode returns to solo, and is cleared when the song changes or the turn ends.
+ */
+export type Performance =
+  | { readonly mode: "unspecified" }
+  | {
+      readonly mode: "solo" | "group";
+      readonly songId: string;
+      readonly cast: readonly CastRole[];
+      /** Roles added to this performance alone, after the song's own roles. */
+      readonly customRoles: readonly CustomRole[];
+    };
 
 export interface Musical {
   readonly id: string;
   readonly title: string;
-  readonly sagas: readonly {
-    readonly id: string;
-    readonly title: string;
-    readonly songs: readonly Song[];
-  }[];
+}
+
+export interface Saga {
+  readonly id: string;
+  readonly musicalId: string;
+  readonly title: string;
+  /** Position among the musical's sagas. */
+  readonly order: number;
+  /** False for a manager-facing grouping that the musical's creators did not release as a saga. */
+  readonly official: boolean;
+}
+
+/** A role a song can cast. Stable across songs of one musical, so filtering by character is possible. */
+export interface Character {
+  readonly id: string;
+  readonly musicalId: string;
+  readonly name: string;
+}
+
+export interface Song {
+  readonly id: string;
+  readonly musicalId: string;
+  readonly sagaId: string;
+  readonly title: string;
+  /** Position within its saga. */
+  readonly order: number;
+  /** The song's number in the official track listing, when it has one. */
+  readonly track?: number;
+  readonly characterIds: readonly string[];
+}
+
+/**
+ * The records a manager has added or edited. Built-in records are not stored. A stored record with a
+ * built-in ID replaces that record, and removing it restores the built-in one.
+ */
+export interface CatalogData {
+  readonly musicals: readonly Musical[];
+  readonly sagas: readonly Saga[];
+  readonly characters: readonly Character[];
+  readonly songs: readonly Song[];
 }
 
 /**
@@ -79,8 +131,13 @@ export interface ExportTemplate {
   readonly lists?: TemplateLists;
 }
 
+/** Where Return from hold offers to put a singer: the end of the queue, the position they held, or Next in Line. */
+export type HoldReturn = "end" | "previous" | "next";
+
 export interface Settings {
   readonly readinessDurationMs: number;
+  /** Absent means the end of the queue, which is how every installation began. */
+  readonly holdReturn?: HoldReturn;
   readonly wheelSound: boolean;
   readonly externalWheelUrl?: string;
   readonly theme:
@@ -88,36 +145,12 @@ export interface Settings {
     | { readonly mode: "fixed"; readonly themeId: string };
 }
 
-export interface SessionV1 {
-  readonly version: 1;
+export interface Session {
+  readonly version: 2;
   readonly queue: Queue;
   readonly performance: Performance;
+  /** Songs completed this session, oldest first. A song sung twice appears twice. */
   readonly performedSongIds: readonly string[];
-}
-
-export interface DurableDataV1 {
-  readonly version: 1;
-  readonly directory: readonly Omit<Singer, "aliases">[];
-  readonly catalog: readonly Musical[];
-  readonly templates: readonly ExportTemplate[];
-  readonly settings: Settings;
-}
-
-export interface SnapshotV1 {
-  readonly version: 1;
-  readonly session: SessionV1;
-  readonly durable: DurableDataV1;
-}
-
-export interface DurableDataV2 extends Omit<DurableDataV1, "version" | "directory"> {
-  readonly version: 2;
-  readonly directory: readonly Singer[];
-}
-
-export interface SnapshotV2 {
-  readonly version: 2;
-  readonly session: SessionV1;
-  readonly durable: DurableDataV2;
 }
 
 /**
@@ -134,28 +167,36 @@ export interface SettingsV3 extends Settings {
 
 /**
  * The current schema. Version 4 added the optional list styles on templates. Version 5 removed the
- * mention format, which no longer has a purpose. Versions 1 to 4 migrate to it, and the saved mention
- * format is dropped without changing anything else.
+ * mention format, which no longer has a purpose. Version 6 added held-singer return positions, the song
+ * performance and its cast, completed-song history, and the catalog the manager has added to. Versions 1
+ * to 5 migrate to it without losing anything.
  */
 export interface Snapshot {
-  readonly version: 5;
-  readonly session: SessionV1;
-  readonly durable: Omit<DurableDataV2, "version" | "settings"> & {
-    readonly version: 5;
+  readonly version: 6;
+  readonly session: Session;
+  readonly durable: {
+    readonly version: 6;
+    readonly directory: readonly Singer[];
+    readonly catalog: CatalogData;
+    readonly templates: readonly ExportTemplate[];
     readonly settings: SettingsV3;
   };
 }
 
-export function emptySession(): SessionV1 {
-  return { version: 1, queue: { active: [], held: [] }, performance: { mode: "unspecified" }, performedSongIds: [] };
+export function emptyCatalog(): CatalogData {
+  return { musicals: [], sagas: [], characters: [], songs: [] };
+}
+
+export function emptySession(): Session {
+  return { version: 2, queue: { active: [], held: [] }, performance: { mode: "unspecified" }, performedSongIds: [] };
 }
 
 export function emptySnapshot(): Snapshot {
   return {
-    version: 5,
+    version: 6,
     session: emptySession(),
     durable: {
-      version: 5, directory: [], catalog: [], templates: [],
+      version: 6, directory: [], catalog: emptyCatalog(), templates: [],
       settings: {
         readinessDurationMs: 120_000, wheelSound: false, theme: { mode: "adaptive" },
         discordExport: {},

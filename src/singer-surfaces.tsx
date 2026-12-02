@@ -1,6 +1,8 @@
 /** Small surfaces opened from a singer: details, placement, return, and username correction. */
 import { useState } from "react";
-import type { Singer } from "./domain/model";
+import type { HoldReturn, Singer } from "./domain/model";
+import { defaultReturnChoice } from "./domain/queue";
+import type { QueueEntry } from "./domain/model";
 import { describePlace } from "./domain/session-place";
 import type { SessionPlace } from "./domain/session-place";
 import { Dialog } from "./ui/dialog";
@@ -87,34 +89,51 @@ export function MovePopover({ anchor, username, others, note, current, onMove, o
   </Popover>;
 }
 
-type Destination = "front" | "bottom" | "choose";
+type Destination = "previous" | "front" | "bottom" | "choose";
 
 /**
- * Return from hold. Front means next in line and never displaces the current
- * singer. Choosing a position can still place someone directly into Now Playing.
+ * Return from hold. Previous position is the default when one was recorded, and counts from Now Playing however
+ * the queue has moved since. It is the end of the queue when the queue is now shorter. Front means next in line
+ * and never displaces the current singer. Choosing a position can still place someone directly into Now Playing.
  */
-export function ReturnPopover({ anchor, username, waiting, hasCurrent, onReturn, onClose }: {
+export function ReturnPopover({ anchor, username, waiting, hasCurrent, entry, preference, onReturn, onClose }: {
   anchor: HTMLElement;
   username: string;
   waiting: readonly string[];
   hasCurrent: boolean;
+  /** Carries the position this singer held when placed on hold, when it was recorded. */
+  entry: QueueEntry;
+  /** The manager's chosen default destination. */
+  preference: HoldReturn | undefined;
   onReturn: (index: number) => void;
   onClose: (restore: boolean) => void;
 }) {
-  const [destination, setDestination] = useState<Destination>("bottom");
-  const [chosen, setChosen] = useState(1);
   const bottom = hasCurrent ? waiting.length + 1 : 0;
-  const index = destination === "front" ? (hasCurrent ? 1 : 0) : destination === "bottom" ? bottom : chosen;
+  const { heldFrom } = entry;
+  const previous = hasCurrent && heldFrom !== undefined ? Math.min(heldFrom, bottom) : undefined;
+  const preferred = defaultReturnChoice(preference, entry);
+  const [destination, setDestination] = useState<Destination>(preferred === "previous" && previous === undefined ? "bottom" : preferred);
+  const [chosen, setChosen] = useState(1);
+  const index = destination === "previous" ? (previous ?? bottom) : destination === "front" ? (hasCurrent ? 1 : 0) :
+    destination === "bottom" ? bottom : chosen;
+  const previousNote = previous === undefined || heldFrom === undefined ? "" :
+    heldFrom > bottom ? `Was position ${heldFrom}. The queue is shorter now, so the end` :
+    positionLabel(previous, waiting);
+  const options = [
+    ...(previous !== undefined ? [["previous", "Previous position", previousNote] as const] : []),
+    ["front", "Front", "Next in line"] as const, ["bottom", "Bottom", "End of the queue"] as const,
+    ["choose", "Choose position", ""] as const,
+  ];
   return <Popover anchor={anchor} onDismiss={onClose} label={`Return ${username} from hold`}>
     <form onSubmit={(event) => { event.preventDefault(); onReturn(index); }}>
       <h3 className="popover__title">Return {username}</h3>
       {hasCurrent ? <fieldset className="choices">
         <legend className="visually-hidden">Where to return</legend>
-        {([["front", "Front", "Next in line"], ["bottom", "Bottom", "End of the queue"],
-          ["choose", "Choose position", ""]] as const).map(([value, label, note]) =>
+        {options.map(([value, label, note]) =>
           <label key={value}>
             <input type="radio" name="destination" value={value} checked={destination === value}
-              data-autofocus={value === "bottom" ? true : undefined} onChange={() => setDestination(value)} />
+              data-autofocus={value === destination ? true : undefined}
+              onChange={() => setDestination(value)} />
             <span>{label}{note && <small>{note}</small>}</span>
           </label>)}
       </fieldset> : <p>No one is Now Playing, so {username} becomes the current singer.</p>}

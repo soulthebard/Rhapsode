@@ -568,7 +568,7 @@ describe("template conversion", () => {
 describe("applying each mode", () => {
   const base = () => {
     const snapshot = snapshotWith([{ id: "old", username: "old_singer" }], { active: ["old"] });
-    return { ...snapshot, session: { ...snapshot.session, performance: { mode: "solo" as const }, performedSongIds: [] },
+    return { ...snapshot, session: { ...snapshot.session, performance: { mode: "solo" as const, songId: "epic:song:monster", cast: [], customRoles: [] }, performedSongIds: [] },
       durable: { ...snapshot.durable, templates: [{ id: "keep", name: "My format", markdown: "{{current}}" }],
         settings: { ...snapshot.durable.settings, readinessDurationMs: 45_000, discordExport: { mode: "username" as const, templateId: "keep" } } } };
   };

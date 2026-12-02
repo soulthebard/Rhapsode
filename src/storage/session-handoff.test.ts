@@ -2,8 +2,8 @@ import "fake-indexeddb/auto";
 import { describe, expect, test, vi } from "vitest";
 import { copyText } from "../clipboard";
 import { applyHandoff, createHandoff } from "../domain/handoff";
-import type { SessionHandoffV1, SharedSinger } from "../domain/handoff";
-import { emptySnapshot } from "../domain/model";
+import type { SessionHandoff, SharedSinger } from "../domain/handoff";
+import { emptyCatalog, emptySnapshot } from "../domain/model";
 import { addToSession, updateQueue } from "../domain/session-actions";
 import type { SessionResult } from "../domain/session-actions";
 import { readSnapshot, StorageConflict, writeSnapshot } from "./indexed-db";
@@ -19,8 +19,11 @@ const ID_MAX = "18446744073709551615";
 const CREATED = new Date("2026-11-30T20:15:00.000Z");
 const PAGE = "https://manager.example/Rhapsode/?from=test#discord-preview";
 
-function handoffOf(active: readonly SharedSinger[], held: readonly SharedSinger[] = []): SessionHandoffV1 {
-  return { format: "rhapsode-session", version: 1, createdAt: CREATED.toISOString(), queue: { active, held } };
+function handoffOf(active: readonly SharedSinger[], held: readonly SharedSinger[] = []): SessionHandoff {
+  return {
+    format: "rhapsode-session", version: 2, createdAt: CREATED.toISOString(), queue: { active, held },
+    guests: [], performedSongIds: [], catalog: emptyCatalog(),
+  };
 }
 
 const SAMPLE = handoffOf(
@@ -43,7 +46,7 @@ function sender() {
   return changed(updateQueue(added.snapshot, added.history, { type: "hold", entryId: "e3" }));
 }
 
-async function linkValue(handoff: SessionHandoffV1) {
+async function linkValue(handoff: SessionHandoff) {
   const link = await encodeSessionLink(PAGE, handoff);
   const value = link ? sessionFragment(new URL(link).hash) : undefined;
   if (value === undefined) throw new Error("No link");
@@ -158,7 +161,7 @@ describe("session validation", () => {
   const raw = () => structuredClone(SAMPLE) as unknown as Record<string, unknown>;
 
   test("reports an unsupported version before checking unfamiliar fields", () => {
-    expect(() => decodeHandoff({ ...raw(), version: 2, songs: [] })).toThrow(/version is unsupported/);
+    expect(() => decodeHandoff({ ...raw(), version: 3, songs: [] })).toThrow(/version is unsupported/);
   });
 
   test.each([
@@ -244,7 +247,7 @@ describe("handoff between independent workspaces", () => {
     return { from, to, source, recipient, decoded };
   }
 
-  function importChange(snapshot: ReturnType<typeof emptySnapshot>, handoff: SessionHandoffV1) {
+  function importChange(snapshot: ReturnType<typeof emptySnapshot>, handoff: SessionHandoff) {
     const result = applyHandoff(snapshot, handoff, {}, () => crypto.randomUUID());
     if (result.kind !== "ready") throw new Error("Import was blocked");
     return result.change;

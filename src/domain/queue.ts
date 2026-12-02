@@ -1,9 +1,16 @@
-import { identityKey, isDiscordUserId, matchIdentity, normalizeUsername } from "./identity";
-import type { Queue, QueueEntry, Singer } from "./model";
+import { identityKey, isDiscordUserId, matchIdentity, normalizeAlias, normalizeUsername } from "./identity";
+import type { HoldReturn, Performance, Queue, QueueEntry, Singer } from "./model";
+
+/** The performance state a queue change replaced, so undoing the change brings the singer's song back. */
+export interface PerformanceMemory {
+  readonly performance: Performance;
+  readonly performedSongIds: readonly string[];
+}
 
 export interface UndoEntry {
   readonly queue: Queue;
   readonly correction?: { readonly singerId: string; readonly previousUsername: string };
+  readonly performance?: PerformanceMemory;
 }
 
 export interface QueueState {
@@ -19,20 +26,31 @@ export function beginQueue(
   return { queue, directory, history: [] };
 }
 
+/** What to do with a singer marked for removal when their turn is completed. */
+export type FinalTurnDecision = "remove" | "keep";
+
 export type QueueCommand =
-  | { readonly type: "advance" | "undo" }
+  | { readonly type: "undo" }
+  | { readonly type: "advance"; readonly decision?: FinalTurnDecision }
+  | { readonly type: "mark-final" | "clear-final"; readonly entryId: string }
   | { readonly type: "skip" | "hold" | "boot"; readonly entryId: string }
   | { readonly type: "reorder" | "return"; readonly entryId: string; readonly index: number }
   | { readonly type: "correct-username"; readonly entryId: string; readonly username: string };
 
 export type AddSinger = { readonly entryId: string } & (
   | { readonly singerId: string }
-  | { readonly newSingerId: string; readonly username: string; readonly discordUserId?: string }
+  | {
+      readonly newSingerId: string;
+      readonly username: string;
+      readonly discordUserId?: string;
+      /** A nickname for a new singer, stored as their first alias, so it is found wherever aliases are. */
+      readonly alias?: string;
+    }
 );
 
 export type QueueIssue =
-  | { readonly code: "unknown-entry" | "unknown-singer" | "invalid-position" }
-  | { readonly code: "invalid-username" | "invalid-discord-id" | "invalid-internal-id" }
+  | { readonly code: "unknown-entry" | "unknown-singer" | "invalid-position" | "final-turn-undecided" }
+  | { readonly code: "invalid-username" | "invalid-discord-id" | "invalid-internal-id" | "invalid-alias" }
   | { readonly code: "duplicate-entry-id" | "duplicate-singer-id" }
   | { readonly code: "already-queued"; readonly entryId: string }
   | { readonly code: "identity-conflict"; readonly singerIds: readonly string[] };
@@ -47,9 +65,13 @@ type AddResult =
 
 const UNDO_LIMIT = 50;
 
+/** Appends one undo step, dropping the oldest beyond the limit. */
+export function withUndoEntry(history: readonly UndoEntry[], entry: UndoEntry): readonly UndoEntry[] {
+  return [...history.slice(1 - UNDO_LIMIT), entry];
+}
+
 function remember(state: QueueState, correction?: UndoEntry["correction"]): readonly UndoEntry[] {
-  const entry = correction ? { queue: state.queue, correction } : { queue: state.queue };
-  return [...state.history.slice(1 - UNDO_LIMIT), entry];
+  return withUndoEntry(state.history, correction ? { queue: state.queue, correction } : { queue: state.queue });
 }
 
 function prepareAdd(
@@ -86,7 +108,14 @@ function prepareAdd(
       if (directory.some((record) => record.id === input.newSingerId)) {
         return { code: "duplicate-singer-id" };
       }
-      newSinger = { id: input.newSingerId, username, ...(discordUserId ? { discordUserId } : {}) };
+      // The same rule as aliases in the directory. An alias that only repeats the username adds nothing.
+      const aliasInput = input.alias?.trim();
+      const alias = aliasInput ? normalizeAlias(aliasInput) : undefined;
+      if (aliasInput && alias === undefined) return { code: "invalid-alias" };
+      newSinger = {
+        id: input.newSingerId, username, ...(discordUserId ? { discordUserId } : {}),
+        ...(alias !== undefined && identityKey(alias) !== username ? { aliases: [alias] } : {}),
+      };
       singer = newSinger;
     }
   }
@@ -136,6 +165,33 @@ function insert(entries: readonly QueueEntry[], index: number, entry: QueueEntry
   return [...entries.slice(0, index), entry, ...entries.slice(index)];
 }
 
+/**
+ * Where a held singer goes back by default: the position they held, counted from Now Playing, however the
+ * queue has moved since. When the queue has become shorter than that, or the position was never recorded,
+ * they join the end.
+ */
+export function returnIndex(active: readonly QueueEntry[], entry: QueueEntry): number {
+  return entry.heldFrom === undefined ? active.length : Math.min(entry.heldFrom, active.length);
+}
+
+export type ReturnChoice = "previous" | "front" | "bottom";
+
+/**
+ * What Return from hold selects first. Previous position needs a recorded position: without one the singer
+ * joins the end, like every return before positions were recorded. Positions are recorded whatever the
+ * preference, so changing it later applies to singers who are already held.
+ */
+export function defaultReturnChoice(preference: HoldReturn | undefined, entry: QueueEntry): ReturnChoice {
+  if (preference === "next") return "front";
+  if (preference === "previous" && entry.heldFrom !== undefined) return "previous";
+  return "bottom";
+}
+
+function withoutMark(entry: QueueEntry): QueueEntry {
+  const { finalTurn: _mark, ...rest } = entry;
+  return rest;
+}
+
 function isPosition(index: number, max: number) {
   return Number.isInteger(index) && index >= 0 && index <= max;
 }
@@ -153,8 +209,25 @@ export function applyQueueCommand(state: QueueState, command: QueueCommand): Que
   switch (command.type) {
     case "advance": {
       const [current, ...upcoming] = active;
-      if (!current || upcoming.length === 0) return unchanged;
-      return change({ active: [...upcoming, current], held });
+      if (!current) return unchanged;
+      const marked = current.finalTurn === true;
+      // A marked singer is never rotated or removed without the manager's decision.
+      if (marked && command.decision === undefined) return reject({ code: "final-turn-undecided" });
+      // Removal takes the entry out of the session. The directory record is not touched here or anywhere else.
+      if (marked && command.decision === "remove") return change({ active: upcoming, held });
+      const kept = marked ? withoutMark(current) : current;
+      if (upcoming.length === 0) return marked ? change({ active: [kept], held }) : unchanged;
+      return change({ active: [...upcoming, kept], held });
+    }
+    case "mark-final":
+    case "clear-final": {
+      const entry = [...active, ...held].find(({ id }) => id === command.entryId);
+      if (!entry) return reject({ code: "unknown-entry" });
+      const wanted = command.type === "mark-final";
+      if ((entry.finalTurn === true) === wanted) return unchanged;
+      const next = wanted ? { ...entry, finalTurn: true as const } : withoutMark(entry);
+      const swap = (entries: readonly QueueEntry[]) => entries.map((other) => other.id === entry.id ? next : other);
+      return change({ active: swap(active), held: swap(held) });
     }
     case "skip": {
       const entry = active.find(({ id }) => id === command.entryId);
@@ -163,15 +236,19 @@ export function applyQueueCommand(state: QueueState, command: QueueCommand): Que
       return change({ active: [...without(active, entry.id), entry], held });
     }
     case "hold": {
-      const entry = active.find(({ id }) => id === command.entryId);
+      const index = active.findIndex(({ id }) => id === command.entryId);
+      const entry = active[index];
       if (!entry) return reject({ code: "unknown-entry" });
-      return change({ active: without(active, entry.id), held: [...held, entry] });
+      // Someone held from Now Playing returns as Next in Line, which is where the next singer leaves them.
+      const heldEntry = { ...entry, heldFrom: Math.max(index, 1) };
+      return change({ active: without(active, entry.id), held: [...held, heldEntry] });
     }
     case "return": {
       const entry = held.find(({ id }) => id === command.entryId);
       if (!entry) return reject({ code: "unknown-entry" });
       if (!isPosition(command.index, active.length)) return reject({ code: "invalid-position" });
-      return change({ active: insert(active, command.index, entry), held: without(held, entry.id) });
+      const { heldFrom: _position, ...returned } = entry;
+      return change({ active: insert(active, command.index, returned), held: without(held, entry.id) });
     }
     case "boot": {
       if (!active.some(({ id }) => id === command.entryId) &&

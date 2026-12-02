@@ -40,12 +40,11 @@ const time = (value: string) => new Date(value).toLocaleString(undefined, {
   year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
 });
 
-export function ShareSurface({ anchor, share, stale, omitsData, busy, copy, refresh, downloadFile, onClose }: {
+export function ShareSurface({ anchor, share, stale, busy, copy, refresh, downloadFile, onClose }: {
   anchor: HTMLElement;
   share: ShareState;
   /** The saved session has changed since this snapshot was generated. */
   stale: boolean;
-  omitsData: boolean;
   busy: boolean;
   copy: (link: string) => void;
   refresh: () => void;
@@ -63,7 +62,6 @@ export function ShareSurface({ anchor, share, stale, omitsData, busy, copy, refr
   return <Popover anchor={anchor} onDismiss={onClose} label="Share session" className="popover--share">
     <h2 className="popover__title">Share session</h2>
     <p>{DISCLOSURE}</p>
-    {omitsData && <p className="muted">Performance, casting, and performed-song data are not included.</p>}
     {!data && !problem && <p role="status">Preparing the snapshot…</p>}
     {problem && <Note tone="error" role="alert">{problem}</Note>}
     {data && <>

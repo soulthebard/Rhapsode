@@ -2,7 +2,7 @@
  * Single and bulk singer entry. Parsing and identity decisions live here, and
  * additions are checked against the same `addSingers` rules that commit them.
  */
-import { identityKey, isDiscordUserId, matchIdentity, normalizeUsername } from "./identity";
+import { identityKey, isDiscordUserId, matchIdentity, normalizeAlias, normalizeUsername } from "./identity";
 import type { Singer, Snapshot } from "./model";
 import { addSingers } from "./queue";
 import type { AddSinger } from "./queue";
@@ -37,6 +37,7 @@ export type SingerResolution =
   | { readonly kind: "needs-reading"; readonly whole: string; readonly parts: readonly string[] }
   | { readonly kind: "invalid"; readonly message: string };
 
+export const ALIAS_RULE = "Enter a nickname as a Discord username or a legacy Name#1234 handle, which is how aliases are saved.";
 const USERNAME_RULE = "Usernames use 2–32 letters, numbers, underscores, or periods, without consecutive periods.";
 const MENTION = /^<@!?([0-9]+)>$/;
 const MENTION_RUN = /^(?:<@!?[0-9]+>\s*){2,}$/;
@@ -246,7 +247,7 @@ export function resolveSinger(
 
 export type AdditionSpec =
   | { readonly singerId: string }
-  | { readonly username: string; readonly discordUserId?: string };
+  | { readonly username: string; readonly discordUserId?: string; readonly alias?: string };
 
 export type PlanRow = {
   readonly token: SingerToken;
@@ -263,6 +264,8 @@ export interface PlanEntry {
   readonly token: SingerToken;
   readonly choice?: SingerChoice;
   readonly explicitId?: string;
+  /** The nickname field of single entry. It becomes an alias of a new singer. */
+  readonly explicitAlias?: string;
 }
 
 export function toAddSinger(addition: AdditionSpec, newId: () => string): AddSinger {
@@ -282,12 +285,22 @@ export function planAdditions(snapshot: Snapshot, entries: readonly PlanEntry[])
   let state = { queue, directory, history: [] as Parameters<typeof addSingers>[0]["history"] };
   let counter = 0;
   const planId = () => `plan-${counter += 1}`;
-  return entries.map(({ token, choice, explicitId }): PlanRow => {
+  return entries.map(({ token, choice, explicitId, explicitAlias }): PlanRow => {
     const resolution = resolveSinger(directory, token, choice, explicitId);
     if (resolution.kind !== "known" && resolution.kind !== "new") return { token, resolution, status: "attention" };
+    const nickname = explicitAlias?.trim();
+    // A nickname joins a new singer only. A saved singer keeps their aliases, which are edited in Singers.
+    if (nickname && resolution.kind === "known") {
+      return { token, status: "attention", resolution: { kind: "invalid",
+        message: `${resolution.singer.username} is already saved, so the nickname cannot be added here. Clear it, or add it as an alias in Singers.` } };
+    }
+    if (nickname && normalizeAlias(nickname) === undefined) {
+      return { token, resolution: { kind: "invalid", message: ALIAS_RULE }, status: "attention" };
+    }
     const addition: AdditionSpec = resolution.kind === "known" ? { singerId: resolution.singer.id } : {
       username: resolution.username,
       ...(resolution.discordUserId ? { discordUserId: resolution.discordUserId } : {}),
+      ...(nickname ? { alias: nickname } : {}),
     };
     const result = addSingers(state, [toAddSinger(addition, planId)]);
     const [row] = result.rows;

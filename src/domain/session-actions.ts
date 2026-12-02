@@ -1,19 +1,52 @@
+import { changeCatalog, effectiveCatalog } from "./catalog";
+import type { CatalogCommand } from "./catalog";
 import { singerLabel } from "./directory";
-import type { Snapshot } from "./model";
-import { addSingers, applyQueueCommand } from "./queue";
+import { matchIdentity, normalizeUsername, isDiscordUserId } from "./identity";
+import type { Session, Singer, Snapshot } from "./model";
+import {
+  abandonPerformance, clearSong, completePerformance, reconcilePerformance, saveCast, selectSolo, selectSong,
+} from "./performance";
+import type { CastEdit, PerformanceResult } from "./performance";
+import { addSingers, applyQueueCommand, withUndoEntry } from "./queue";
+import { ALIAS_RULE } from "./singer-input";
 import type { AddSinger, QueueCommand, QueueIssue, QueueState, UndoEntry } from "./queue";
 
 export type SessionChange = { readonly snapshot: Snapshot; readonly history: readonly UndoEntry[] };
 export type SessionResult = { readonly message: string; readonly change?: SessionChange };
 
-function update(snapshot: Snapshot, state: QueueState): SessionChange {
+const currentEntryId = (session: Session) => session.queue.active[0]?.id;
+
+/**
+ * The song belongs to the turn it was chosen for. When the queue change leaves someone else as Now Playing,
+ * advancing records the finished song and any other change clears it unrecorded. What was replaced is
+ * remembered on the undo entry, so undoing brings the singer's song back and takes its record away.
+ */
+function update(
+  snapshot: Snapshot,
+  state: QueueState,
+  command?: QueueCommand | { readonly type: "add" },
+  previous: readonly UndoEntry[] = state.history,
+): SessionChange {
+  const before = snapshot.session;
+  let session: Session = { ...before, queue: state.queue };
+  let history = state.history;
+  // Undoing a step that replaced the song brings it back, even when Now Playing did not change.
+  const undone = command?.type === "undo" ? previous.at(-1)?.performance : undefined;
+  if (undone) session = { ...session, performance: undone.performance, performedSongIds: undone.performedSongIds };
+  // Completing a turn records the song even when the same singer stays, which is a marked singer who is kept.
+  else if (command?.type === "advance" || currentEntryId(before) !== currentEntryId(session)) {
+    session = command?.type === "advance" ? completePerformance(session) : abandonPerformance(session);
+    const last = history.at(-1);
+    if (command?.type !== "undo" && last &&
+        (session.performance !== before.performance || session.performedSongIds !== before.performedSongIds)) {
+      history = [...history.slice(0, -1), {
+        ...last, performance: { performance: before.performance, performedSongIds: before.performedSongIds },
+      }];
+    }
+  }
   return {
-    snapshot: {
-      ...snapshot,
-      session: { ...snapshot.session, queue: state.queue },
-      durable: { ...snapshot.durable, directory: state.directory },
-    },
-    history: state.history,
+    snapshot: { ...snapshot, session, durable: { ...snapshot.durable, directory: state.directory } },
+    history,
   };
 }
 
@@ -31,10 +64,14 @@ function describeIssue(state: QueueState, issue: QueueIssue): string {
     }
     case "invalid-username":
       return "Enter a current Discord username, or select an existing singer by their historical alias.";
+    case "invalid-alias":
+      return ALIAS_RULE;
     case "invalid-discord-id":
       return "Enter a Discord ID using decimal digits.";
     case "invalid-position":
       return "Choose an available queue position.";
+    case "final-turn-undecided":
+      return "This singer is marked to be removed after their turn. Choose Remove & Advance or Keep & Advance.";
     default:
       return "This queue action is no longer available. Review the queue and try again.";
   }
@@ -48,10 +85,34 @@ export function addToSession(snapshot: Snapshot, history: readonly UndoEntry[], 
   );
   const added = result.rows.length - rejected.length;
   const message = [`${added} ${added === 1 ? "singer" : "singers"} added.`, ...rejected].join("\n");
-  return added ? { change: update(snapshot, result.state), message } : { message };
+  return added ? { change: update(snapshot, result.state, { type: "add" }), message } : { message };
+}
+
+/**
+ * Advance with one singer in the queue and a song selected finishes the song: it is recorded, the song, cast, and
+ * performance roles are cleared, and the singer stays. Without a song there is nothing to finish, and the queue is
+ * left alone, as it always was.
+ */
+function finishSong(snapshot: Snapshot, history: readonly UndoEntry[]): SessionResult | undefined {
+  const { session } = snapshot;
+  if (session.queue.active.length !== 1 || session.performance.mode === "unspecified") return undefined;
+  // A marked singer needs the manager's decision, which the queue rules handle.
+  if (session.queue.active[0]?.finalTurn === true) return undefined;
+  const entry: UndoEntry = {
+    queue: session.queue, performance: { performance: session.performance, performedSongIds: session.performedSongIds },
+  };
+  const title = effectiveCatalog(snapshot.durable.catalog).song(session.performance.songId)?.title;
+  return {
+    message: `${title ? `“${title}”` : "The song"} is recorded as performed. The current singer stays Now Playing.`,
+    change: { snapshot: { ...snapshot, session: completePerformance(session) }, history: withUndoEntry(history, entry) },
+  };
 }
 
 export function updateQueue(snapshot: Snapshot, history: readonly UndoEntry[], command: QueueCommand): SessionResult {
+  if (command.type === "advance") {
+    const finished = finishSong(snapshot, history);
+    if (finished) return finished;
+  }
   const state = { queue: snapshot.session.queue, directory: snapshot.durable.directory, history };
   const result = applyQueueCommand(state, command);
   if (result.kind === "rejected") {
@@ -59,7 +120,7 @@ export function updateQueue(snapshot: Snapshot, history: readonly UndoEntry[], c
     return { message: command.type === "undo" ? `Undo could not be applied. ${message}` : message };
   }
   if (result.kind === "unchanged") return { message: "Queue order is unchanged." };
-  return { message: command.type === "undo" ? "Queue action undone." : "Queue updated.", change: update(snapshot, result.state) };
+  return { message: command.type === "undo" ? "Queue action undone." : "Queue updated.", change: update(snapshot, result.state, command, history) };
 }
 
 /** Translate a drop before an active row (or after the last row) to a final index. */
@@ -71,4 +132,69 @@ export function placeBefore(snapshot: Snapshot, entryId: string, beforeId?: stri
   if (from !== -1) return { type: "reorder", entryId, index: before - Number(from < before) };
   if (held.some(({ id }) => id === entryId)) return { type: "return", entryId, index: before };
   return undefined;
+}
+
+function performanceChange(snapshot: Snapshot, history: readonly UndoEntry[], result: PerformanceResult, message: string): SessionResult {
+  if (result.kind === "rejected") return { message: result.message };
+  if (result.kind === "unchanged") return { message: "Nothing changed." };
+  return { message, change: { snapshot: { ...snapshot, session: result.session }, history } };
+}
+
+/** The single way a song becomes the current singer's: a manual choice now, and a wheel result later. */
+export function chooseSong(snapshot: Snapshot, history: readonly UndoEntry[], songId: string): SessionResult {
+  const catalog = effectiveCatalog(snapshot.durable.catalog);
+  const result = selectSong(snapshot.session, catalog, songId);
+  const title = catalog.song(songId)?.title ?? "Song";
+  return performanceChange(snapshot, history, result, `${title} selected. Solo.`);
+}
+
+export function removeSong(snapshot: Snapshot, history: readonly UndoEntry[]): SessionResult {
+  return performanceChange(snapshot, history, clearSong(snapshot.session), "Song cleared.");
+}
+
+export function chooseSolo(snapshot: Snapshot, history: readonly UndoEntry[]): SessionResult {
+  return performanceChange(snapshot, history, selectSolo(snapshot.session), "Solo selected. The group cast is kept.");
+}
+
+/**
+ * Commits the cast, selects Group, and adds any singers who were not in the directory yet. Queue membership
+ * and order are never touched. A new singer must still be new: another tab may have added them meanwhile.
+ */
+export function commitCast(
+  snapshot: Snapshot,
+  history: readonly UndoEntry[],
+  draft: CastEdit,
+  pending: readonly Singer[],
+): SessionResult {
+  const used = new Set([...draft.roles, ...draft.customRoles].flatMap(({ singerIds }) => singerIds));
+  const directory = [...snapshot.durable.directory];
+  for (const singer of pending.filter(({ id }) => used.has(id))) {
+    const username = normalizeUsername(singer.username);
+    const validId = singer.discordUserId === undefined || isDiscordUserId(singer.discordUserId);
+    if (username === undefined || username !== singer.username || !validId || directory.some(({ id }) => id === singer.id) ||
+        matchIdentity(directory, singer.username, singer.discordUserId).kind !== "new") {
+      return { message: "A singer in this cast now matches someone in the directory. Review the cast and save again." };
+    }
+    directory.push(singer);
+  }
+  const catalog = effectiveCatalog(snapshot.durable.catalog);
+  const result = saveCast(snapshot.session, catalog, draft, new Set(directory.map(({ id }) => id)));
+  if (result.kind !== "changed") return performanceChange(snapshot, history, result, "");
+  return {
+    message: "Cast saved.",
+    change: { snapshot: { ...snapshot, session: result.session, durable: { ...snapshot.durable, directory } }, history },
+  };
+}
+
+/** Edits to the catalog. A song that was removed or lost a role leaves the performance and the cast. */
+export function updateCatalog(snapshot: Snapshot, history: readonly UndoEntry[], command: CatalogCommand): SessionResult {
+  const result = changeCatalog(snapshot.durable.catalog, command);
+  if (result.kind === "rejected") return { message: result.message };
+  const durable = { ...snapshot.durable, catalog: result.catalog };
+  const catalog = effectiveCatalog(result.catalog);
+  let session = reconcilePerformance(snapshot.session, catalog);
+  if (command.type === "delete" && command.kind === "song") {
+    session = { ...session, performedSongIds: session.performedSongIds.filter((id) => id !== command.id) };
+  }
+  return { message: result.message, change: { snapshot: { ...snapshot, session, durable }, history } };
 }

@@ -4,10 +4,11 @@
  */
 import { useId, useRef, useState } from "react";
 import { singerLabel } from "./domain/directory";
+import { normalizeAlias } from "./domain/identity";
 import type { Snapshot } from "./domain/model";
 import type { AddSinger } from "./domain/queue";
 import { describePlace, sessionPlace } from "./domain/session-place";
-import { parseSingerInput, planAdditions, singleTarget, suggestSingers, toAddSinger } from "./domain/singer-input";
+import { ALIAS_RULE, parseSingerInput, planAdditions, singleTarget, suggestSingers, toAddSinger } from "./domain/singer-input";
 import type { PlanEntry, PlanRow, SingerChoice, SingerToken } from "./domain/singer-input";
 import { Dialog } from "./ui/dialog";
 import { Note, Segmented } from "./ui/feedback";
@@ -16,18 +17,20 @@ import { Icon } from "./ui/icons";
 export interface AddDraft {
   readonly mode: "single" | "several";
   readonly name: string;
+  /** Optional. Saved as the new singer's first alias. */
+  readonly nickname: string;
   readonly discordId: string;
   readonly text: string;
   /** Decisions keyed by the entry's own text, so they survive edits elsewhere. */
   readonly choices: Readonly<Record<string, SingerChoice>>;
 }
 
-export const EMPTY_DRAFT: AddDraft = { mode: "single", name: "", discordId: "", text: "", choices: {} };
+export const EMPTY_DRAFT: AddDraft = { mode: "single", name: "", nickname: "", discordId: "", text: "", choices: {} };
 
-function entriesFor(tokens: readonly SingerToken[], choices: AddDraft["choices"], explicitId?: string): PlanEntry[] {
+function entriesFor(tokens: readonly SingerToken[], choices: AddDraft["choices"], explicitId?: string, explicitAlias?: string): PlanEntry[] {
   return tokens.map((token) => {
     const choice = choices[token.raw];
-    return { token, ...(choice ? { choice } : {}), ...(explicitId ? { explicitId } : {}) };
+    return { token, ...(choice ? { choice } : {}), ...(explicitId ? { explicitId } : {}), ...(explicitAlias ? { explicitAlias } : {}) };
   });
 }
 
@@ -173,7 +176,7 @@ export function AddSingersDialog({ snapshot, draft, setDraft, add, onClose, goTo
   const suggestions = single && listOpen ? suggestSingers(directory, draft.name) : [];
   const singleTokens = single ? parseSingerInput(draft.name, directory) : [];
   const singlePlan = singleTokens.length === 1 ?
-    planAdditions(snapshot, entriesFor(singleTokens, draft.choices, draft.discordId.trim() || undefined)) : [];
+    planAdditions(snapshot, entriesFor(singleTokens, draft.choices, draft.discordId.trim() || undefined, draft.nickname.trim() || undefined)) : [];
   const [singleRow] = singlePlan;
   const tokens = single ? [] : parseSingerInput(draft.text, directory);
   const rows = single ? [] : planAdditions(snapshot, entriesFor(tokens, draft.choices));
@@ -184,6 +187,8 @@ export function AddSingersDialog({ snapshot, draft, setDraft, add, onClose, goTo
   const highlighted = expanded && active >= 0 ? suggestions[active]?.singer : undefined;
   const target = single ? singleTarget(snapshot, highlighted, singleRow) : undefined;
   const hintId = `${listId}-target`;
+  // Said as soon as the nickname is typed, with the rule the directory uses for aliases.
+  const nicknameProblem = single && !attempted && draft.nickname.trim() && normalizeAlias(draft.nickname) === undefined ? ALIAS_RULE : "";
   // Says whether Enter would use the highlighted suggestion or the typed text, and why it may not add.
   let hint = "";
   if (target?.kind === "present") {
@@ -199,7 +204,7 @@ export function AddSingersDialog({ snapshot, draft, setDraft, add, onClose, goTo
   const choose = (raw: string, choice: SingerChoice) => {
     setDraft({ ...draft, choices: { ...draft.choices, [raw]: choice } });
   };
-  const clearedSingle = (): AddDraft => ({ ...draft, name: "", discordId: "", choices: {} });
+  const clearedSingle = (): AddDraft => ({ ...draft, name: "", nickname: "", discordId: "", choices: {} });
 
   function addOne(additions: readonly AddSinger[]) {
     setProblem("");
@@ -215,7 +220,9 @@ export function AddSingersDialog({ snapshot, draft, setDraft, add, onClose, goTo
     const place = sessionPlace(snapshot.session.queue, suggestion.singer.id);
     if (place?.where === "held") goToHeld(place.entryId);
     else if (place) setProblem(`${suggestion.singer.username} is already in the session: ${describePlace(place)}.`);
-    else addOne([toAddSinger({ singerId: suggestion.singer.id }, () => crypto.randomUUID())]);
+    else if (draft.nickname.trim()) {
+      setProblem(`${suggestion.singer.username} is already saved, so the nickname cannot be added here. Clear it, or add it as an alias in Singers.`);
+    } else addOne([toAddSinger({ singerId: suggestion.singer.id }, () => crypto.randomUUID())]);
   }
 
   function submitSingle() {
@@ -335,10 +342,18 @@ export function AddSingersDialog({ snapshot, draft, setDraft, add, onClose, goTo
           {target?.kind === "held" && !target.highlighted && <button type="button" className="button button--compact"
             onClick={() => goToHeld(target.entryId)}>Return from holding</button>}
         </p>}
-        <label className="field"><span>Discord ID <span className="muted">(optional)</span></span>
-          <input value={draft.discordId} inputMode="numeric" autoComplete="off"
-            onChange={(event) => { setDraft({ ...draft, discordId: event.target.value }); setProblem(""); }} />
-        </label>
+        <div className="field-pair">
+          <label className="field"><span>Nickname <span className="muted">(optional)</span></span>
+            <input value={draft.nickname} autoComplete="off" spellCheck={false} aria-invalid={nicknameProblem ? true : undefined}
+              aria-describedby={nicknameProblem ? `${listId}-nickname-problem` : undefined}
+              onChange={(event) => { setDraft({ ...draft, nickname: event.target.value }); setProblem(""); setAttempted(false); }} />
+          </label>
+          <label className="field"><span>Discord ID <span className="muted">(optional)</span></span>
+            <input value={draft.discordId} inputMode="numeric" autoComplete="off"
+              onChange={(event) => { setDraft({ ...draft, discordId: event.target.value }); setProblem(""); }} />
+          </label>
+        </div>
+        {nicknameProblem && <p id={`${listId}-nickname-problem`} className="entry__problem" role="status">{nicknameProblem}</p>}
         {attempted && singleRow && (singleRow.status !== "ready" || draft.choices[singleRow.token.raw]?.username !== undefined) &&
           <ul className="entry-list" aria-label="Entry to resolve">
           <Entry row={singleRow} choice={draft.choices[singleRow.token.raw] ?? {}} remove={undefined}

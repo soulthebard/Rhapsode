@@ -2,6 +2,7 @@
  * Markup checks for the Handoff 01.1 refinements. Layout, scrolling, focus, and
  * clipboard behavior were checked in a browser; see docs/phase-4.md.
  */
+import { effectiveCatalog } from "./domain/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, test } from "vitest";
 import { AddSingersDialog, EMPTY_DRAFT } from "./add-singers";
@@ -41,7 +42,8 @@ const dashboard = (snapshot: Snapshot) => {
   const view = readinessView({ kind: "inactive" }, 0, 120_000, snapshot.session.queue.active.length > 0);
   return render(<Dashboard snapshot={snapshot} run={() => undefined} feedback={null} openAdd={nothing} addDraftCount={0}
     readiness={<ReadinessPanel control={{ view, run: nothing, soundFailed: false, announcement: "" }} />}
-    openDirectory={nothing} suppressSurfaces={false} holdingOpen setHoldingOpen={nothing} importQueue={nothing} />);
+    openDirectory={nothing} suppressSurfaces={false} holdingOpen setHoldingOpen={nothing} importQueue={nothing}
+    performance={{ catalog: effectiveCatalog(), disabled: false, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing, copyCast: nothing }} />);
 };
 
 describe("dashboard geometry", () => {
@@ -206,7 +208,8 @@ describe("bulk entry totals (R-17)", () => {
 describe("import review and replacement", () => {
   const review = (snapshot: Snapshot, active: string[], held: string[] = []) => render(<ImportReview revision="r1"
     snapshot={snapshot} incoming={{ key: 1, kind: "review", choices: {}, handoff: {
-      format: "rhapsode-session", version: 1, createdAt: "2026-12-01T10:00:00.000Z",
+      format: "rhapsode-session", version: 2, createdAt: "2026-12-01T10:00:00.000Z",
+      guests: [], performedSongIds: [], catalog: { musicals: [], sagas: [], characters: [], songs: [] },
       queue: { active: active.map((username) => ({ username })), held: held.map((username) => ({ username })) },
     } }} disabled={false} cancelDisabled={false} problem={null} choose={nothing} confirm={nothing} cancel={nothing}
     exportCurrent={nothing} editSingers={nothing} exportNotice={null} />);
@@ -258,7 +261,7 @@ describe("directory and settings", () => {
 
   test("sizes the duration field to its number with a unit, and states local-first accurately (R-40, R-41)", () => {
     const { html, text } = render(<SettingsScreen settings={emptySnapshot().durable.settings} saveDuration={nothing}
-      saveTheme={nothing} exportBackup={nothing} restoreBackup={nothing} />);
+      saveTheme={nothing} saveHoldReturn={nothing} exportBackup={nothing} restoreBackup={nothing} />);
     expect(html).toContain('class="duration-form"');
     expect(text).toContain("seconds");
     expect(html).toContain('value="120"');

@@ -2,7 +2,7 @@
  * The one confirmation for replacing the current session. A session link or file
  * and a Discord announcement import both show it inside their own dialog.
  */
-import { hasUnsharedSessionData } from "./domain/handoff";
+import { hasPerformanceData } from "./domain/handoff";
 import type { Snapshot } from "./domain/model";
 import { sessionSummary } from "./domain/session-place";
 import type { ExportNotice } from "./export-panel";
@@ -57,7 +57,7 @@ export function ReplacementDetails({ snapshot, incoming, newSingers, template, a
     <Comparison current={sessionSummary(snapshot)} incoming={incoming} template={template} />
     <p><strong>Your current Now Playing, waiting list, and Holding will be replaced.</strong> Undo history will be cleared,
       and the readiness timer will be inactive.
-      {hasUnsharedSessionData(snapshot) && " Your current performance, casting, and performed-song data will be removed too."}</p>
+      {hasPerformanceData(snapshot) && " Your current song, cast, and completed-song history will be replaced too."}</p>
     {template ?
       <p>The new template “{template.incoming}” is saved and becomes the template in use. Your existing directory records,
         catalog, saved templates, and other settings stay saved.
@@ -67,8 +67,8 @@ export function ReplacementDetails({ snapshot, incoming, newSingers, template, a
     {alsoDiscarded && <Note tone="warning">{alsoDiscarded}</Note>}
     <section className="safeguard" aria-labelledby="safeguard-heading">
       <h3 id="safeguard-heading">Keep a copy first (optional)</h3>
-      <p className="muted">A session file holds only Now Playing, Waiting, and Holding, with usernames and known IDs.
-        It does not preserve the timer, Undo history, or anything else.</p>
+      <p className="muted">A session file holds Now Playing, Waiting, and Holding with their return positions, the selected song and its
+        cast, the completed songs, and any custom catalog entries they use, with usernames and known IDs. It does not preserve the timer or Undo history.</p>
       <button type="button" className="button" aria-disabled={disabled ? true : undefined}
         onClick={() => { if (!disabled) exportCurrent(); }}>
         Export current session file

@@ -164,3 +164,9 @@ textarea.preview-stage__text:focus-visible { outline-offset: -2px; }
 .md-mention { padding: 0 0.25rem; border-radius: var(--radius-small); background: var(--color-selection-surface); }
 .md-link { color: var(--color-accent-text); text-decoration: underline; }
 .md-spoiler { border-radius: var(--radius-small); background: var(--color-pressed-surface); }
+
+/* Add singer: nickname and Discord ID share the second row, and stack on a narrow screen. */
+.field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem 0.75rem; }
+@media (max-width: 36em) {
+  .field-pair { grid-template-columns: minmax(0, 1fr); }
+}

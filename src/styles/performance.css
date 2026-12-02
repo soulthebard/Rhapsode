@@ -1,0 +1,150 @@
+/*
+ * The song panel beside the queue, the casting dialog, and the catalog screen.
+ * Wide enough, the panel is a second column that scrolls on its own and never displaces the queue or the
+ * primary actions. Narrower, it stacks under the queue and can be put away.
+ */
+.stage { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.5rem; width: 100%; min-width: 0; }
+.stage > .queue { flex: 1 1 auto; min-width: 0; }
+
+.performance {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.performance__header { display: flex; flex: none; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0.1875rem 0.75rem; border-bottom: 1px solid var(--color-divider); }
+.performance__header h2 { margin: 0; }
+.performance__header .performance__state { margin-inline-start: auto; }
+.performance__current { display: none; min-width: 0; overflow: hidden; color: var(--color-secondary-foreground); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+.performance__toggle { margin-inline-end: -0.375rem; }
+.performance__state { font-weight: 600; }
+.performance__state--solo, .performance__state--group { border-color: var(--color-accent-text); color: var(--color-accent-text); }
+.performance__body { display: grid; align-content: start; gap: 0.5rem; padding: 0.5rem 0.75rem 0.75rem; }
+.performance--collapsed .performance__header { border-bottom: 0; }
+/* Collapsed and stacked: the header names the song, and the badge beside it names the mode. */
+@media (max-width: 52.49em) {
+  .performance--collapsed .performance__current { display: block; flex: 0 1 auto; }
+}
+.performance--collapsed .performance__body { display: none; }
+.performance__title { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.5rem; overflow-wrap: anywhere; }
+.performance__title:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.performance__song > p { margin: 0; }
+.performance__mode { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.performance__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.performance__hint { margin: 0; }
+
+/* Selection is shown by shape and weight as well as color: a bar, a check, and heavier text. */
+.performance__mode .button[aria-pressed="true"] { border-color: var(--color-accent-text); background: var(--color-selection-surface); font-weight: 700; box-shadow: inset 0 -3px 0 var(--color-accent-text); }
+.performance__mode .button[aria-pressed="true"]::before { content: "✓"; margin-inline-end: 0.375rem; }
+
+.cast-summary { display: grid; gap: 0.125rem; margin: 0; max-height: 14rem; overflow: auto; font-size: 0.8125rem; }
+.cast-summary > div { display: grid; grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr); gap: 0.5rem; padding: 0.125rem 0; border-bottom: 1px solid var(--color-divider); }
+.cast-summary dt { font-weight: 600; overflow-wrap: anywhere; }
+.cast-summary dd { margin: 0; overflow-wrap: anywhere; }
+
+.picker { display: grid; gap: 0.5rem; }
+.picker__filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
+.picker__list { max-height: 13rem; margin: 0; padding: 0.25rem; overflow: auto; list-style: none; border: 1px solid var(--color-control-outline); border-radius: var(--radius-control); background: var(--color-canvas); }
+.picker__list li { display: grid; gap: 0; min-height: 2.25rem; padding: 0.25rem 0.5rem; border-radius: var(--radius-control); cursor: pointer; }
+.picker__list li:hover { background: var(--color-hover-surface); }
+.picker__list li[aria-selected="true"] { background: var(--color-selection-surface); box-shadow: inset 3px 0 0 var(--color-accent-text); }
+.picker__none { color: var(--color-secondary-foreground); cursor: default; }
+.picker__title { font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
+.picker__context { color: var(--color-secondary-foreground); font-size: 0.75rem; overflow-wrap: anywhere; }
+
+@media (max-width: 52.49em) {
+  .performance--collapsed .performance__body { display: none; }
+}
+
+@media (min-width: 52.5em) {
+  .stage { flex-direction: row; align-items: stretch; min-height: 11rem; }
+  .stage > .queue { flex: 65 1 0; min-width: 22.5rem; }
+  .stage > .performance { flex: 35 1 0; min-width: 20rem; min-height: 0; overflow: auto; }
+  .performance__toggle { display: none; }
+  /* The panel is always open when it has its own column. */
+  .performance--collapsed .performance__body { display: grid; }
+}
+
+/*
+ * Pinned shell, stacked panel (640 to 839 px): the queue keeps scrolling inside itself, as it always has, so the
+ * primary actions stay in view. The panel takes what is left, up to its own height, and scrolls inside when it
+ * cannot have more. Collapsing it gives all of that room back to the queue.
+ */
+@media (min-width: 40em) and (min-height: 37.5em) and (max-width: 52.49em) {
+  .stage { flex: 1 1 0; min-height: 12rem; }
+  .stage > .queue { flex: 1 1 0; min-height: 11rem; }
+  .stage > .performance { flex: 0 1 auto; min-height: 2.5rem; max-height: 42%; overflow: auto; }
+}
+
+@media (pointer: coarse) {
+  .picker__list li { min-height: 2.75rem; }
+}
+
+/* Casting dialog */
+.dialog--cast { width: min(48rem, calc(100vw - 2 * var(--dialog-margin))); }
+.cast-roles { display: grid; gap: 0.5rem; margin: 0 0 0.75rem; padding: 0; list-style: none; }
+.cast-role { display: grid; grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr); align-items: start; gap: 0.25rem 0.75rem; padding: 0.375rem 0.5rem; border: 1px solid var(--color-divider); border-radius: var(--radius-control); }
+.cast-role__name { margin: 0.25rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.cast-role__name--custom { display: grid; gap: 0.25rem; margin: 0; }
+.cast-role--custom { border-style: dashed; }
+.cast-role__singers { display: grid; gap: 0.375rem; min-width: 0; }
+.cast-role__add { display: flex; gap: 0.375rem; }
+.cast-role__add input { flex: 1; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.chip { display: inline-flex; align-items: center; gap: 0.125rem; padding: 0 0.125rem 0 0.5rem; border: 1px solid var(--color-control-outline); border-radius: 999px; background: var(--color-raised-surface); font-size: 0.875rem; }
+.chip__remove { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.chip__remove:hover { background: var(--color-pressed-surface); }
+.cast-custom { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; }
+.cast-custom .field { flex: 1 1 14rem; }
+.cast-custom p { flex-basis: 100%; margin: 0; }
+
+@media (max-width: 36em) {
+  .cast-role { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (pointer: coarse) {
+  .chip__remove { width: 2.75rem; height: 2.25rem; }
+}
+
+/* Catalog screen */
+.screen.catalog { max-width: 70rem; }
+.catalog__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.catalog__side { display: grid; gap: 1rem; }
+.catalog__songs { display: grid; gap: 0.125rem; max-height: 32rem; margin: 0.5rem 0 0; padding: 0; overflow: auto; list-style: none; }
+.catalog__song { display: grid; width: 100%; padding: 0.25rem 0.5rem; border: 0; border-radius: var(--radius-control); background: none; color: inherit; text-align: start; cursor: pointer; }
+.catalog__song:hover { background: var(--color-hover-surface); }
+.catalog__song[aria-current="true"] { background: var(--color-selection-surface); box-shadow: inset 3px 0 0 var(--color-accent-text); }
+.catalog .inline-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-bottom: 0.5rem; }
+.catalog .inline-form .field { flex: 1 1 12rem; }
+
+@media (min-width: 52.5em) {
+  .catalog__layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+@media (forced-colors: active) {
+  .performance__mode .button[aria-pressed="true"] { border-color: Highlight; box-shadow: inset 0 -3px 0 Highlight; }
+}
+
+.role-editor { display: grid; gap: 0.5rem; margin: 0; padding: 0; border: 0; }
+.role-editor legend { padding: 0; font-weight: 600; }
+.role-editor__list { display: grid; gap: 0.375rem; margin: 0; padding: 0; list-style: none; }
+.role-editor__list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.375rem; }
+.role-editor__list input { flex: 1 1 10rem; min-width: 0; }
+.role-editor__uses { flex-basis: 100%; }
+.role-editor__add { display: flex; gap: 0.375rem; }
+.role-editor__add input { flex: 1; min-width: 0; }
+
+/* Explicit commitment: a picked song is marked, and nothing is committed until Choose song. */
+.picker__list li[data-candidate="true"] .picker__title { color: var(--color-accent-text); }
+.picker__title .icon { margin-inline-end: 0.25rem; vertical-align: -0.125em; }
+.picker__confirm { display: grid; gap: 0.375rem; }
+.picker__confirm p { margin: 0; }
+.picker__pick { font-size: 0.8125rem; line-height: 1.125rem; overflow-wrap: anywhere; }
+.picker__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* Options hold visually hidden text. Without a positioned parent, that text sat at the page edge and added blank scroll. */
+.picker__list li { position: relative; }

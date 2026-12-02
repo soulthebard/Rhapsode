@@ -1,11 +1,13 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
+import type { Catalog } from "./domain/catalog";
 import type { QueueEntry, Snapshot } from "./domain/model";
 import type { QueueCommand } from "./domain/queue";
 import { survivorAfterRemoval } from "./domain/queue-feedback";
 import { sessionPlace } from "./domain/session-place";
 import { placeBefore } from "./domain/session-actions";
 import { NowPlaying } from "./now-playing";
+import { PerformancePanel } from "./performance-panel";
 import type { CurrentAction } from "./now-playing";
 import { carriesEntry, DRAG_TYPE, QueuePanel } from "./queue-panel";
 import type { RowAction, SurfaceKind } from "./queue-panel";
@@ -16,8 +18,20 @@ export type RunQueue = (command: QueueCommand, focus?: readonly string[]) => str
 
 type Surface = { readonly entryId: string; readonly kind: SurfaceKind; readonly anchor: HTMLElement };
 
+/** What the song panel can do. Each saves on its own and reports back through the notice area. */
+export interface PerformanceActions {
+  readonly catalog: Catalog;
+  readonly disabled: boolean;
+  readonly choose: (songId: string) => void;
+  readonly clearSong: () => void;
+  readonly selectSolo: () => void;
+  readonly openCast: (trigger: HTMLElement) => void;
+  readonly copyCast: () => void;
+}
+
 export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraftCount, openDirectory, suppressSurfaces,
-  holdingOpen, setHoldingOpen, importQueue }: {
+  holdingOpen, setHoldingOpen, importQueue, performance }: {
+  performance: PerformanceActions;
   /** Opens the Discord announcement importer from the empty queue. */
   importQueue: () => void;
   snapshot: Snapshot;
@@ -38,11 +52,17 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
   const singer = (entry: QueueEntry | undefined) => entry && directory.find(({ id }) => id === entry.singerId);
   const [current, next] = active;
 
-  function actOnCurrent(command: CurrentAction, from: CurrentAction) {
+  function actOnCurrent(command: CurrentAction, from: CurrentAction | "more") {
     if (current) run({ type: command, entryId: current.id }, [`current-${from}`, "current-more", "add-singer"]);
   }
 
   function actOnRow(entry: QueueEntry, action: RowAction) {
+    if (action.type === "mark-final" || action.type === "clear-final") {
+      // Nothing moves, so focus stays on the row's own menu.
+      const isHeld = held.some(({ id }) => id === entry.id);
+      run({ type: action.type, entryId: entry.id }, [isHeld ? `held:${entry.id}` : `row:${entry.id}`, "current-more"]);
+      return;
+    }
     if (action.type === "reorder") {
       run({ type: "reorder", entryId: entry.id, index: action.index }, [`row:${entry.id}`, "current-more"]);
       return;
@@ -73,7 +93,7 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
   }
 
   return <>
-    <NowPlaying directory={directory} current={singer(current)} next={singer(next)} canSkipToBottom={active.length > 1}
+    <NowPlaying directory={directory} current={singer(current)} next={singer(next)} finalTurn={current?.finalTurn === true} canSkipToBottom={active.length > 1}
       act={actOnCurrent} readiness={readiness}
       openSurface={(kind, anchor) => { if (current) setSurface({ entryId: current.id, kind, anchor }); }}
       dropProps={{
@@ -89,9 +109,15 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
           drop(id, current?.id);
         },
       }} />
-    <QueuePanel snapshot={snapshot} feedback={feedback} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
-      openAdd={openAdd} addDraftCount={addDraftCount} act={actOnRow} drop={drop} importQueue={importQueue}
-      openSurface={(entry, kind, anchor) => setSurface({ entryId: entry.id, kind, anchor })} />
+    <div className="stage">
+      <QueuePanel snapshot={snapshot} feedback={feedback} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
+        openAdd={openAdd} addDraftCount={addDraftCount} act={actOnRow} drop={drop} importQueue={importQueue}
+        openSurface={(entry, kind, anchor) => setSurface({ entryId: entry.id, kind, anchor })} />
+      <PerformancePanel catalog={performance.catalog} performance={snapshot.session.performance} directory={directory}
+        current={singer(current)} disabled={performance.disabled} choose={performance.choose}
+        clearSong={performance.clearSong} selectSolo={performance.selectSolo} openCast={performance.openCast}
+        copyCast={performance.copyCast} />
+    </div>
 
     {!suppressSurfaces && surface && target && targetSinger && <>
       {surface.kind === "details" && <SingerDetails key={target.id} anchor={surface.anchor} singer={targetSinger}
@@ -106,7 +132,7 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
           run({ type: "reorder", entryId: target.id, index }, [`row:${target.id}`, "current-more"]);
         }} />}
       {surface.kind === "return" && <ReturnPopover key={target.id} anchor={surface.anchor} username={targetSinger.username}
-        waiting={waitingNames()} hasCurrent={current !== undefined} onClose={close}
+        waiting={waitingNames()} hasCurrent={current !== undefined} entry={target} preference={snapshot.durable.settings.holdReturn} onClose={close}
         onReturn={(index) => {
           setSurface(null);
           run({ type: "return", entryId: target.id, index }, [`row:${target.id}`, "current-more", "add-singer"]);

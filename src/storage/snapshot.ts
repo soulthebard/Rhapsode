@@ -1,8 +1,11 @@
 import { identityKey, isDiscordUserId, normalizeAlias, normalizeUsername } from "../domain/identity";
 import { isTemplateLists } from "../domain/list-style";
-import type { Character, ExportTemplate, Musical, Performance, Queue, QueueEntry, SettingsV3, Singer, Snapshot, Song } from "../domain/model";
+import { catalogProblems, effectiveCatalog, searchKey } from "../domain/catalog";
+import type {
+  CastRole, CustomRole, CatalogData, Character, ExportTemplate, Musical, Performance, Queue, QueueEntry, Saga, SettingsV3, Singer, Snapshot, Song,
+} from "../domain/model";
 
-type Version = 1 | 2 | 3 | 4 | 5;
+type Version = 1 | 2 | 3 | 4 | 5 | 6;
 
 export const BACKUP_LIMIT = 5 * 1024 * 1024;
 const FORMAT = "rhapsode-backup";
@@ -39,23 +42,94 @@ function singer(value: unknown, version: Version): value is Singer {
       unique(aliases, (alias) => identityKey(alias) ?? "")));
 }
 
+const LABEL_LIMIT = 200;
+const label = (value: unknown): value is string => text(value) && value.length <= LABEL_LIMIT;
+const order = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
 function character(value: unknown): value is Character {
-  return isRecord(value, ["id", "name"]) && text(value.id) && text(value.name);
+  return isRecord(value, ["id", "musicalId", "name"]) && text(value.id) && text(value.musicalId) && label(value.name);
 }
 
 function song(value: unknown): value is Song {
-  return isRecord(value, ["id", "title", "source", "characters"]) && text(value.id) && text(value.title) &&
-    (value.source === "built-in" || value.source === "custom") &&
-    list(value.characters, character) && unique(value.characters, (entry) => entry.id);
+  return isRecord(value, ["id", "musicalId", "sagaId", "title", "order", "track", "characterIds"]) && text(value.id) &&
+    text(value.musicalId) && text(value.sagaId) && label(value.title) && order(value.order) &&
+    (value.track === undefined || (order(value.track) && value.track > 0)) &&
+    list(value.characterIds, text);
 }
 
-function saga(value: unknown): value is Musical["sagas"][number] {
-  return isRecord(value, ["id", "title", "songs"]) && text(value.id) && text(value.title) && list(value.songs, song);
+function saga(value: unknown): value is Saga {
+  return isRecord(value, ["id", "musicalId", "title", "order", "official"]) && text(value.id) && text(value.musicalId) &&
+    label(value.title) && order(value.order) && typeof value.official === "boolean";
 }
 
 function musical(value: unknown): value is Musical {
-  return isRecord(value, ["id", "title", "sagas"]) && text(value.id) && text(value.title) &&
-    list(value.sagas, saga) && unique(value.sagas, (entry) => entry.id);
+  return isRecord(value, ["id", "title"]) && text(value.id) && label(value.title);
+}
+
+/** The catalog the manager has added to. Every reference must resolve against the bundled records too. */
+export function catalogData(value: unknown): CatalogData | undefined {
+  if (!isRecord(value, ["musicals", "sagas", "characters", "songs"]) || !list(value.musicals, musical) ||
+      !list(value.sagas, saga) || !list(value.characters, character) || !list(value.songs, song)) return undefined;
+  const data = { musicals: value.musicals, sagas: value.sagas, characters: value.characters, songs: value.songs };
+  return catalogProblems(data).length ? undefined : data;
+}
+
+/** Versions 1 to 5 reserved a nested catalog that nothing ever filled. It is kept, flattened, if present. */
+type LegacyCharacter = { id: string; name: string };
+type LegacySong = { id: string; title: string; source: "built-in" | "custom"; characters: LegacyCharacter[] };
+type LegacyMusical = { id: string; title: string; sagas: { id: string; title: string; songs: LegacySong[] }[] };
+
+function legacyCharacter(value: unknown): value is LegacyCharacter {
+  return isRecord(value, ["id", "name"]) && text(value.id) && text(value.name);
+}
+
+function legacySong(value: unknown): value is LegacySong {
+  return isRecord(value, ["id", "title", "source", "characters"]) && text(value.id) && text(value.title) &&
+    (value.source === "built-in" || value.source === "custom") &&
+    list(value.characters, legacyCharacter) && unique(value.characters, (entry) => entry.id);
+}
+
+function legacyMusical(value: unknown): value is LegacyMusical {
+  return isRecord(value, ["id", "title", "sagas"]) && text(value.id) && text(value.title) && list(value.sagas, (item): item is LegacyMusical["sagas"][number] =>
+    isRecord(item, ["id", "title", "songs"]) && text(item.id) && text(item.title) && list(item.songs, legacySong)) &&
+    unique(value.sagas, (entry) => entry.id);
+}
+
+function flattenLegacyCatalog(legacy: readonly LegacyMusical[]): CatalogData {
+  const used = new Set<string>();
+  const unusedId = (id: string) => {
+    let candidate = id;
+    for (let n = 2; used.has(candidate); n += 1) candidate = `${id}-${n}`;
+    used.add(candidate);
+    return candidate;
+  };
+  const musicals: Musical[] = [];
+  const sagas: Saga[] = [];
+  const characters: Character[] = [];
+  const songs: Song[] = [];
+  for (const old of legacy) {
+    const musicalId = unusedId(old.id);
+    musicals.push({ id: musicalId, title: old.title });
+    const roles = new Map<string, string>();
+    old.sagas.forEach((oldSaga, sagaIndex) => {
+      const sagaId = unusedId(oldSaga.id);
+      sagas.push({ id: sagaId, musicalId, title: oldSaga.title, order: sagaIndex, official: false });
+      oldSaga.songs.forEach((oldSong, songIndex) => {
+        const characterIds = oldSong.characters.map((role) => {
+          const key = role.name.trim().toLowerCase();
+          let id = roles.get(key);
+          if (!id) {
+            id = unusedId(role.id);
+            roles.set(key, id);
+            characters.push({ id, musicalId, name: role.name });
+          }
+          return id;
+        });
+        songs.push({ id: unusedId(oldSong.id), musicalId, sagaId, title: oldSong.title, order: songIndex, characterIds: [...new Set(characterIds)] });
+      });
+    });
+  }
+  return { musicals, sagas, characters, songs };
 }
 
 function template(value: unknown, version: Version): value is ExportTemplate {
@@ -65,8 +139,9 @@ function template(value: unknown, version: Version): value is ExportTemplate {
 }
 
 function settings(value: unknown, version: Version): SettingsV3 | undefined {
-  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : [])])) return undefined;
-  const { readinessDurationMs, wheelSound, externalWheelUrl, theme } = value;
+  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : []), ...(version >= 6 ? ["holdReturn"] : [])])) return undefined;
+  const { readinessDurationMs, wheelSound, externalWheelUrl, theme, holdReturn } = value;
+  if (holdReturn !== undefined && holdReturn !== "end" && holdReturn !== "previous" && holdReturn !== "next") return undefined;
   if (typeof readinessDurationMs !== "number" || !Number.isSafeInteger(readinessDurationMs) ||
       readinessDurationMs <= 0 || typeof wheelSound !== "boolean" ||
       (externalWheelUrl !== undefined && (!text(externalWheelUrl) || !/^https?:\/\/\S+$/i.test(externalWheelUrl))) ||
@@ -86,46 +161,78 @@ function settings(value: unknown, version: Version): SettingsV3 | undefined {
   return {
     readinessDurationMs, wheelSound, theme: decodedTheme,
     ...(externalWheelUrl ? { externalWheelUrl } : {}),
+    ...(holdReturn ? { holdReturn } : {}),
     discordExport: exported.templateId ? { templateId: exported.templateId } : {},
   };
 }
 
-function entry(value: unknown): value is QueueEntry {
-  return isRecord(value, ["id", "singerId"]) && text(value.id) && text(value.singerId);
+function entry(value: unknown, version: Version, held = false): value is QueueEntry {
+  return isRecord(value, ["id", "singerId", ...(version >= 6 ? ["finalTurn"] : []), ...(version >= 6 && held ? ["heldFrom"] : [])]) &&
+    text(value.id) && text(value.singerId) && (value.finalTurn === undefined || value.finalTurn === true) &&
+    (value.heldFrom === undefined || (typeof value.heldFrom === "number" && Number.isSafeInteger(value.heldFrom) && value.heldFrom >= 1));
 }
 
-function queue(value: unknown): value is Queue {
-  return isRecord(value, ["active", "held"]) && list(value.active, entry) && list(value.held, entry);
+function queue(value: unknown, version: Version): value is Queue {
+  return isRecord(value, ["active", "held"]) && list(value.active, (item): item is QueueEntry => entry(item, version)) &&
+    list(value.held, (item): item is QueueEntry => entry(item, version, true));
 }
 
-function role(value: unknown): value is { character: Character; singerId?: string } {
-  return isRecord(value, ["character", "singerId"]) && character(value.character) &&
-    (value.singerId === undefined || text(value.singerId));
+function castRole(value: unknown): value is CastRole {
+  return isRecord(value, ["characterId", "singerIds"]) && text(value.characterId) && list(value.singerIds, text) &&
+    unique(value.singerIds, (id) => id);
+}
+
+export function customRole(value: unknown): value is CustomRole {
+  return isRecord(value, ["id", "name", "singerIds"]) && text(value.id) && label(value.name) && list(value.singerIds, text) &&
+    unique(value.singerIds, (id) => id);
 }
 
 function performance(value: unknown): value is Performance {
-  return isRecord(value, ["mode", "songId", "cast"]) && (value.songId === undefined || text(value.songId)) &&
-    (value.mode === "group" ? list(value.cast, role) && unique(value.cast, (item) => item.character.id) :
-      (value.mode === "solo" || value.mode === "unspecified") && value.cast === undefined);
+  if (!isRecord(value, ["mode", "songId", "cast", "customRoles"])) return false;
+  if (value.mode === "unspecified") return value.songId === undefined && value.cast === undefined && value.customRoles === undefined;
+  return (value.mode === "solo" || value.mode === "group") && text(value.songId) && list(value.cast, castRole) &&
+    unique(value.cast, (role) => role.characterId) && list(value.customRoles, customRole) &&
+    list(value.customRoles, customRole) && value.customRoles.length <= 20 && unique(value.customRoles, (role) => role.id);
+}
+
+/** Versions 1 to 5 had a placeholder performance that no screen ever set. A usable one is carried over. */
+function legacyPerformance(value: unknown, singerIds: ReadonlySet<string>): Performance | undefined {
+  if (!isRecord(value, ["mode", "songId", "cast"]) || (value.songId !== undefined && !text(value.songId))) return undefined;
+  if (value.mode === "unspecified" || value.songId === undefined) return { mode: "unspecified" };
+  if (value.mode === "solo") return { mode: "solo", songId: value.songId, cast: [], customRoles: [] };
+  if (value.mode !== "group" || !Array.isArray(value.cast)) return undefined;
+  const assigned = new Map<string, string[]>();
+  for (const item of value.cast as unknown[]) {
+    if (!isRecord(item, ["character", "singerId"]) || !isRecord(item.character, ["id", "name"]) || !text(item.character.id) ||
+        (item.singerId !== undefined && (!text(item.singerId) || !singerIds.has(item.singerId)))) return undefined;
+    const singers = assigned.get(item.character.id) ?? [];
+    if (item.singerId !== undefined && !singers.includes(item.singerId)) singers.push(item.singerId);
+    assigned.set(item.character.id, singers);
+  }
+  return {
+    mode: "group", songId: value.songId, customRoles: [],
+    cast: [...assigned].map(([characterId, singers]) => ({ characterId, singerIds: singers })),
+  };
 }
 
 export function decodeSnapshot(value: unknown): Snapshot {
   if (!isRecord(value) || !("version" in value)) throw new SnapshotError("The saved snapshot has an invalid structure.");
   const { version, session, durable } = value;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
   if (!isRecord(value, ["version", "session", "durable"])) throw new SnapshotError("The saved snapshot has an invalid structure.");
   if (!isRecord(session, ["version", "queue", "performance", "performedSongIds"]) ||
       !isRecord(durable, ["version", "directory", "catalog", "templates", "settings"])) {
     throw new SnapshotError("The snapshot is missing session or directory data.");
   }
-  if (session.version !== 1 || durable.version !== version) throw new SnapshotError("The session or durable data schema version is unsupported.");
-  if (!queue(session.queue) || !performance(session.performance) || !list(session.performedSongIds, text)) {
+  if (session.version !== (version >= 6 ? 2 : 1) || durable.version !== version) throw new SnapshotError("The session or durable data schema version is unsupported.");
+  if (!queue(session.queue, version) || !list(session.performedSongIds, text) || (version >= 6 && !performance(session.performance))) {
     throw new SnapshotError("The queue or performance data is malformed.");
   }
   const decodedSettings = settings(durable.settings, version);
-  if (!list(durable.directory, (item): item is Singer => singer(item, version)) ||
-      !list(durable.catalog, musical) || !list(durable.templates, (item): item is ExportTemplate => template(item, version)) ||
-      !decodedSettings) {
+  const decodedCatalog = version >= 6 ? catalogData(durable.catalog) :
+    list(durable.catalog, legacyMusical) ? flattenLegacyCatalog(durable.catalog) : undefined;
+  if (!list(durable.directory, (item): item is Singer => singer(item, version)) || !decodedCatalog ||
+      !list(durable.templates, (item): item is ExportTemplate => template(item, version)) || !decodedSettings) {
     throw new SnapshotError("The directory, catalog, templates, or settings contain invalid values.");
   }
   const { templateId } = decodedSettings.discordExport;
@@ -154,23 +261,32 @@ export function decodeSnapshot(value: unknown): Snapshot {
       entries.some(({ singerId }) => !singerIds.has(singerId))) {
     throw new SnapshotError("Queue entries contain duplicates or point to missing singers.");
   }
-  if (session.performance.mode === "group" &&
-      session.performance.cast.some(({ singerId }) => singerId !== undefined && !singerIds.has(singerId))) {
-    throw new SnapshotError("A cast assignment points to a missing singer.");
+  const catalog = effectiveCatalog(decodedCatalog);
+  const decodedPerformance = version >= 6 ? session.performance as Performance : legacyPerformance(session.performance, singerIds);
+  if (!decodedPerformance) throw new SnapshotError("The queue or performance data is malformed.");
+  // A version 1 to 5 performance for a song that cannot be found is the unused placeholder, so it is not carried over.
+  const settled: Performance = version < 6 && decodedPerformance.mode !== "unspecified" && !catalog.song(decodedPerformance.songId) ?
+    { mode: "unspecified" } : decodedPerformance;
+  if (settled.mode !== "unspecified") {
+    const performed = catalog.song(settled.songId);
+    if (!performed) throw new SnapshotError("The selected song is not in the catalog.");
+    if (settled.cast.some(({ characterId }) => !performed.characterIds.includes(characterId))) {
+      throw new SnapshotError("The cast has a role that the song does not have.");
+    }
+    const customNames = settled.customRoles.map(({ name }) => searchKey(name));
+    const songNames = performed.characterIds.map((id) => searchKey(catalog.character(id)?.name ?? ""));
+    if (new Set([...customNames, ...songNames]).size !== customNames.length + songNames.length) {
+      throw new SnapshotError("A custom role repeats the name of another role in the cast.");
+    }
+    if ([...settled.cast, ...settled.customRoles].some(({ singerIds: assigned }) => assigned.some((id) => !singerIds.has(id)))) {
+      throw new SnapshotError("A cast assignment points to a missing singer.");
+    }
   }
-  const songs = durable.catalog.flatMap(({ sagas }) => sagas.flatMap((entry) => entry.songs));
-  const songIds = new Set(songs.map(({ id }) => id));
-  if (songIds.size !== songs.length || !unique(durable.catalog, (item) => item.id) ||
-      !unique(durable.templates, (item) => item.id) ||
-      !unique(session.performedSongIds, (id) => id) ||
-      session.performedSongIds.some((id) => !songIds.has(id)) ||
-      (session.performance.songId !== undefined && !songIds.has(session.performance.songId))) {
-    throw new SnapshotError("The catalog, templates, or performance contain duplicate or missing IDs.");
-  }
+  if (!unique(durable.templates, (item) => item.id)) throw new SnapshotError("The templates contain duplicate IDs.");
   return {
-    version: 5,
-    session: { version: 1, queue: session.queue, performance: session.performance, performedSongIds: session.performedSongIds },
-    durable: { version: 5, directory, catalog: durable.catalog, templates: durable.templates, settings: decodedSettings },
+    version: 6,
+    session: { version: 2, queue: session.queue, performance: settled, performedSongIds: session.performedSongIds },
+    durable: { version: 6, directory, catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
   };
 }
 

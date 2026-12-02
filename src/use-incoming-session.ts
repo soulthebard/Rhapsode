@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { HandoffChoices, SessionHandoffV1 } from "./domain/handoff";
+import type { HandoffChoices, SessionHandoff } from "./domain/handoff";
 import { decodeSessionFile, decodeSessionFragment, SESSION_BYTE_LIMIT, sessionFragment } from "./storage/session-handoff";
 
 /** A session awaiting the manager's decision. It lives in memory until an import is committed. */
 export type Incoming = { readonly key: number; readonly hash?: string } & (
   | { readonly kind: "reading" }
   | { readonly kind: "failed"; readonly message: string }
-  | { readonly kind: "review"; readonly handoff: SessionHandoffV1; readonly choices: HandoffChoices }
+  | { readonly kind: "review"; readonly handoff: SessionHandoff; readonly choices: HandoffChoices }
 );
 
 /** Removes a session link from the address bar, leaving other fragments alone. */
@@ -18,7 +18,7 @@ export function useIncomingSession() {
   const [incoming, setIncoming] = useState<Incoming | null>(null);
   const latest = useRef(0);
 
-  const open = useCallback((read: () => Promise<SessionHandoffV1>, hash?: string) => {
+  const open = useCallback((read: () => Promise<SessionHandoff>, hash?: string) => {
     const key = ++latest.current;
     const source = hash === undefined ? { key } : { key, hash };
     if (hash === undefined && sessionFragment(location.hash) !== undefined) clearAddress(location.hash);

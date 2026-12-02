@@ -1,6 +1,8 @@
 import { isDiscordUserId, normalizeUsername } from "./identity";
 import { formatRow, insideCode, isTemplateLists } from "./list-style";
-import type { ExportTemplate, ListStyle, Snapshot, TemplateLists } from "./model";
+import { effectiveCatalog, rolesOf } from "./catalog";
+import type { Catalog } from "./catalog";
+import type { ExportTemplate, ListStyle, Performance, Singer, Snapshot, TemplateLists } from "./model";
 
 const DEFAULT_MARKDOWN = [
   "# Now Playing: {{current}}",
@@ -18,7 +20,7 @@ const DEFAULT_MARKDOWN = [
 ].join("\n");
 
 export const DEFAULT_TEMPLATE = { name: "Default queue format", markdown: DEFAULT_MARKDOWN };
-export const EXPORT_TOKENS = ["current", "next", "queue", "held", "wheel_link"] as const;
+export const EXPORT_TOKENS = ["current", "next", "queue", "held", "cast", "wheel_link"] as const;
 const TOKEN = /\{\{([^{}\r\n]+)\}\}/g;
 export const STANDARD_LIMIT = 2000;
 /** An optional link that was never set up. The announcement is complete without it and copies normally. */
@@ -117,6 +119,56 @@ export function safeWheelUrl(input: string): string | undefined {
   }
 }
 
+/**
+ * How a singer is written where they are pinged. A valid Discord ID is always an ID mention. Without one
+ * the username follows an @ exactly as it is saved, so it is not escaped the way names in the lists are.
+ */
+export function mentionSinger(singer: Singer | undefined, warnings: string[]): string | undefined {
+  const name = singer?.username;
+  if (!singer || !name || normalizeUsername(name) !== name) {
+    warnings.push("A queue entry has no usable username. It is shown as Unknown singer.");
+    return undefined;
+  }
+  if (singer.discordUserId && isDiscordUserId(singer.discordUserId)) return `<@${singer.discordUserId}>`;
+  // These two plain labels could otherwise create a mass mention in Discord.
+  if (name === "everyone" || name === "here") {
+    warnings.push(`The @ sign was omitted for the reserved name ${name}.`);
+    return name;
+  }
+  return `@${name}`;
+}
+
+/** Catalog text is the manager's own, so anything Markdown or Discord could act on is written literally. */
+export function escapeCatalogText(text: string): string {
+  return text.replace(/[\\*_~|`<>[\]@]/g, "\\$&");
+}
+
+/**
+ * The announcement of a group cast: the song as a heading, then one line per role in the song's order.
+ * A role nobody has is shown as Unassigned, so nothing is hidden. Nothing here is delivered by Discord
+ * until the manager posts it.
+ */
+export function renderCastAnnouncement(performance: Performance, catalog: Catalog, directory: readonly Singer[]) {
+  const warnings: string[] = [];
+  if (performance.mode !== "group") return { text: "", warnings };
+  const song = catalog.song(performance.songId);
+  if (!song) return { text: "", warnings };
+  const singers = new Map(directory.map((singer) => [singer.id, singer]));
+  const cast = new Map(performance.cast.map((role) => [role.characterId, role.singerIds]));
+  const line = (name: string, singerIds: readonly string[]) => {
+    const mentions = singerIds.map((singerId) => mentionSinger(singers.get(singerId), warnings) ?? "(Unknown singer)");
+    return `**${escapeCatalogText(name)}:** ${mentions.length ? mentions.join(", ") : "Unassigned"}`;
+  };
+  // Roles added for this performance follow the song's own roles.
+  const lines = [
+    ...rolesOf(catalog, song).map(({ id, name }) => line(name, cast.get(id) ?? [])),
+    ...performance.customRoles.map(({ name, singerIds }) => line(name, singerIds)),
+  ];
+  const text = [`# ${escapeCatalogText(song.title)}`, ...lines].join("\n");
+  if (text.length > STANDARD_LIMIT) warnings.push("This exceeds Discord’s standard 2,000-character message limit. You may need to split the message.");
+  return { text, warnings: [...new Set(warnings)] };
+}
+
 export function selectedTemplate(snapshot: Snapshot): ExportTemplate | undefined {
   const { templates, settings } = snapshot.durable;
   return templates.find(({ id }) => id === settings.discordExport.templateId);
@@ -131,8 +183,11 @@ export function renderDiscordExport(snapshot: Snapshot) {
   const source = (template?.markdown ?? DEFAULT_MARKDOWN).replace(/\r\n?/g, "\n");
   const lists = template?.lists;
   const tokens = unknownTokens(source);
+  const castText = renderCastAnnouncement(snapshot.session.performance, effectiveCatalog(snapshot.durable.catalog), directory).text;
   // With nobody held the whole section goes, unless the template says what an empty Holding reads.
-  const markdown = held.length === 0 && !lists?.held?.empty ? withoutHoldingSection(source) : source;
+  const withHolding = held.length === 0 && !lists?.held?.empty ? withoutHoldingSection(source) : source;
+  // Without a group cast, a line that holds only the cast field leaves no gap.
+  const markdown = castText ? withHolding : withHolding.replace(/^[ \t]*\{\{\s*cast\s*\}\}[ \t]*(?:\n|$)/gm, "");
   if (tokens.length) warnings.push("Unknown template fields will be copied verbatim.");
   const wheelUrl = settings.externalWheelUrl ? safeWheelUrl(settings.externalWheelUrl) : undefined;
   const used = new Set<string>();
@@ -156,16 +211,7 @@ export function renderDiscordExport(snapshot: Snapshot) {
   function mention(position: 0 | 1) {
     const entry = active[position];
     if (!entry) return "(none)";
-    const name = username(entry.singerId);
-    if (!name) return "(Unknown singer)";
-    const id = singers.get(entry.singerId)?.discordUserId;
-    if (id && isDiscordUserId(id)) return `<@${id}>`;
-    // These two plain labels could otherwise create a mass mention in Discord.
-    if (name === "everyone" || name === "here") {
-      warnings.push(`The @ sign was omitted for the reserved name ${name}.`);
-      return name;
-    }
-    return `@${name}`;
+    return mentionSinger(singers.get(entry.singerId), warnings) ?? "(Unknown singer)";
   }
 
   /** A template's own rows. Used only when it has a list style, so other templates are unaffected. */
@@ -197,6 +243,7 @@ export function renderDiscordExport(snapshot: Snapshot) {
         const rows = held.map(({ singerId }) => `- ${username(singerId) ?? "(Unknown singer)"}`).join("\n");
         return ["```", rows || "(none)", "```"].join("\n");
       }
+      case "cast": return castText;
       case "wheel_link":
         return wheelUrl ? `-# [Click here to access a randomized wheel containing every song in Epic for your convenience.](<${wheelUrl}>)` : "";
       default: return original;

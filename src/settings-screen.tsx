@@ -1,7 +1,14 @@
-import type { Settings } from "./domain/model";
+import type { HoldReturn, Settings } from "./domain/model";
 import { PALETTES } from "./domain/theme";
 
-export function SettingsScreen({ settings, saveDuration, saveTheme, exportBackup, restoreBackup }: {
+const HOLD_RETURN: readonly { value: HoldReturn; label: string; note: string }[] = [
+  { value: "end", label: "End of queue", note: "The default" },
+  { value: "previous", label: "Previous position", note: "Where they were when held" },
+  { value: "next", label: "Next in Line", note: "Ahead of everyone waiting" },
+];
+
+export function SettingsScreen({ settings, saveDuration, saveTheme, saveHoldReturn, exportBackup, restoreBackup }: {
+  saveHoldReturn: (choice: HoldReturn) => void;
   settings: Settings;
   saveDuration: (seconds: number) => void;
   saveTheme: (theme: Settings["theme"]) => void;
@@ -30,6 +37,21 @@ export function SettingsScreen({ settings, saveDuration, saveTheme, exportBackup
           <span>Saved fixed theme<small>{settings.theme.themeId}</small></span>
         </label>}
       </fieldset>
+    </section>
+
+    <section className="card" aria-labelledby="holding-heading">
+      <h2 id="holding-heading">Holding</h2>
+      <fieldset className="choices">
+        <legend>Return from hold goes to</legend>
+        {HOLD_RETURN.map(({ value, label, note }) => <label key={value}>
+          <input type="radio" name="hold-return" checked={(settings.holdReturn ?? "end") === value}
+            onChange={() => saveHoldReturn(value)} />
+          <span>{label}<small>{note}</small></span>
+        </label>)}
+      </fieldset>
+      <p className="muted">This chooses what Return selects first. You can still pick Front, Bottom, or any position each time.
+        Positions are recorded for everyone placed on hold, whichever is chosen. A singer held from Now Playing returns as Next in Line,
+        and a position beyond the end of the queue joins the end. This preference is kept in backups and is not part of shared sessions.</p>
     </section>
 
     <section className="card" aria-labelledby="preferences-heading">

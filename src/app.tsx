@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { AddSingersDialog, EMPTY_DRAFT, unfinishedEntries } from "./add-singers";
 import type { AddDraft } from "./add-singers";
@@ -6,23 +6,34 @@ import { AnnouncementDialog } from "./announcement-preview";
 import type { PreviewMode } from "./announcement-preview";
 import { AppHeader } from "./app-header";
 import type { Screen } from "./app-header";
-import { copyCommittedAdvance, copyText, writeClipboard } from "./clipboard";
+import { castTextOf, copyCommittedAdvance, copyCommittedText, copyText, writeClipboard } from "./clipboard";
+import { CastDialog } from "./cast-dialog";
+import { FinalTurnDialog } from "./final-turn-dialog";
+import { CatalogScreen } from "./catalog-screen";
 import type { CopyResult } from "./clipboard";
 import { Dashboard } from "./dashboard";
+import type { PerformanceActions } from "./dashboard";
 import { DirectoryPanel } from "./directory-panel";
 import { usesQueue, usesTemplate } from "./domain/announcement-import";
 import type { ImportMode } from "./domain/announcement-import";
+import { effectiveCatalog } from "./domain/catalog";
+import type { CatalogCommand } from "./domain/catalog";
 import { changeDirectory, singerLabel } from "./domain/directory";
 import type { DirectoryCommand } from "./domain/directory";
 import { changeExport, renderDiscordExport } from "./domain/discord-export";
 import type { ExportCommand } from "./domain/discord-export";
-import { applyHandoff, createHandoff, hasUnsharedSessionData } from "./domain/handoff";
+import { applyHandoff, createHandoff, hasPerformanceData } from "./domain/handoff";
+import { castSingerIds } from "./domain/performance";
+import type { CastEdit } from "./domain/performance";
 import { emptySession, emptySnapshot } from "./domain/model";
-import type { Settings, Snapshot } from "./domain/model";
-import type { AddSinger, QueueCommand, UndoEntry } from "./domain/queue";
+import type { Settings, Singer, Snapshot } from "./domain/model";
+import type { AddSinger, FinalTurnDecision, QueueCommand, UndoEntry } from "./domain/queue";
 import { describeAddition, describeQueueChange } from "./domain/queue-feedback";
 import { parseReadinessDuration, readinessOwner } from "./domain/readiness";
-import { addToSession, updateQueue } from "./domain/session-actions";
+import {
+  addToSession, chooseSolo, chooseSong, commitCast, removeSong, updateCatalog, updateQueue,
+} from "./domain/session-actions";
+import type { SessionResult } from "./domain/session-actions";
 import { sessionPlace, sessionSummary } from "./domain/session-place";
 import { deriveTokens, resolveTheme } from "./domain/theme";
 import { ExportPanel } from "./export-panel";
@@ -70,10 +81,12 @@ type Draft = {
   focus?: readonly string[];
   onSaved?: (saved: ReadyWorkspace, message: string) => void;
   copyAfterSave?: boolean;
+  /** Copies the cast announcement of what was saved, instead of the queue announcement. */
+  copyCast?: boolean;
   resetTimer?: boolean;
 };
 type Confirmation = { title: string; text: string; button: string; draft: Draft };
-type CopyRetry = { text: string; advanced: boolean };
+type CopyRetry = { text: string; advanced: boolean; subject: "announcement" | "cast" };
 type State = {
   workspace: Workspace | null;
   phase: "loading" | "idle" | "reading-backup" | "saving" | "copying" | "sharing" | "read-failed" | "save-failed" | "conflict";
@@ -126,6 +139,9 @@ export function App() {
   const [clockGeneration, resetClock] = useReducer((generation: number) => generation + 1, 0);
   const [focusRequest, setFocusRequest] = useState<{ ids: readonly string[] } | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [castOpen, setCastOpen] = useState(false);
+  /** Asking what to do with a marked singer, for Advance or for Advance & Copy. */
+  const [finalPrompt, setFinalPrompt] = useState<{ readonly copy: boolean } | null>(null);
   const [holdingOpen, setHoldingOpen] = useState(true);
   const [addDraft, setAddDraft] = useState<AddDraft>(EMPTY_DRAFT);
   const [addResult, setAddResult] = useState("");
@@ -217,19 +233,22 @@ export function App() {
     }
   }
 
-  function reportCopy(result: CopyResult, advanced: boolean, retried: boolean, keepFocus = false) {
+  function reportCopy(result: CopyResult, advanced: boolean, retried: boolean, keepFocus = false, subject: CopyRetry["subject"] = "announcement") {
+    const cast = subject === "cast";
     if (result.kind === "copied") {
-      const text = retried ? "Saved announcement copied. Queue unchanged." :
+      const text = cast ? (retried ? "Saved cast copied." : advanced ? "Cast saved and copied." : "Cast copied.") :
+        retried ? "Saved announcement copied. Queue unchanged." :
         advanced ? "Queue advanced and announcement copied." : "Announcement copied.";
       patch({ phase: "idle", copyRetry: null, exportNotice: { tone: "success", text } });
       // The retry button leaves with the failure, so focus moves to the ordinary Copy button.
-      if (retried && !keepFocus) setFocusRequest({ ids: ["action-copy"] });
+      if (retried && !keepFocus) setFocusRequest({ ids: [cast ? "performance-copy" : "action-copy"] });
       return;
     }
     const retryable = Boolean(result.text.trim());
-    const headline = advanced ? "Queue advanced. Clipboard copy failed." : "Clipboard copy failed. Queue unchanged.";
+    const headline = cast ? (advanced ? "Cast saved. Clipboard copy failed." : "Clipboard copy failed.") :
+      advanced ? "Queue advanced. Clipboard copy failed." : "Clipboard copy failed. Queue unchanged.";
     patch({
-      phase: "idle", copyRetry: retryable ? { text: result.text, advanced } : null,
+      phase: "idle", copyRetry: retryable ? { text: result.text, advanced, subject } : null,
       exportNotice: {
         tone: "error",
         text: `${headline} ${result.reason}${retryable ? "" : " Edit the template and try again."}`,
@@ -241,9 +260,10 @@ export function App() {
     if (!workspace || busy.current) return;
     busy.current = true;
     const hadRetry = copyRetry !== null;
+    const copying = draft.copyAfterSave === true || draft.copyCast === true;
     patch({
       phase: "saving", problem: "", pending: null, retry: null,
-      exportNotice: draft.copyAfterSave ? { tone: "info", text: "Saving the queue before copying…" } : exportNotice,
+      exportNotice: copying ? { tone: "info", text: draft.copyCast ? "Saving the cast before copying…" : "Saving the queue before copying…" } : exportNotice,
     });
     try {
       const commit = () => commitWorkspace(DATABASE, workspace.revision, draft.change);
@@ -253,10 +273,10 @@ export function App() {
         const step = saved.history.at(-1);
         if (draft.undoable && step && !undoLabels.current.has(step)) undoLabels.current.set(step, message);
         patch({
-          workspace: saved, copyRetry: null, phase: draft.copyAfterSave ? "copying" : "idle",
+          workspace: saved, copyRetry: null, phase: copying ? "copying" : "idle",
           notice: { tone: "success", text: message, ...(draft.undoable ? { undoFor: saved.history } : {}) },
           // Any saved change retires an earlier failed copy, so say that it can no longer be retried.
-          exportNotice: draft.copyAfterSave ? { tone: "info", text: "Queue saved. Copying…" } : hadRetry ? {
+          exportNotice: copying ? { tone: "info", text: draft.copyCast ? "Cast saved. Copying…" : "Queue saved. Copying…" } : hadRetry ? {
             tone: "warning",
             text: "The saved session changed, so the earlier failed copy can no longer be retried. Copy now copies the current announcement.",
           } : null,
@@ -264,13 +284,16 @@ export function App() {
         if (draft.focus) setFocusRequest({ ids: draft.focus });
         draft.onSaved?.(saved, message);
       };
-      if (draft.copyAfterSave) {
+      if (draft.copyCast) {
+        reportCopy(await copyCommittedText(commit, showCommitted, castTextOf, writeClipboard), true, false, false, "cast");
+      } else if (draft.copyAfterSave) {
         reportCopy(await copyCommittedAdvance(commit, showCommitted, writeClipboard), true, false);
       } else showCommitted(await commit());
     } catch (error) {
-      const exportFailure: ExportNotice | null = draft.copyAfterSave ?
-        { tone: "error", text: "Queue could not be saved. Nothing was copied." } : exportNotice;
+      const exportFailure: ExportNotice | null = copying ?
+        { tone: "error", text: draft.copyCast ? "Cast could not be saved. Nothing was copied." : "Queue could not be saved. Nothing was copied." } : exportNotice;
       setAddOpen(false);
+      setCastOpen(false);
       // An earlier success message would read as though this change had worked.
       if (error instanceof StorageConflict) {
         patch({ phase: "conflict", problem: `Change was not saved. ${error.message}`, exportNotice: exportFailure, notice: null });
@@ -291,7 +314,7 @@ export function App() {
     patch({ phase: "copying", exportNotice: { tone: "info", text: "Copying…" } });
     try {
       reportCopy(await copyText(retrying?.text ?? announcement.text, writeClipboard),
-        retrying?.advanced ?? false, retrying !== undefined, keepFocus);
+        retrying?.advanced ?? false, retrying !== undefined, keepFocus, retrying?.subject);
     } finally {
       busy.current = false;
     }
@@ -307,11 +330,31 @@ export function App() {
       return result.message === "Queue order is unchanged." ? undefined : result.message;
     }
     const { snapshot } = result.change;
+    // Finishing a song for the only singer keeps them Now Playing, so the timer would otherwise carry on.
+    const finishedSong = command.type === "advance" &&
+      snapshot.session.queue.active[0]?.id === ready.snapshot.session.queue.active[0]?.id;
     void save({
       change: result.change, success: describeQueueChange(ready.snapshot, snapshot, command), copyAfterSave,
+      ...(finishedSong ? { resetTimer: true } : {}),
       undoable: command.type !== "undo", ...(focus ? { focus } : {}),
     });
     return undefined;
+  }
+
+  /** Advance and Advance & Copy ask first when the current singer is marked for removal. */
+  function requestAdvance(copy: boolean) {
+    if (!ready || blocked || busy.current) return;
+    if (ready.snapshot.session.queue.active[0]?.finalTurn) {
+      setFinalPrompt({ copy });
+      return;
+    }
+    queueCommand({ type: "advance" }, [copy ? "action-advance-copy" : "action-advance"], copy);
+  }
+
+  function confirmAdvance(decision: FinalTurnDecision) {
+    const copy = finalPrompt?.copy ?? false;
+    setFinalPrompt(null);
+    queueCommand({ type: "advance", decision }, [copy ? "action-advance-copy" : "action-advance", "add-singer"], copy);
   }
 
   function undo(focus?: readonly string[]) {
@@ -358,7 +401,7 @@ export function App() {
     return undefined;
   }
 
-  function saveSettings(settings: Partial<Pick<Settings, "readinessDurationMs" | "theme">>, success: string) {
+  function saveSettings(settings: Partial<Pick<Settings, "readinessDurationMs" | "theme" | "holdReturn">>, success: string) {
     if (!ready || blocked || busy.current) return;
     const { snapshot, history } = ready;
     const durable = { ...snapshot.durable, settings: { ...snapshot.durable.settings, ...settings } };
@@ -391,8 +434,7 @@ export function App() {
         place?.where === "current" ? "They are Now Playing and will be removed from this session." :
           place?.where === "waiting" ? "They are waiting and will be removed from the queue." :
           place?.where === "held" ? "They are on hold and will be removed from Holding." : "They are not in the current session.",
-        performance.mode === "group" && performance.cast.some(({ singerId }) => singerId === command.id) ?
-          "Their casting assignment will be cleared." : "",
+        castSingerIds(performance).includes(command.id) ? "They are removed from the cast." : "",
       ].filter(Boolean).join(" ");
       confirm("Delete this singer?", "Delete singer",
         `Delete ${label(command.id)} from the directory? ${effects} Undo cannot restore the record.`);
@@ -409,9 +451,57 @@ export function App() {
     return undefined;
   }
 
+  /** Song, mode, and catalog changes save on their own. They are not queue steps, so Undo does not offer them. */
+  function runSession(result: SessionResult, focus?: readonly string[]): string | undefined {
+    if (!ready || blocked || busy.current) return "Wait for the current change to finish.";
+    if (!result.change) {
+      report("info", result.message);
+      return result.message;
+    }
+    void save({ change: result.change, success: result.message, ...(focus ? { focus } : {}) });
+    return undefined;
+  }
+
+  function saveCastFromDialog(edit: CastEdit, newSingers: readonly Singer[]): string | undefined {
+    if (!ready || blocked || busy.current) return "Wait for the current change to finish.";
+    const result = commitCast(ready.snapshot, ready.history, edit, newSingers);
+    if (!result.change) return result.message;
+    void save({
+      change: result.change, success: "Cast saved.", copyCast: true, focus: ["performance-group", "performance-title"],
+      onSaved: () => setCastOpen(false),
+    });
+    return undefined;
+  }
+
+  function copyCast() {
+    if (!ready || blocked || busy.current) return;
+    const text = castTextOf(ready);
+    busy.current = true;
+    patch({ phase: "copying", exportNotice: { tone: "info", text: "Copying the cast…" } });
+    void copyText(text, writeClipboard).then((result) => reportCopy(result, false, false, false, "cast"))
+      .finally(() => { busy.current = false; });
+  }
+
+  const catalog = useMemo(() => effectiveCatalog(ready?.snapshot.durable.catalog), [ready?.snapshot.durable.catalog]);
+  const performanceActions: PerformanceActions = {
+    catalog, disabled: blocked,
+    choose: (songId) => { if (ready) runSession(chooseSong(ready.snapshot, ready.history, songId), ["performance-title", "performance"]); },
+    clearSong: () => { if (ready) runSession(removeSong(ready.snapshot, ready.history), ["performance-song", "performance"]); },
+    selectSolo: () => { if (ready) runSession(chooseSolo(ready.snapshot, ready.history), ["performance-solo"]); },
+    openCast: () => { if (!blocked) setCastOpen(true); },
+    copyCast,
+  };
+
+  function catalogCommand(command: CatalogCommand): string | undefined {
+    if (!ready) return "Wait for the current change to finish.";
+    const result = updateCatalog(ready.snapshot, ready.history, command);
+    if (!result.change) return result.message;
+    return runSession(result);
+  }
+
   function newSession() {
     if (!ready || blocked || busy.current) return;
-    const extra = hasUnsharedSessionData(ready.snapshot) ? " Performance, casting, and performed-song data are cleared too." : "";
+    const extra = hasPerformanceData(ready.snapshot) ? " The selected song, its cast, and the completed-song history are cleared too." : "";
     patch({ pending: {
       title: "Start a new session?", button: "Start new session",
       text: `This clears Now Playing, the waiting list, Holding, and Undo history.${extra} Your singer directory, catalog, templates, and settings stay saved.`,
@@ -540,6 +630,10 @@ export function App() {
     const result = applyHandoff(ready.snapshot, item.handoff, item.choices, () => crypto.randomUUID());
     if (result.kind === "blocked") {
       report("error", "Resolve the identity review before importing.");
+      return;
+    }
+    if (result.kind === "catalog-conflict") {
+      report("error", "The shared song or its roles conflict with your catalog, so nothing was imported. Ask for a fresh session file.");
       return;
     }
     void save({
@@ -777,7 +871,7 @@ export function App() {
             openAdd={() => { setAddResult(""); setAddOpen(true); }}
             addDraftCount={addDraft.text ? unfinishedEntries(ready.snapshot, addDraft) : 0}
             suppressSurfaces={!dashboardShown || modalOpen} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
-            importQueue={() => openImporter("queue")} />
+            importQueue={() => openImporter("queue")} performance={performanceActions} />
           <ExportPanel message={announcement}
             previewMode={previewMode} setPreviewMode={setPreviewMode} notice={exportNotice} canRetry={copyRetry !== null}
             previewCollapsed={previewCollapsed} setPreviewCollapsed={(collapsed) => {
@@ -786,10 +880,12 @@ export function App() {
               }
             }}
             dismissNotice={() => patch({ exportNotice: null })}
-            canAdvance={ready.snapshot.session.queue.active.length > 1} undoDescription={undoDescription}
-            advance={() => queueCommand({ type: "advance" }, ["action-advance"])}
+            canAdvance={ready.snapshot.session.queue.active.length > 1 ||
+              (ready.snapshot.session.queue.active.length === 1 &&
+                (ready.snapshot.session.performance.mode !== "unspecified" || ready.snapshot.session.queue.active[0]?.finalTurn === true))} undoDescription={undoDescription}
+            advance={() => requestAdvance(false)}
             copy={() => void copy()}
-            advanceAndCopy={() => queueCommand({ type: "advance" }, ["action-advance-copy"], true)}
+            advanceAndCopy={() => requestAdvance(true)}
             retry={() => { if (copyRetry) void copy(copyRetry); }}
             viewFailed={() => { setFailedMode("exact"); setExpanded("failed"); }}
             undo={() => undo(["action-undo", "action-advance", "add-singer"])}
@@ -799,6 +895,9 @@ export function App() {
         {visited.has("singers") && <div hidden={screen !== "singers"}>
           <DirectoryPanel singers={ready.snapshot.durable.directory} apply={directoryCommand} reveal={reveal}
             suppressed={screen !== "singers" || modalOpen} />
+        </div>}
+        {visited.has("catalog") && <div hidden={screen !== "catalog"}>
+          <CatalogScreen catalog={catalog} stored={ready.snapshot.durable.catalog} apply={catalogCommand} />
         </div>}
         {visited.has("template") && <div hidden={screen !== "template"}>
           <TemplateScreen key={templateEpoch} snapshot={ready.snapshot} message={announcement} previewMode={previewMode}
@@ -814,6 +913,7 @@ export function App() {
           focus={(id) => setFocusRequest({ ids: [id] })} />}
         {screen === "settings" && <SettingsScreen settings={ready.snapshot.durable.settings} saveDuration={saveDuration}
           saveTheme={(next) => saveSettings({ theme: next }, "Color theme saved.")}
+          saveHoldReturn={(holdReturn) => saveSettings({ holdReturn }, "Return from hold preference saved.")}
           exportBackup={backup} restoreBackup={(file) => void importBackup(file)} />}
       </fieldset>}
     </main>
@@ -822,13 +922,23 @@ export function App() {
 
     {share && ready && !modalOpen && <ShareSurface anchor={share.anchor} share={share}
       stale={share.data !== null && share.data.revision !== ready.revision}
-      omitsData={hasUnsharedSessionData(ready.snapshot)} busy={blocked}
+      busy={blocked}
       copy={(link) => void copySessionLink(link)} refresh={prepareShare} downloadFile={() => downloadSession("share")}
       onClose={(restore) => {
         const { anchor } = share;
         setShare(null);
         if (restore) anchor.focus();
       }} />}
+
+    {finalPrompt && ready && !modalOpen && ready.snapshot.session.queue.active[0]?.finalTurn && <FinalTurnDialog
+      username={ready.snapshot.durable.directory.find(({ id }) => id === ready.snapshot.session.queue.active[0]?.singerId)?.username ?? "This singer"}
+      nextUsername={ready.snapshot.durable.directory.find(({ id }) => id === ready.snapshot.session.queue.active[1]?.singerId)?.username}
+      copy={finalPrompt.copy} choose={confirmAdvance} onCancel={() => setFinalPrompt(null)} />}
+
+    {castOpen && ready && !modalOpen && ready.snapshot.session.performance.mode !== "unspecified" && <CastDialog
+      key={ready.snapshot.session.performance.songId} snapshot={ready.snapshot} catalog={catalog}
+      songId={ready.snapshot.session.performance.songId} committed={ready.snapshot.session.performance}
+      save={saveCastFromDialog} onClose={() => setCastOpen(false)} />}
 
     {addOpen && ready && !modalOpen && <AddSingersDialog snapshot={ready.snapshot} draft={addDraft} setDraft={setAddDraft}
       add={add} result={addResult}
@@ -843,9 +953,10 @@ export function App() {
       }} />}
 
     {expanded && announcement && !modalOpen && <AnnouncementDialog
-      title={expanded === "failed" && copyRetry ? "Announcement that was not copied" : "Announcement preview"}
+      title={expanded === "failed" && copyRetry ? (copyRetry.subject === "cast" ? "Cast that was not copied" : "Announcement that was not copied") : "Announcement preview"}
       explanation={expanded === "failed" && copyRetry ?
-        "This is the saved announcement that Retry copy writes. It does not advance the queue." :
+        (copyRetry.subject === "cast" ? "This is the saved cast announcement that Retry copy writes. Your cast is already saved." :
+          "This is the saved announcement that Retry copy writes. It does not advance the queue.") :
         "This is the current announcement. Copying writes all of the exact text, whichever view is shown, and does not advance the queue."}
       text={expanded === "failed" && copyRetry ? copyRetry.text : announcement.text}
       warnings={expanded === "failed" && copyRetry ? [] : announcement.warnings}

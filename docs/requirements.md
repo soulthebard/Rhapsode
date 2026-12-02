@@ -145,14 +145,16 @@ Solo means the current singer performs all parts. Group enables character castin
 - Allow multiple characters to be assigned to one singer.
 - Allow characters to remain unassigned.
 - Allow guest performers who are not currently queued.
-- Support custom characters.
+- Support custom characters, both permanent ones added in the catalog editor and roles added for a single performance, which are cleared with the cast and never change the catalog.
+- Allow a singer to be marked "Remove after turn": a compact indicator, cancellable at any time, kept through reordering, Holding, refresh, backup and sharing, and confirmed with Remove & Advance, Keep & Advance or Cancel when their turn is completed. Scheduled removal never deletes a directory record, and Skip and Hold do not trigger it.
+- Advance with one singer and a selected song completes the song and keeps the singer.
 - Copy casting assignments independently.
 - Optionally include casting in queue exports.
 - After a group performance, cycle only the singer whose turn it is. Guest performers keep their queue positions.
 
 ## 8. Song catalog
 
-- Include built-in EPIC and ILIUM song catalogs.
+- Include built-in song catalogs. EPIC: The Musical ships first, with an unofficial, provisional Cut Song Saga that never alters the official track order. ILIUM follows when its catalog is approved.
 - Organize data by musical, saga, song, and character.
 - Make the catalog editable.
 - Support custom songs and additional musicals.
@@ -198,7 +200,7 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Share only what session continuity needs: Now Playing, exact active and holding order, relevant usernames and known Discord IDs, creation time, and necessary session metadata. Exclude unrelated directory entries, settings, themes, templates, undo history, and the readiness countdown.
 - Explain that anyone with the link can read and import its contents. Treat incoming data as untrusted and limit its size.
 - Preview before importing, explain that the active local session will be replaced, and require confirmation. Apply the directory identity rules, preserve unrelated durable data, and commit atomically. An imported readiness timer is inactive.
-- Later phases extend the snapshot with selected songs, performance modes, casting, performance history, and referenced custom catalog entries.
+- Session snapshot version 2 (Phase 5) carries Holding return positions, the selected song and mode, the cast and performance-specific roles, completed songs, and only the custom or edited catalog records the session uses. It excludes settings, including the Holding return preference. Version 1 snapshots still import.
 
 ## 12. Discord template and queue importer
 

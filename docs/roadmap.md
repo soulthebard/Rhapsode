@@ -203,6 +203,8 @@ The criteria as first written:
 
 ## Phase 5 — Song catalog and character casting
 
+Implemented 2026-12-01 and awaiting visual review, with the [record](phase-5.md). It was built to the approved Phase 5 assignment, which narrowed the catalog to EPIC and the Cut Song Saga (ILIUM later), and added Holding return positions with a manager preference (End of queue by default), and performance-specific custom roles. The scope below is the original plan.
+
 Scope:
 
 - Add Unspecified, Solo, and Group performance modes.

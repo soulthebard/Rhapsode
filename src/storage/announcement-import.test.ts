@@ -24,8 +24,19 @@ function populated(): Snapshot {
 /** The same data as an earlier version wrote it. Versions 3 and 4 saved a mention format. */
 function asVersion(snapshot: Snapshot, version: 3 | 4, mode: "username" | "id" = "username") {
   const { discordExport } = snapshot.durable.settings;
-  return { ...snapshot, version, durable: { ...snapshot.durable, version,
-    settings: { ...snapshot.durable.settings, discordExport: { ...discordExport, mode } } } };
+  // Earlier versions had a first-generation session and an empty reserved catalog, and no held positions.
+  return { ...snapshot, version, session: { ...snapshot.session, version: 1, queue: withoutHeldFrom(snapshot) },
+    durable: { ...snapshot.durable, version, catalog: [],
+      settings: { ...snapshot.durable.settings, discordExport: { ...discordExport, mode } } } };
+}
+
+function withoutHeldFrom({ session }: Snapshot) {
+  return { active: session.queue.active, held: session.queue.held.map(({ heldFrom: _heldFrom, ...entry }) => entry) };
+}
+
+/** What a migration of that earlier data must produce. */
+function migratedFrom(snapshot: Snapshot): Snapshot {
+  return { ...snapshot, session: { ...snapshot.session, queue: withoutHeldFrom(snapshot) } };
 }
 
 describe("snapshot version 5", () => {
@@ -33,17 +44,17 @@ describe("snapshot version 5", () => {
     const current = populated();
     const old = asVersion(current, 3);
     const migrated = decodeSnapshot(old);
-    expect(migrated).toEqual(current);
+    expect(migrated).toEqual(migratedFrom(current));
     expect(migrated.durable.templates[0]).not.toHaveProperty("lists");
     // The same template and queue as the version 3 renderer wrote them. Only the current singer's
     // plain @username is no longer escaped, which is how mentions are written now.
     expect(renderDiscordExport(migrated).text)
       .toBe("Now @ann_one\n- cat\\_three\n```\n```\n- dan\n```\n```");
-    expect(decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: old }))).toEqual(current);
+    expect(decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: old }))).toEqual(migratedFrom(current));
     const name = crypto.randomUUID();
     await writeSnapshot(name, undefined, old as unknown as Snapshot);
     const loaded = await loadWorkspace(name);
-    expect(loaded).toMatchObject({ kind: "ready", snapshot: current });
+    expect(loaded).toMatchObject({ kind: "ready", snapshot: migratedFrom(current) });
     // Reading alone does not rewrite the stored data.
     expect((await readSnapshot(name)).raw).toEqual(old);
   });
@@ -90,13 +101,13 @@ describe("snapshot version 5", () => {
         settings: { ...current.durable.settings, discordExport: { templateId: "mine" } } } };
       const old = asVersion(withTemplate, version, mode);
       const migrated = decodeSnapshot(old);
-      expect(migrated.version).toBe(5);
+      expect(migrated.version).toBe(6);
       expect(migrated.durable.settings.discordExport).toEqual({ templateId: "mine" });
-      expect(migrated).toEqual(withTemplate);
-      expect(decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: old }))).toEqual(withTemplate);
+      expect(migrated).toEqual(migratedFrom(withTemplate));
+      expect(decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: old }))).toEqual(migratedFrom(withTemplate));
       const name = crypto.randomUUID();
       await writeSnapshot(name, undefined, old as unknown as Snapshot);
-      expect(await loadWorkspace(name)).toMatchObject({ kind: "ready", snapshot: withTemplate });
+      expect(await loadWorkspace(name)).toMatchObject({ kind: "ready", snapshot: migratedFrom(withTemplate) });
       expect((await readSnapshot(name)).raw).toEqual(old);
     },
   );

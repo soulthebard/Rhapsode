@@ -1,8 +1,8 @@
 /*
  * The dashboard: Now Playing, the queue workspace, and the operations area.
  * By default the page scrolls. With enough width and height the shell pins its
- * outer regions and the queue scrolls inside. Phase 4 has no performance column,
- * so the queue takes the full width.
+ * outer regions and the queue scrolls inside. The song panel is a second column
+ * beside the queue from 52.5em, and stacks under it below that (see performance.css).
  */
 .dashboard {
   display: flex;
@@ -328,3 +328,9 @@ html { scroll-padding-bottom: 4rem; }
   .readiness__fill { background: CanvasText; }
   .row--insert-before::before { background: Highlight; }
 }
+
+/* Scheduled removal: a compact marker beside the singer, with words as well as color. */
+.badge--final { flex: none; margin-inline-start: 0.375rem; border-color: var(--color-warning); color: var(--color-warning); font-size: 0.6875rem; font-weight: 600; line-height: 1.125rem; white-space: nowrap; }
+.row__name .badge--final { margin-inline-start: 0; }
+.now-playing__name .badge--final { align-self: center; }
+.final-turn__outcomes { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding-inline-start: 1.25rem; }

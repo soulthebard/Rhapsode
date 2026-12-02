@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { decodeSnapshot } from "../storage/snapshot";
-import { applyHandoff, createHandoff, hasUnsharedSessionData, resolveHandoff } from "./handoff";
-import type { SessionHandoffV1, SharedSinger } from "./handoff";
-import { emptySnapshot } from "./model";
+import { applyHandoff, createHandoff, hasPerformanceData, resolveHandoff } from "./handoff";
+import type { SessionHandoff, SharedSinger } from "./handoff";
+import { emptyCatalog, emptySnapshot } from "./model";
 import type { Singer, Snapshot } from "./model";
 import { readinessOwner } from "./readiness";
 
@@ -10,8 +10,11 @@ const ID_A = "998800112233445566";
 const ID_B = "998800112233445567";
 const CREATED = new Date("2026-11-30T20:15:00.000Z");
 
-function handoffOf(active: readonly SharedSinger[], held: readonly SharedSinger[] = []): SessionHandoffV1 {
-  return { format: "rhapsode-session", version: 1, createdAt: CREATED.toISOString(), queue: { active, held } };
+function handoffOf(active: readonly SharedSinger[], held: readonly SharedSinger[] = []): SessionHandoff {
+  return {
+    format: "rhapsode-session", version: 2, createdAt: CREATED.toISOString(), queue: { active, held },
+    guests: [], performedSongIds: [], catalog: emptyCatalog(),
+  };
 }
 
 /** Queue entries are listed by singer record ID. */
@@ -30,7 +33,7 @@ function ids() {
   return () => `fresh-${++next}`;
 }
 
-function imported(snapshot: Snapshot, handoff: SessionHandoffV1, choices = {}) {
+function imported(snapshot: Snapshot, handoff: SessionHandoff, choices = {}) {
   const result = applyHandoff(snapshot, handoff, choices, ids());
   if (result.kind !== "ready") throw new Error("Import was blocked");
   return result.change;
@@ -79,10 +82,11 @@ describe("creating a snapshot", () => {
     expect(createHandoff(emptySnapshot(), CREATED)).toEqual(handoffOf([]));
   });
 
-  test("reports session data that version 1 cannot carry", () => {
-    expect(hasUnsharedSessionData(source)).toBe(false);
-    expect(hasUnsharedSessionData({ ...source, session: { ...source.session, performance: { mode: "solo" } } })).toBe(true);
-    expect(hasUnsharedSessionData({ ...source, session: { ...source.session, performedSongIds: ["song"] } })).toBe(true);
+  test("reports performance data that replacing the session would discard", () => {
+    expect(hasPerformanceData(source)).toBe(false);
+    const solo = { mode: "solo" as const, songId: "epic:song:monster", cast: [], customRoles: [] };
+    expect(hasPerformanceData({ ...source, session: { ...source.session, performance: solo } })).toBe(true);
+    expect(hasPerformanceData({ ...source, session: { ...source.session, performedSongIds: ["song"] } })).toBe(true);
   });
 });
 
@@ -94,8 +98,8 @@ describe("importing a snapshot", () => {
       { id: "z", username: "bystander" },
     ], ["z", "b"], ["a"]);
     return {
-      session: { ...base.session, performance: { mode: "solo" } },
-      version: 5,
+      session: { ...base.session, performance: { mode: "solo", songId: "epic:song:monster", cast: [], customRoles: [] } },
+      version: 6,
       durable: { ...base.durable,
         templates: [{ id: "t", name: "Mine", markdown: "{{current}}" }],
         settings: { ...base.durable.settings, readinessDurationMs: 45_000, discordExport: { templateId: "t" } },

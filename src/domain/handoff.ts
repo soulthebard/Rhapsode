@@ -1,6 +1,7 @@
+import { catalogProblems, effectiveCatalog } from "./catalog";
 import { matchIdentity } from "./identity";
-import { emptySession } from "./model";
-import type { QueueEntry, Singer, Snapshot } from "./model";
+import { emptyCatalog, emptySession } from "./model";
+import type { CastRole, CatalogData, CustomRole, Performance, QueueEntry, Singer, Snapshot } from "./model";
 
 /** Only what another manager needs to recognize a singer. Internal record IDs stay local. */
 export interface SharedSinger {
@@ -8,46 +9,118 @@ export interface SharedSinger {
   readonly discordUserId?: string;
 }
 
-/** A point-in-time copy of one session. Active index 0 is Now Playing. */
-export interface SessionHandoffV1 {
+/** A queued singer. A removal mark travels with the session. */
+export interface SharedQueuedSinger extends SharedSinger {
+  readonly finalTurn?: true;
+}
+
+export interface SharedHeldSinger extends SharedQueuedSinger {
+  /** Where the singer returns by default. See `QueueEntry.heldFrom`. */
+  readonly heldFrom?: number;
+}
+
+/** A role assignment. Singers are numbered across the active rows, the held rows, then the guests. */
+export interface SharedRole {
+  readonly singers: readonly number[];
+}
+
+export interface SharedPerformance {
+  readonly mode: "solo" | "group";
+  readonly songId: string;
+  readonly cast: readonly (SharedRole & { readonly characterId: string })[];
+  readonly customRoles: readonly (SharedRole & { readonly id: string; readonly name: string })[];
+}
+
+/**
+ * A point-in-time copy of one session. Active index 0 is Now Playing. Version 1 carried the queue alone and is
+ * still opened. Songs and roles are shared by ID, so the catalog records that only this manager has added or
+ * changed travel with the session.
+ */
+export interface SessionHandoff {
   readonly format: "rhapsode-session";
-  readonly version: 1;
+  readonly version: 2;
   readonly createdAt: string;
   readonly queue: {
-    readonly active: readonly SharedSinger[];
-    readonly held: readonly SharedSinger[];
+    readonly active: readonly SharedQueuedSinger[];
+    readonly held: readonly SharedHeldSinger[];
+  };
+  /** Cast singers who are not in the queue. */
+  readonly guests: readonly SharedSinger[];
+  readonly performance?: SharedPerformance;
+  readonly performedSongIds: readonly string[];
+  readonly catalog: CatalogData;
+}
+
+/** Active rows, then held rows, then guests. */
+export const HANDOFF_LISTS = ["active", "held", "guest"] as const;
+export type HandoffList = (typeof HANDOFF_LISTS)[number];
+
+function sharedSinger({ username, discordUserId }: SharedSinger): SharedSinger {
+  return discordUserId ? { username, discordUserId } : { username };
+}
+
+/** The catalog records the session needs that a receiving manager could not have: custom, or changed. */
+function sharedCatalog(snapshot: Snapshot): CatalogData {
+  const stored = snapshot.durable.catalog;
+  const { performance, performedSongIds } = snapshot.session;
+  const wanted = new Set([...performedSongIds, ...(performance.mode === "unspecified" ? [] : [performance.songId])]);
+  const songs = stored.songs.filter(({ id }) => wanted.has(id));
+  const roleIds = new Set(songs.flatMap(({ characterIds }) => characterIds));
+  return {
+    songs,
+    sagas: stored.sagas.filter(({ id }) => songs.some(({ sagaId }) => sagaId === id)),
+    musicals: stored.musicals.filter(({ id }) => songs.some(({ musicalId }) => musicalId === id)),
+    characters: stored.characters.filter(({ id }) => roleIds.has(id)),
   };
 }
 
-export function createHandoff(snapshot: Snapshot, createdAt: Date): SessionHandoffV1 {
+export function createHandoff(snapshot: Snapshot, createdAt: Date): SessionHandoff {
   const singers = new Map(snapshot.durable.directory.map((singer) => [singer.id, singer]));
-  const share = ({ singerId }: QueueEntry): SharedSinger => {
+  const find = (singerId: string) => {
     const singer = singers.get(singerId);
     if (!singer) throw new Error("A queue entry points to a missing singer.");
-    const { username, discordUserId } = singer;
-    return discordUserId ? { username, discordUserId } : { username };
+    return singer;
   };
   const { active, held } = snapshot.session.queue;
+  const { performance } = snapshot.session;
+  const queued = [...active, ...held].map(({ singerId }) => singerId);
+  const cast = performance.mode === "unspecified" ? [] : [...performance.cast, ...performance.customRoles];
+  const guestIds = [...new Set(cast.flatMap(({ singerIds }) => singerIds))].filter((id) => !queued.includes(id));
+  const numbering = new Map([...queued, ...guestIds].map((id, index) => [id, index]));
+  const numbers = (ids: readonly string[]) => ids.map((id) => numbering.get(id) as number);
+  const sharedPerformance: SharedPerformance | undefined = performance.mode === "unspecified" ? undefined : {
+    mode: performance.mode, songId: performance.songId,
+    cast: performance.cast.map(({ characterId, singerIds }) => ({ characterId, singers: numbers(singerIds) })),
+    customRoles: performance.customRoles.map(({ id, name, singerIds }) => ({ id, name, singers: numbers(singerIds) })),
+  };
   return {
-    format: "rhapsode-session", version: 1, createdAt: createdAt.toISOString(),
-    queue: { active: active.map(share), held: held.map(share) },
+    format: "rhapsode-session", version: 2, createdAt: createdAt.toISOString(),
+    queue: {
+      active: active.map(({ singerId, finalTurn }) => ({ ...sharedSinger(find(singerId)), ...(finalTurn ? { finalTurn } : {}) })),
+      held: held.map(({ singerId, heldFrom, finalTurn }) => ({
+        ...sharedSinger(find(singerId)), ...(heldFrom !== undefined ? { heldFrom } : {}), ...(finalTurn ? { finalTurn } : {}),
+      })),
+    },
+    guests: guestIds.map((id) => sharedSinger(find(id))),
+    ...(sharedPerformance ? { performance: sharedPerformance } : {}),
+    performedSongIds: snapshot.session.performedSongIds,
+    catalog: sharedCatalog(snapshot),
   };
 }
 
-/** Version 1 carries the queue alone. */
-export function hasUnsharedSessionData(snapshot: Snapshot): boolean {
-  const { performance, performedSongIds } = snapshot.session;
-  return performance.mode !== "unspecified" || performance.songId !== undefined || performedSongIds.length > 0;
+/** Whether the session holds a song, a cast, or completed songs, which replacing the session discards. */
+export function hasPerformanceData(snapshot: Snapshot): boolean {
+  return snapshot.session.performance.mode !== "unspecified" || snapshot.session.performedSongIds.length > 0;
 }
 
 /** Whether replacing this session would discard anything. */
 export function hasLocalSession(snapshot: Snapshot): boolean {
   const { active, held } = snapshot.session.queue;
-  return active.length > 0 || held.length > 0 || hasUnsharedSessionData(snapshot);
+  return active.length > 0 || held.length > 0 || hasPerformanceData(snapshot);
 }
 
 export type HandoffRow = {
-  readonly list: "active" | "held";
+  readonly list: HandoffList;
   readonly position: number;
   readonly shared: SharedSinger;
   /** Non-empty when the directory rules require the manager to pick a record. */
@@ -62,16 +135,18 @@ export type HandoffRow = {
     }
 );
 
-/** Row index (active rows, then held rows) to the directory record the manager picked. */
+/** Row index (active rows, then held rows, then guests) to the directory record the manager picked. */
 export type HandoffChoices = Readonly<Record<number, string>>;
 
 export function resolveHandoff(
   directory: readonly Singer[],
-  handoff: SessionHandoffV1,
+  handoff: SessionHandoff,
   choices: HandoffChoices = {},
 ) {
-  const incoming = (["active", "held"] as const).flatMap((list) =>
-    handoff.queue[list].map((shared, position) => ({ list, position, shared })),
+  const rowsOf = (list: HandoffList): readonly SharedSinger[] =>
+    list === "active" ? handoff.queue.active : list === "held" ? handoff.queue.held : handoff.guests;
+  const incoming = HANDOFF_LISTS.flatMap((list) =>
+    rowsOf(list).map((shared, position) => ({ list, position, shared: sharedSinger(shared) })),
   );
   // Every row is matched against the saved directory, so shared order cannot change who matches.
   const resolved = incoming.map((row, index): HandoffRow => {
@@ -98,17 +173,32 @@ export function resolveHandoff(
   return { rows, ready: rows.every(({ status }) => status === "new" || status === "matched") };
 }
 
+/**
+ * Adds the shared catalog records this manager does not have. A record the manager already has, whether
+ * built in, added, or changed, is never replaced: a shared session must not rewrite their catalog.
+ */
+export function mergeSharedCatalog(local: CatalogData, shared: CatalogData): CatalogData {
+  const have = (kind: keyof CatalogData) => new Set(local[kind].map(({ id }) => id));
+  const add = <K extends keyof CatalogData>(kind: K): CatalogData[K] => {
+    const known = have(kind);
+    const fresh = (shared[kind] as readonly { readonly id: string }[]).filter(({ id }) => !known.has(id));
+    return [...local[kind], ...fresh] as unknown as CatalogData[K];
+  };
+  return { musicals: add("musicals"), sagas: add("sagas"), characters: add("characters"), songs: add("songs") };
+}
+
 export type HandoffResult =
   | { readonly kind: "ready"; readonly change: { readonly snapshot: Snapshot; readonly history: readonly [] } }
-  | { readonly kind: "blocked" };
+  | { readonly kind: "blocked" }
+  | { readonly kind: "catalog-conflict" };
 
 /**
- * Replaces the session and appends unknown singers. Existing directory records,
- * catalog, templates, and settings are carried over untouched.
+ * Replaces the session and appends unknown singers. Existing directory records, templates, and settings are
+ * carried over untouched, and the catalog only gains the records the session needs.
  */
 export function applyHandoff(
   snapshot: Snapshot,
-  handoff: SessionHandoffV1,
+  handoff: SessionHandoff,
   choices: HandoffChoices,
   newId: () => string,
 ): HandoffResult {
@@ -116,6 +206,7 @@ export function applyHandoff(
   if (!ready) return { kind: "blocked" };
   const directory = [...snapshot.durable.directory];
   const queue: { active: QueueEntry[]; held: QueueEntry[] } = { active: [], held: [] };
+  const singerIds: string[] = [];
   for (const row of rows) {
     let singerId: string;
     if (row.status === "matched") singerId = row.singer.id;
@@ -123,17 +214,49 @@ export function applyHandoff(
       singerId = newId();
       directory.push({ id: singerId, ...row.shared });
     }
-    queue[row.list].push({ id: newId(), singerId });
+    singerIds.push(singerId);
+    if (row.list === "guest") continue;
+    const shared = row.list === "held" ? handoff.queue.held[row.position] as SharedHeldSinger : handoff.queue.active[row.position];
+    const heldFrom = row.list === "held" ? (shared as SharedHeldSinger).heldFrom : undefined;
+    queue[row.list].push({
+      id: newId(), singerId, ...(heldFrom !== undefined ? { heldFrom } : {}), ...(shared?.finalTurn ? { finalTurn: true as const } : {}),
+    });
   }
+
+  const sharedRecords = Object.values(handoff.catalog).some((records) => records.length > 0);
+  const catalogData = sharedRecords ? mergeSharedCatalog(snapshot.durable.catalog, handoff.catalog) : snapshot.durable.catalog;
+  const catalog = effectiveCatalog(catalogData);
+  const shared = handoff.performance;
+  let performance: Performance = { mode: "unspecified" };
+  if (shared) {
+    const song = catalog.song(shared.songId);
+    const ids = (numbers: readonly number[]) => [...new Set(numbers.flatMap((n) => singerIds[n] === undefined ? [] : [singerIds[n] as string]))];
+    const cast: CastRole[] = shared.cast.map(({ characterId, singers }) => ({ characterId, singerIds: ids(singers) }));
+    const customRoles: CustomRole[] = shared.customRoles.map(({ id, name, singers }) => ({ id, name, singerIds: ids(singers) }));
+    if (!song || cast.some(({ characterId }) => !song.characterIds.includes(characterId))) return { kind: "catalog-conflict" };
+    performance = { mode: shared.mode, songId: shared.songId, cast, customRoles };
+  }
+  if (catalogProblems(catalogData).length > 0) return { kind: "catalog-conflict" };
   return {
     kind: "ready",
     change: {
       snapshot: {
         ...snapshot,
-        session: { ...emptySession(), queue },
-        durable: { ...snapshot.durable, directory },
+        session: { ...emptySession(), queue, performance, performedSongIds: handoff.performedSongIds },
+        durable: { ...snapshot.durable, directory, catalog: catalogData },
       },
       history: [],
     },
+  };
+}
+
+/** A version 1 session upgraded to the current shape. It has no guests, performance, history, or catalog records. */
+export function upgradeHandoff(version1: {
+  readonly createdAt: string;
+  readonly queue: { readonly active: readonly SharedQueuedSinger[]; readonly held: readonly SharedHeldSinger[] };
+}): SessionHandoff {
+  return {
+    format: "rhapsode-session", version: 2, createdAt: version1.createdAt, queue: version1.queue,
+    guests: [], performedSongIds: [], catalog: emptyCatalog(),
   };
 }

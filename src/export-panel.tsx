@@ -8,6 +8,8 @@ import type { Tone } from "./ui/feedback";
 import { Icon } from "./ui/icons";
 import { WheelAdvisory } from "./wheel-advisory";
 
+const ADVANCE_UNAVAILABLE = "Advancing needs at least two singers in the queue, or one singer who has a song or is marked for removal.";
+
 export type ExportNotice = { readonly tone: Tone; readonly text: string };
 
 /** Routine progress and success stay in the preview header. Anything needing attention gets its own space. */
@@ -123,14 +125,14 @@ export function ExportPanel({ message, previewMode, setPreviewMode, previewColla
       </span>
       <div className="action-bar__main">
         <button type="button" className="button button--large" data-focus="action-advance" disabled={!canAdvance}
-          title={canAdvance ? undefined : "Advancing needs at least two singers in the queue."} onClick={advance}>
+          title={canAdvance ? undefined : ADVANCE_UNAVAILABLE} onClick={advance}>
           <Icon name="skip-forward" />Advance
         </button>
         <button type="button" className="button button--large" data-focus="action-copy" onClick={copy}>
           <Icon name="clipboard" />Copy
         </button>
         <button type="button" className="button button--large button--primary" data-focus="action-advance-copy"
-          disabled={!canAdvance} title={canAdvance ? undefined : "Advancing needs at least two singers in the queue."}
+          disabled={!canAdvance} title={canAdvance ? undefined : ADVANCE_UNAVAILABLE}
           onClick={advanceAndCopy}>
           Advance &amp; Copy
         </button>

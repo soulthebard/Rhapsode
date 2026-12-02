@@ -5,10 +5,11 @@ import { Menu } from "./ui/menu";
 import type { MenuItem } from "./ui/menu";
 
 /** "import" is a temporary screen, reached from an entry point rather than the header. */
-export type Screen = "dashboard" | "singers" | "template" | "settings" | "import";
+export type Screen = "dashboard" | "singers" | "catalog" | "template" | "settings" | "import";
 
-const DESTINATIONS: readonly { screen: "singers" | "settings"; label: string; icon: IconName }[] = [
+const DESTINATIONS: readonly { screen: "singers" | "catalog" | "settings"; label: string; icon: IconName }[] = [
   { screen: "singers", label: "Singers", icon: "users" },
+  { screen: "catalog", label: "Songs", icon: "music" },
   { screen: "settings", label: "Settings", icon: "settings" },
 ];
 

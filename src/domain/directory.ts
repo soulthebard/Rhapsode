@@ -1,5 +1,6 @@
 import { identityKey, isDiscordUserId, normalizeAlias, normalizeUsername } from "./identity";
-import type { Performance, Queue, Singer, Snapshot } from "./model";
+import type { Queue, Singer, Snapshot } from "./model";
+import { abandonPerformance, replaceCastSinger } from "./performance";
 import { usernameConflict } from "./queue";
 import type { UndoEntry } from "./queue";
 
@@ -33,27 +34,20 @@ function aliasesFor(aliases: readonly string[], username: string) {
   return result;
 }
 
-// Retain the earlier active entry, or the earlier held entry when both are held.
+// Retain the earlier active entry, or the earlier held entry when both are held. A removal mark on either entry
+// is kept on the one that remains, because the merged singer is still the person the manager marked.
 function replaceSinger(queue: Queue, sourceId: string, targetId?: string): Queue {
   let retained = false;
+  const marked = targetId !== undefined &&
+    [...queue.active, ...queue.held].some((entry) => entry.finalTurn === true && (entry.singerId === sourceId || entry.singerId === targetId));
   const rewrite = (entries: Queue["active"]) => entries.flatMap((entry) => {
     if (entry.singerId !== sourceId && (targetId === undefined || entry.singerId !== targetId)) return [entry];
     if (targetId === undefined || retained) return [];
     retained = true;
-    return [entry.singerId === targetId ? entry : { ...entry, singerId: targetId }];
+    const kept = entry.singerId === targetId ? entry : { ...entry, singerId: targetId };
+    return [marked && !kept.finalTurn ? { ...kept, finalTurn: true as const } : kept];
   });
   return { active: rewrite(queue.active), held: rewrite(queue.held) };
-}
-
-function replaceCast(performance: Performance, sourceId: string, targetId?: string): Performance {
-  if (performance.mode !== "group") return performance;
-  return {
-    ...performance,
-    cast: performance.cast.map((role) => {
-      if (role.singerId !== sourceId) return role;
-      return targetId === undefined ? { character: role.character } : { ...role, singerId: targetId };
-    }),
-  };
 }
 
 export function changeDirectory(
@@ -128,9 +122,16 @@ export function changeDirectory(
   }
 
   const queue = replaceSinger(snapshot.session.queue, sourceId, target?.id);
-  const performance = replaceCast(snapshot.session.performance, sourceId, target?.id);
-  const nextHistory = history.flatMap((entry) =>
-    entry.correction?.singerId === sourceId ? [] : [{ ...entry, queue: replaceSinger(entry.queue, sourceId, target?.id) }],
-  );
-  return update(nextDirectory, nextHistory, { ...snapshot.session, queue, performance });
+  const performance = replaceCastSinger(snapshot.session.performance, sourceId, target?.id);
+  const nextHistory = history.flatMap((entry) => {
+    if (entry.correction?.singerId === sourceId) return [];
+    const remembered = entry.performance && {
+      ...entry.performance, performance: replaceCastSinger(entry.performance.performance, sourceId, target?.id),
+    };
+    return [{ ...entry, queue: replaceSinger(entry.queue, sourceId, target?.id), ...(remembered ? { performance: remembered } : {}) }];
+  });
+  // A merge or deletion can end the current singer's turn. Their song is then cleared, and nothing is recorded.
+  const next = { ...snapshot.session, queue, performance };
+  const session = queue.active[0]?.id === snapshot.session.queue.active[0]?.id ? next : abandonPerformance(next);
+  return update(nextDirectory, nextHistory, session);
 }

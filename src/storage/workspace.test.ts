@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { expect, test } from "vitest";
 import { emptySession, emptySnapshot } from "../domain/model";
+import type { Snapshot } from "../domain/model";
 import { addToSession, updateQueue } from "../domain/session-actions";
 import { readSnapshot, StorageConflict, writeSnapshot } from "./indexed-db";
 import { BACKUP_LIMIT, decodeBackup, decodeSnapshot, encodeBackup } from "./snapshot";
@@ -17,10 +18,23 @@ function fixture() {
   return held.change;
 }
 
+/** Held entries as an earlier version saved them, with no return position. */
+function withoutPositions(snapshot: Snapshot) {
+  return { ...snapshot.session.queue, held: snapshot.session.queue.held.map(({ heldFrom: _position, ...entry }) => entry) };
+}
+
 function legacy(version: 1 | 2 = 1) {
   const { snapshot } = fixture();
   const { discordExport: _phase3, ...settings } = snapshot.durable.settings;
-  return { ...snapshot, version, durable: { ...snapshot.durable, version, settings } };
+  return {
+    ...snapshot, version, session: { ...snapshot.session, version: 1, queue: withoutPositions(snapshot) },
+    durable: { ...snapshot.durable, version, catalog: [], settings },
+  };
+}
+
+/** What migrating that earlier data produces: the same data, and no return positions to invent. */
+function migrated(snapshot: Snapshot): Snapshot {
+  return { ...snapshot, session: { ...snapshot.session, queue: withoutPositions(snapshot) } };
 }
 
 function seedRaw(name: string, raw: unknown, databaseVersion = 1): Promise<void> {
@@ -81,7 +95,7 @@ test("migrates the earlier raw snapshot without overwriting it until a successfu
   const old = legacy();
   await seedRaw(name, old);
   const loaded = await loadWorkspace(name);
-  expect(loaded).toMatchObject({ kind: "ready", revision: null, snapshot: fixture().snapshot, history: [] });
+  expect(loaded).toMatchObject({ kind: "ready", revision: null, snapshot: migrated(fixture().snapshot), history: [] });
   expect(await readSnapshot(name)).toEqual({ revision: null, raw: old });
   const saved = await commitWorkspace(name, loaded.revision, fixture());
   expect(saved.revision).toEqual(expect.any(String));
@@ -106,7 +120,7 @@ test("new session preserves directory and settings while fresh backup round-trip
   const { snapshot } = fixture();
   const original = { ...snapshot, durable: { ...snapshot.durable, templates: [{ id: "t", name: "Template", markdown: "#" }] } };
   expect(decodeBackup(encodeBackup(original))).toEqual(original);
-  expect(decodeBackup(JSON.stringify(legacy()))).toEqual(snapshot);
+  expect(decodeBackup(JSON.stringify(legacy()))).toEqual(migrated(snapshot));
   const before = await commitWorkspace(name, undefined, { snapshot: original, history: [] });
   const next = { ...original, session: emptySession() };
   await commitWorkspace(name, before.revision, { snapshot: next, history: [] });
@@ -116,7 +130,7 @@ test("new session preserves directory and settings while fresh backup round-trip
 test("rejects broken JSON, unknown versions, extra fields, and oversized files", () => {
   expect(() => decodeBackup("{")).toThrow(/valid JSON/);
   expect(() => decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 9, snapshot: {} }))).toThrow(/format version/);
-  expect(() => decodeSnapshot({ ...fixture().snapshot, version: 6 })).toThrow(/schema version/);
+  expect(() => decodeSnapshot({ ...fixture().snapshot, version: 7 })).toThrow(/schema version/);
   expect(() => decodeSnapshot({ ...fixture().snapshot, unknown: true })).toThrow(/invalid structure/);
   expect(() => decodeBackup("x".repeat(BACKUP_LIMIT + 1))).toThrow(/5 MiB/);
 });
@@ -154,11 +168,16 @@ test("rejects duplicate identities and queue entries across lists", () => {
 test("rejects broken references and malformed durable data before restoring a file", () => {
   const { snapshot } = fixture();
   const backup = (value: unknown) => JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: value });
-  expect(() => decodeBackup(backup({ ...snapshot, session: { ...snapshot.session, performedSongIds: ["missing"] } })))
-    .toThrow(/missing IDs/);
+  const song = "epic:song:full-speed-ahead";
+  const group = (cast: unknown, customRoles: unknown = []) => backup({ ...snapshot, session: { ...snapshot.session,
+    performance: { mode: "group", songId: song, cast, customRoles } } });
   expect(() => decodeBackup(backup({ ...snapshot, session: { ...snapshot.session,
-    performance: { mode: "group", cast: [{ character: { id: "role", name: "Role" }, singerId: "unknown" }] },
-  } }))).toThrow(/cast assignment/);
+    performance: { mode: "solo", songId: "missing", cast: [], customRoles: [] } } }))).toThrow(/not in the catalog/);
+  expect(() => decodeBackup(group([{ characterId: "epic:char:odysseus", singerIds: ["unknown"] }]))).toThrow(/cast assignment/);
+  expect(() => decodeBackup(group([], [{ id: "x", name: "Extra", singerIds: ["unknown"] }]))).toThrow(/cast assignment/);
+  expect(() => decodeBackup(group([{ characterId: "epic:char:zeus", singerIds: [] }]))).toThrow(/does not have/);
+  expect(() => decodeBackup(group([], [{ id: "x", name: "Odysseus", singerIds: [] }]))).toThrow(/repeats the name/);
+  expect(() => decodeBackup(group([{ characterId: "epic:char:odysseus", singerIds: ["a", "a"] }]))).toThrow(/malformed/);
   expect(() => decodeBackup(backup({ ...snapshot, durable: { ...snapshot.durable,
     directory: [{ id: "a", username: "alpha", aliases: ["no discriminator here"] }],
   } }))).toThrow(/invalid values/);

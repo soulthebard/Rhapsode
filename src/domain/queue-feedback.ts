@@ -12,10 +12,30 @@ function entryName(snapshot: Snapshot, entryId: string | undefined) {
 export function describeQueueChange(before: Snapshot, after: Snapshot, command: QueueCommand): string {
   const placeAt = (index: number) => index === 0 ? "to Now Playing" : `to queue position ${index}`;
   switch (command.type) {
-    case "advance":
+    case "advance": {
+      const finished = before.session.queue.active[0];
+      const next = after.session.queue.active[0];
+      if (finished?.finalTurn && command.decision === "remove") {
+        const name = entryName(before, finished.id);
+        return next ? `${name} finished their final turn and was removed from this session. ${entryName(after, next.id)} is now playing.` :
+          `${name} finished their final turn and was removed from this session. The queue is now empty.`;
+      }
+      if (finished?.finalTurn && finished.id === next?.id) {
+        return `${entryName(after, next.id)}’s removal mark was cleared. They stay Now Playing.`;
+      }
+      if (finished?.finalTurn) {
+        return `Queue advanced. ${entryName(after, finished.id)}’s removal mark was cleared and they moved to the bottom. ${entryName(after, next?.id)} is now playing.`;
+      }
+      // One singer and a finished song: nobody else moves.
+      if (finished?.id === next?.id) return "Song recorded as performed. The current singer stays Now Playing.";
       return `Queue advanced. ${entryName(after, after.session.queue.active[0]?.id)} is now playing.`;
+    }
     case "undo":
       return "Last queue change undone.";
+    case "mark-final":
+      return `${entryName(before, command.entryId)} will be removed from this session after their turn.`;
+    case "clear-final":
+      return `${entryName(before, command.entryId)} will no longer be removed after their turn.`;
     case "skip":
       return `${entryName(before, command.entryId)} moved to the bottom of the queue.`;
     case "hold":

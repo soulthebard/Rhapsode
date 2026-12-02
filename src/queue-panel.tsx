@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { DragEvent, ReactNode } from "react";
 import type { QueueEntry, Singer, Snapshot } from "./domain/model";
+import { FinalTurnBadge } from "./now-playing";
 import { SingerName } from "./singer-surfaces";
 import { useHoldingNavigation } from "./use-holding-navigation";
 import { useHoldingFit } from "./use-layout-fit";
@@ -13,7 +14,7 @@ const EDGE = 32;
 
 export type RowAction =
   | { type: "reorder"; index: number }
-  | { type: "hold" | "boot" };
+  | { type: "hold" | "boot" | "mark-final" | "clear-final" };
 export type SurfaceKind = "move" | "details" | "correct" | "return";
 
 export function carriesEntry(event: DragEvent) {
@@ -95,6 +96,8 @@ export function QueuePanel({
   }
 
   const common = (entry: QueueEntry): MenuItem[] => [
+    { label: entry.finalTurn ? "Cancel removal after turn" : "Remove after turn", icon: "user-x",
+      onSelect: () => act(entry, { type: entry.finalTurn ? "clear-final" : "mark-final" }) },
     { label: "View singer details", onSelect: (trigger) => openSurface(entry, "details", trigger) },
     { label: "Correct username…", icon: "pencil", onSelect: (trigger) => openSurface(entry, "correct", trigger) },
     "separator",
@@ -142,7 +145,7 @@ export function QueuePanel({
               onDrop={(event) => release(event, insertionAt(event, index))}>
               <Grip entry={entry} singer={singer} onEnd={clear} />
               <span className="row__position">{position}<span className="visually-hidden">{position === 1 ? ", next in line" : ""}</span></span>
-              <span className="row__name"><SingerName singer={singer} directory={directory} /></span>
+              <span className="row__name"><SingerName singer={singer} directory={directory} />{entry.finalTurn && <FinalTurnBadge />}</span>
               <Menu label={`Actions for ${singer.username}`} focusId={`row:${entry.id}`} items={[
                 { label: "Move to front", onSelect: () => act(entry, { type: "reorder", index: 1 }),
                   unavailable: position === 1 && "Already next in line." },
@@ -183,7 +186,7 @@ export function QueuePanel({
                 if (!singer) return null;
                 return <li key={entry.id} className="row row--held">
                   <Grip entry={entry} singer={singer} onEnd={clear} />
-                  <span className="row__name"><SingerName singer={singer} directory={directory} /></span>
+                  <span className="row__name"><SingerName singer={singer} directory={directory} />{entry.finalTurn && <FinalTurnBadge />}</span>
                   <button type="button" className="button button--compact" data-focus={`held:${entry.id}`}
                     aria-haspopup="dialog" aria-label={`Return ${singer.username}`}
                     onClick={(event) => openSurface(entry, "return", event.currentTarget)}>Return</button>

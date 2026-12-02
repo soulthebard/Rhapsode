@@ -4,16 +4,22 @@ import { SingerName } from "./singer-surfaces";
 import { Icon } from "./ui/icons";
 import { Menu } from "./ui/menu";
 
-export type CurrentAction = "skip" | "hold" | "boot";
+export type CurrentAction = "skip" | "hold" | "boot" | "mark-final" | "clear-final";
+
+/** A compact marker that the singer leaves the session after their turn. It has text, so color is not the only cue. */
+export function FinalTurnBadge() {
+  return <span className="badge badge--final" title="Removed from the session after this turn">Final turn</span>;
+}
 
 /** The current turn: identity, the actions that apply to it, readiness, and who is next. */
-export function NowPlaying({ directory, current, next, canSkipToBottom, act, openSurface, readiness, dropProps }: {
+export function NowPlaying({ directory, current, next, finalTurn, canSkipToBottom, act, openSurface, readiness, dropProps }: {
+  finalTurn: boolean;
   directory: readonly Singer[];
   current: Singer | undefined;
   next: Singer | undefined;
   canSkipToBottom: boolean;
   /** `choice` says where a skipped singer goes; Skip itself means the bottom of the queue. */
-  act: (command: CurrentAction, from: CurrentAction) => void;
+  act: (command: CurrentAction, from: CurrentAction | "more") => void;
   openSurface: (kind: "move" | "details" | "correct", anchor: HTMLElement) => void;
   readiness: ReactNode;
   dropProps: { onDragOver: (event: DragEvent) => void; onDrop: (event: DragEvent) => void };
@@ -25,6 +31,7 @@ export function NowPlaying({ directory, current, next, canSkipToBottom, act, ope
       <h2 id="now-playing-heading" className="eyebrow">Now playing</h2>
       <p className={current ? "now-playing__name" : "now-playing__name now-playing__name--empty"}>
         {current ? <SingerName singer={current} directory={directory} /> : "No current singer"}
+        {current && finalTurn && <FinalTurnBadge />}
       </p>
       <div className="now-playing__actions" role="group" aria-label="Current singer actions">
         <Menu label={current ? `Skip ${current.username}` : "Skip"} className="button" focusId="current-skip" disabled={!current}
@@ -49,6 +56,8 @@ export function NowPlaying({ directory, current, next, canSkipToBottom, act, ope
           items={[
             { label: "Move into the waiting list…", onSelect: (trigger) => openSurface("move", trigger),
               unavailable: !canSkipToBottom && "No one else is waiting." },
+            { label: finalTurn ? "Cancel removal after turn" : "Remove after turn", icon: "user-x",
+              onSelect: () => act(finalTurn ? "clear-final" : "mark-final", "more") },
             { label: "View singer details", onSelect: (trigger) => openSurface("details", trigger) },
             { label: "Correct username…", icon: "pencil", onSelect: (trigger) => openSurface("correct", trigger) },
           ]}>
