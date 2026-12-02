@@ -1,6 +1,6 @@
 # Development handoff
 
-Phases 0–4.1 are complete and approved. Phase 5 is implemented and awaiting visual review (see below). Phase 4.1, the Discord announcement importer, received [formal visual approval](phase-4.1.md#formal-approval) on 2026-12-01. Phase 4, including the [Handoff 01.1](handoff-01.1.md) refinements, received [formal visual approval](phase-4.md#formal-approval) on 2026-12-01. That approval does not establish WCAG conformance or release readiness. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), the approved design in [ui-ux.md](ui-ux.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
+Phases 0–4.1 are complete and approved. Phase 5 is implemented and deployed to the early preview (see below). Phase 4.1, the Discord announcement importer, received [formal visual approval](phase-4.1.md#formal-approval) on 2026-12-01. Phase 4, including the [Handoff 01.1](handoff-01.1.md) refinements, received [formal visual approval](phase-4.md#formal-approval) on 2026-12-01. That approval does not establish WCAG conformance or release readiness. Shared instructions live in [AGENTS.md](../AGENTS.md), the product baseline in [requirements.md](requirements.md), the approved design in [ui-ux.md](ui-ux.md), and phase order in [roadmap.md](roadmap.md). Read the phase decision records when changing behavior they cover.
 
 ## Current implementation
 
@@ -13,7 +13,7 @@ Phases 0–4.1 are complete and approved. Phase 5 is implemented and awaiting vi
 - **Announcement importer.** Paste an existing Discord queue announcement, review a section-first mapping and a staged preview, and apply it as a new template, a replacement queue, or both in one write. Templates gained optional literal row formats, stored in snapshot version 4. Complete and formally approved on 2026-12-01. [Phase 4.1](phase-4.1.md)
 - **Early preview.** The app is live at <https://soulthebard.github.io/Rhapsode/> from the public repository <https://github.com/soulthebard/Rhapsode>, under the 0BSD license. It is an early preview, not version 1.0. GitHub Actions deploys it on every push to `main`. [Phase 4.5](phase-4.5.md)
 
-- **Song catalog and casting (Phase 5).** The bundled EPIC catalog and an unofficial Cut Song Saga, a song panel beside the queue, Solo and Group performances with a casting dialog, performance-specific custom roles, a copyable cast announcement and a `{{cast}}` template field, completed-song history, a Songs screen for editing, Holding return positions with a manager preference, and session snapshot version 2. Snapshot version 6. Implemented and verified on 2026-12-01, **awaiting visual review and not deployed**. [Phase 5](phase-5.md)
+- **Song catalog and casting (Phase 5).** The bundled EPIC catalog and an unofficial Cut Song Saga, a song panel beside the queue, Solo and Group performances with a casting dialog, performance-specific custom roles, a copyable cast announcement and a `{{cast}}` template field, completed-song history, a Songs screen for editing, Holding return positions with a manager preference, and session snapshot version 2. Snapshot version 6. Implemented, reviewed and deployed to the early preview on 2026-12-01 (commit `b2d6c2a`). [Phase 5](phase-5.md)
 
 The song wheels, ILIUM catalog data, and adaptive saga theming and customization are later work.
 
@@ -26,7 +26,7 @@ The song wheels, ILIUM catalog data, and adaptive saga theming and customization
 | 4 | Complete. Dashboard implementation, including [expanded singer input](requirements.md#singer-input), refined under Handoff 01.1 |
 | 4.1 | Complete. [Discord template and queue importer](requirements.md#12-discord-template-and-queue-importer), under the [approved import design](discord-announcement-import-design.md) |
 | 4.5 | Complete. Early preview deployed on 2026-12-01 ([record](phase-4.5.md)) |
-| 5 | Implemented, awaiting visual review ([record](phase-5.md)). Song catalog and character casting, including performance modes and the session snapshot extension |
+| 5 | Complete and in the early preview ([record](phase-5.md)). Song catalog and character casting, including performance modes and the session snapshot extension |
 | 6 | Embedded and standalone song wheels. Completes the wheel functionality and major features |
 | 7 | Visual identity and adaptive themes |
 | 8 | Release verification and official deployment, the formal release |

@@ -19,7 +19,7 @@ Start with the [development handoff](docs/handoff.md).
 - **Live application:** <https://soulthebard.github.io/Rhapsode/>
 - **Public repository:** <https://github.com/soulthebard/Rhapsode>
 
-This is an early preview for trying the app and giving feedback. It is **not version 1.0**, and it is not the official release. It has the queue dashboard, singer entry and directory, Discord announcement export and import, the readiness timer, session handoffs, and backup and restore. The song catalog and casting are built in the working copy but not yet in the preview, and song wheels are not built yet. Nothing has been tested in Discord itself, so how a copied announcement behaves in the Discord composer is not verified.
+This is an early preview for trying the app and giving feedback. It is **not version 1.0**, and it is not the official release. It has the queue dashboard, singer entry and directory, Discord announcement export and import, the readiness timer, session handoffs, and backup and restore. The song catalog, casting, Holding return positions and scheduled removal are in the preview, and song wheels are not built yet. Nothing has been tested in Discord itself, so how a copied announcement behaves in the Discord composer is not verified.
 
 Everything stays in your browser. Saved data belongs to one browser profile and one site address, so the live address starts empty, and data from `localhost` does not appear there. To move it, use **Settings**, then **Export saved backup**, at the old address, and **Restore JSON backup** at the new one. The [Phase 4.5 record](docs/phase-4.5.md#moving-data-from-localhost) has the steps and cautions. Backups contain Discord usernames and IDs, so keep them private.
 

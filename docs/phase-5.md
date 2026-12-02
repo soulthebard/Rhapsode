@@ -1,6 +1,6 @@
 # Phase 5: song catalog and character casting
 
-Implemented 2026-12-01 on top of the approved Phase 4.5 preview. This record covers what was built, the decisions behind it, what was verified and how, and what is still open. Visual approval and deployment of Phase 5 have **not** happened: nothing was committed, pushed, or deployed, and representative screenshots are prepared for review first.
+Implemented 2026-12-01 on top of the approved Phase 4.5 preview. This record covers what was built, the decisions behind it, what was verified and how, and what is still open. After the Design Lab's targeted verification, it was committed as `b2d6c2a`, pushed, and deployed to the early preview (see Deployment).
 
 ## What was built
 
@@ -90,6 +90,10 @@ Requested by the Design Lab after the first verification. Interaction and measur
 - **Merge and nickname.** Merging two singers keeps a removal mark that either entry had on the entry that remains. A nickname is checked while it is typed, with the alias rule, as well as when Add is pressed.
 
 **Screenshot observations:** the warning reads clearly beside the picked song; the collapsed header at 700 px reads "Song · Love in Paradise · Group" with the toggle at the right. In headless Chromium the clipboard is unavailable, so the screenshots show the copy-failed notice after a cast is saved.
+
+## Deployment
+
+Pushed to `main` on 2026-12-01. The workflow linted, type-checked, ran the 609 unit tests, built with the `/Rhapsode/` base and deployed. On the live site, with the HTTP cache disabled to stand in for a visit after GitHub Pages' ten-minute page cache, the same real version 5 record used above (written by the previously deployed build) passed all eight upgrade checks: unrewritten on load, queue, settings and templates intact, announcement unchanged, a first save that differs only by the version numbers and added catalog, Holding position recorded and kept through a refresh, and no console error or outside request. The 42 browser tests were run against the local build, not the live site. Features other than choosing a song and Holding were not exercised live.
 
 ## Production upgrade verification
 
