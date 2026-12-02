@@ -69,6 +69,19 @@ Singer input follows these rules:
 - The manager determines where a returning held singer is placed.
 - Support drag-and-drop placement and convenient positioning shortcuts.
 
+### Clear Queue
+
+Added in Phase 6.1. Session options offers **Clear queue…**, which removes every singer from the active session's rotation in one operation.
+
+- It removes Now Playing, the waiting queue and Holding together, clears the current performance and its cast (the song, the group cast and any performance-specific roles), and stops and resets the readiness timer.
+- It is one domain operation and one atomic save, not a series of single removals. It follows the same revision and stale-tab protection as every other save, and a failed save leaves the displayed queue and the saved data as they were.
+- It is one Undo step, subject to the established restoration rules (for example, a singer deleted from the directory afterwards is not brought back). Undo history is in memory only, as for other queue changes, so Undo is available until the page is reloaded or closed. The confirmation says so.
+- It requires explicit confirmation, in the existing destructive-action style. The confirmation shows how many singers are affected (and how many are Now Playing, waiting and on hold) and states that the singer directory, with its aliases and Discord IDs, the completed-song history, templates, catalog and settings stay saved.
+- It is listed but unavailable, and says why, when nobody is queued.
+- It preserves the entire persistent singer directory, the session itself, the completed-song history, the song and musical catalogs, the Discord export templates and the application preferences. It is **not** New Session, which also clears the completed-song history and Undo history, and it does not delete or edit directory records.
+- The dashboard wheel belongs to the turn and its results are never saved, so Clear Queue, which ends the turn, starts its song order and results over exactly as any change of Now Playing does (decided 2026-12-02; the wheel's temporary state is not preserved) (see [section 9](#9-randomized-song-wheel)). Nothing of the wheel is stored for Undo to restore.
+- The Discord export preview reflects the committed result at once.
+
 ## 3. Readiness timer
 
 - Associate the timer with the current singer (Now Playing), not Next in Line.
@@ -78,7 +91,7 @@ Singer input follows these rules:
 - Provide pause, stop, and reset controls.
 - Provide visual and audible expiration indicators.
 - Apply no automatic penalty when it expires.
-- Deactivate it on Skip, Hold, Boot, and Advance.
+- Deactivate it on Skip, Hold, Boot, Advance, and Clear Queue.
 - Keep the countdown accurate while the browser tab is inactive.
 
 ## 4. Persistent singer directory

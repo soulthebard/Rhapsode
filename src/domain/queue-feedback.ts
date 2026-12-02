@@ -32,6 +32,10 @@ export function describeQueueChange(before: Snapshot, after: Snapshot, command: 
     }
     case "undo":
       return "Last queue change undone.";
+    case "clear-queue": {
+      const count = before.session.queue.active.length + before.session.queue.held.length;
+      return `Queue cleared. ${count} ${count === 1 ? "singer was" : "singers were"} removed from this session. The singer directory is kept.`;
+    }
     case "mark-final":
       return `${entryName(before, command.entryId)} will be removed from this session after their turn.`;
     case "clear-final":

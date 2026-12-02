@@ -31,6 +31,8 @@ export type FinalTurnDecision = "remove" | "keep";
 
 export type QueueCommand =
   | { readonly type: "undo" }
+  /** Removes everyone from the session's rotation at once: Now Playing, waiting and held. Directory records are untouched. */
+  | { readonly type: "clear-queue" }
   | { readonly type: "advance"; readonly decision?: FinalTurnDecision }
   | { readonly type: "mark-final" | "clear-final"; readonly entryId: string }
   | { readonly type: "skip" | "hold" | "boot"; readonly entryId: string }
@@ -207,6 +209,12 @@ export function applyQueueCommand(state: QueueState, command: QueueCommand): Que
   });
 
   switch (command.type) {
+    case "clear-queue": {
+      // One change and one undo step, whatever the queue holds. It is not a series of single removals, so a marked
+      // singer needs no decision, and the directory is not touched here or anywhere else.
+      if (active.length === 0 && held.length === 0) return unchanged;
+      return change({ active: [], held: [] });
+    }
     case "advance": {
       const [current, ...upcoming] = active;
       if (!current) return unchanged;

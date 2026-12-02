@@ -503,6 +503,33 @@ export function App() {
     } });
   }
 
+  /**
+   * Removes everyone from this session in one change. The confirmation says how many singers that is, and the change
+   * is built before asking, so what is confirmed is exactly what is saved, with the same revision and failure rules as
+   * any other save. Undo restores it as one step.
+   */
+  function clearQueue() {
+    if (!ready || blocked || busy.current) return;
+    const { active, held } = ready.snapshot.session.queue;
+    const count = active.length + held.length;
+    if (count === 0) return;
+    const result = updateQueue(ready.snapshot, ready.history, { type: "clear-queue" });
+    if (!result.change) return;
+    const parts = [
+      active.length > 0 ? "Now Playing" : "", active.length > 1 ? `${active.length - 1} waiting` : "", held.length > 0 ? `${held.length} on hold` : "",
+    ].filter(Boolean);
+    const extra = ready.snapshot.session.performance.mode === "unspecified" ? "" : " The selected song and its cast are cleared, and the readiness timer stops.";
+    patch({ pending: {
+      title: "Clear the queue?", button: "Clear queue",
+      text: `This removes ${count} ${count === 1 ? "singer" : "singers"} from this session (${parts.join(", ")}).${extra} ` +
+        "Your singer directory, with its aliases and Discord IDs, the completed-song history, templates, catalog, and settings stay saved. You can undo this until the page is reloaded or closed, under the usual Undo rules.",
+      draft: {
+        change: result.change, success: describeQueueChange(ready.snapshot, result.change.snapshot, { type: "clear-queue" }),
+        undoable: true, resetTimer: true, focus: ["add-singer"],
+      },
+    } });
+  }
+
   function resetRecovery() {
     if (!recovery || blocked || busy.current) return;
     patch({ pending: {
@@ -790,6 +817,9 @@ export function App() {
         { label: "Import Discord announcement…", onSelect: () => openImporter("queue"),
           unavailable: (!ready || locked) && "Saved data is not available." },
         "separator",
+        { label: "Clear queue…", danger: true, onSelect: clearQueue,
+          unavailable: ((!ready || locked) && "Saved data is not available.") ||
+            (ready !== null && ready.snapshot.session.queue.active.length + ready.snapshot.session.queue.held.length === 0 && "There are no singers to clear.") },
         { label: "New session…", onSelect: newSession, unavailable: (!ready || locked) && "Saved data is not available." },
         { label: "Backup and restore", onSelect: () => navigate("settings", "application-data"),
           unavailable: !ready && "Saved data is not available." },

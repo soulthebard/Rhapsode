@@ -34,7 +34,8 @@ function update(
   const undone = command?.type === "undo" ? previous.at(-1)?.performance : undefined;
   if (undone) session = { ...session, performance: undone.performance, performedSongIds: undone.performedSongIds };
   // Completing a turn records the song even when the same singer stays, which is a marked singer who is kept.
-  else if (command?.type === "advance" || currentEntryId(before) !== currentEntryId(session)) {
+  // Clearing the queue leaves no one to perform, so the song and cast go too, even if no one was Now Playing.
+  else if (command?.type === "advance" || command?.type === "clear-queue" || currentEntryId(before) !== currentEntryId(session)) {
     session = command?.type === "advance" ? completePerformance(session) : abandonPerformance(session);
     const last = history.at(-1);
     if (command?.type !== "undo" && last &&

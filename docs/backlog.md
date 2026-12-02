@@ -42,6 +42,14 @@ Phase 4 received [formal visual approval](phase-4.md#formal-approval) on 2026-12
 
 The timer's [background-tab run and speaker check](#outstanding-verification-and-inputs) and the [manual Discord checks](#outstanding-verification-and-inputs) remain open.
 
+## Phase 6.1 Clear Queue checks
+
+- [x] **Clear Queue restarts the wheel with the turn (decided 2026-12-02).** The wheel's temporary pool, order and results reset, as when the last singer is removed. No special case, and the turn lifecycle is unchanged.
+- [ ] **One unexplained intermittent failure** in the first parallel run of `clear-queue.e2e.ts` (a `toBeVisible` that found no element), not reproduced in 250 later runs. Investigate if it recurs.
+- [ ] **One timeout of `wheel.test.ts` "the pointer ends in the middle of the winning segment…"** (5042 ms against the 5 s limit; about 1.3 s normally) in one full-gate run, not reproduced in 5 later runs. The file is unchanged by Phase 6.1. Consider whether that test's cost or timeout needs attention if it recurs.
+- [ ] Walk the Clear queue item and its confirmation with a screen reader and the keyboard. Only role-based browser tests cover them, on the existing menu and dialog components.
+- [x] Undo stays in memory for Clear Queue as for every queue change (decided 2026-12-02). The confirmation says it is available until the page is reloaded or closed.
+
 ## Phase 6 wheel checks
 
 Phase 6 is approved and closed at its local checkpoint (2026-12-02; see [its record](phase-6.md#open-items) and the [final report](phase-6-refinement/final/README.md#approval-and-checkpoint)). These deferred checks do not block the checkpoint, and each stays open until done:

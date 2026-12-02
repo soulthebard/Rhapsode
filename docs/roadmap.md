@@ -257,6 +257,10 @@ Acceptance criteria:
 
 Phase 8 verifies the links on the official deployment. See the [wheel link](technical-plan.md#wheel-links-phase-6-onward) and [reduced-motion](technical-plan.md#reduced-motion-phase-6) working decisions.
 
+## Phase 6.1 — Clear Queue
+
+**Status (2026-12-02): approved and committed as a local checkpoint. Not pushed or deployed.** A narrowly scoped functional addition after the Phase 6 checkpoint: a Clear Queue operation in Session options that removes Now Playing, the waiting queue and Holding together, clears the current performance and cast, and resets the readiness timer, while keeping the directory, the completed-song history and every durable record. It is one queue command, one atomic save and one Undo step, behind an explicit confirmation that shows how many singers are affected. The dashboard wheel, which belongs to the turn, starts over with it (decided 2026-12-02; its temporary state is not preserved). See the [requirement](requirements.md#clear-queue) and the [Phase 6.1 record](phase-6.1.md). No schema changed, and Phase 7 has not begun.
+
 ## Phase 7 — Visual identity and adaptive themes
 
 Prerequisite: the final visual specification from design Handoff 02.
