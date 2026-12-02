@@ -184,6 +184,7 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Phase 6 completes the embedded and standalone wheel functionality.
 - Retain the temporary GiraWheel link until the corresponding Rhapsode wheel is publicly accessible. Replacement depends on deployment availability, not on Phase 6 completion alone.
 - Never replace a functional public wheel link with a localhost or otherwise inaccessible URL.
+- The wheel can make a link to the public wheel for the bundled songs it has selected (Phase 6, [record](phase-6.md)). The Discord export still uses the saved external URL until the public wheel is deployed and verified.
 
 ## 10. Persistence
 

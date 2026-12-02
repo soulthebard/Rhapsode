@@ -48,11 +48,10 @@ Phase 6 is built and awaiting review (see [its record](phase-6.md#open-items)). 
 
 - [ ] Design Lab review of the dashboard, the launcher treatment, the wheel and the type scale, before deployment.
 - [ ] Check `/wheel/` on the live Pages site after deployment, and decide whether the Discord export links to it.
-- [ ] Wheel links that open a chosen selection. Not built.
-- [ ] A character filter as its own control. Searching matches roles instead.
-- [ ] Listen to the wheel's synthesised sounds on a real speaker, and decide whether the unused `wheelSound` setting should drive the mute button.
+- [ ] Move the Discord export from the GiraWheel fallback to a Rhapsode wheel link only after `/wheel/` and a selection link are deployed and opened from outside the manager's setup. Selection links from the wheel are built, and `{{wheel_link}}` is unchanged.
+- [ ] Listen to the wheel's synthesised sounds (WAV renders were supplied) and decide whether they are final, and whether the unused `wheelSound` setting should drive the mute button.
 - [ ] Exercise the browser's real fullscreen, Firefox and Safari, a screen reader, and physical touch on the wheel.
-- [ ] Walk through Pick 3, the checkbox tree's partial states, the result radios and Choose by keyboard alone, and measure contrast of the result cards and the launcher.
+- [ ] Measure contrast of the result cards, the launcher and the Characters group, and walk the wheel with a screen reader. Keyboard-only Pick 3, the tree and Choose are covered by a browser test.
 
 The older items below remain as written:
 

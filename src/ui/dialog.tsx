@@ -59,7 +59,8 @@ export function Dialog({ title, size, onDismiss, dismissible = true, children, f
 
   useEffect(() => {
     const element = dialog.current;
-    (element?.querySelector<HTMLElement>("[data-autofocus]") ?? element)?.focus();
+    // A wheel is the first thing a dialog shows, so the control that takes focus must not scroll it out of view.
+    (element?.querySelector<HTMLElement>("[data-autofocus]") ?? element)?.focus({ preventScroll: element?.classList.contains("dialog--wheel") === true });
   }, [focusKey]);
 
   return <dialog ref={(element) => { dialog.current = element; elementRef?.(element); }} className={`dialog dialog--${size} ${className}`}

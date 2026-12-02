@@ -1,6 +1,6 @@
 # Phase 6: the desktop dashboard refinement, the song wheel, and the typography scale
 
-Implemented 2026-12-02 on top of the Phase 5 early preview, under the Design Lab's Phase 6 approval and its typography and responsive-hierarchy refinement. **Not committed, pushed or deployed.** The assignment asks for targeted Design Lab review before public deployment, so the work is in the working tree only. This record covers what was built, the decisions and deviations, what was verified and how, and what is still open. Evidence is labelled as in [AGENTS.md](../AGENTS.md#evidence).
+Implemented 2026-12-02 on top of the Phase 5 early preview, under the Design Lab's Phase 6 approval and its typography and responsive-hierarchy refinement. **Not pushed or deployed.** The assignment asks for targeted Design Lab review before public deployment. The first implementation is the local checkpoint commit `c3063ac`, authorized as a recoverable checkpoint and not as final approval. The character filter, selection links, text-scale checks, the sound renders and the dialog focus fix that followed are in the working tree on top of it. This record covers what was built, the decisions and deviations, what was verified and how, and what is still open. Evidence is labelled as in [AGENTS.md](../AGENTS.md#evidence).
 
 ## What was built
 
@@ -42,15 +42,15 @@ All sit inside the ranges the refinement named. The row height also follows the 
 ## Decisions, deviations and judgement calls
 
 1. **Saga-to-palette pairing is mine (Assumed).** Each of the nine sections takes the accent of one of the existing EPIC palettes. The pairing is a single table in [wheel-palette.ts](../src/domain/wheel-palette.ts) so Phase 7 can replace it. Unofficial and custom sections get a hashed fallback hue. Alternating tints inside a section keep neighbours apart without colour alone carrying the meaning, since every segment has a label or a result card.
-2. **Sounds are synthesised placeholders.** They have not been heard on a speaker by anyone. The legacy `settings.wheelSound` (default off) is left unused and untouched. The mute preference is `localStorage["rhapsode.wheel-muted"]`, outside the persisted schema, so no schema or backup version changed.
-3. **A character filter was not built as its own control.** Searching matches roles, and Include shown applies the match. This is a gap against "character filters" in the roadmap scope and is listed under refinements.
+2. **Sounds are synthesised placeholders, now renderable for review.** The definitions are data in [wheel-sound.ts](../src/wheel/wheel-sound.ts) (`TICK`, `CUE`), and the same code plays them live or into an offline audio context. Three WAV files rendered from them were sent for listening: one tick, the cue, and a whole 3-second spin of 71 ticks and the cue. Their levels are measured (tick peak −26.6 dBFS, cue peak −18.5 dBFS), but **no one has judged how they sound**, and I cannot. The ticks are spaced 30 to 40 ms at the start and about 130 ms at the end because the 30 ms spacing rule drops ticks at high speed, which may sound like a buzz at first. The legacy `settings.wheelSound` (default off) is left unused and untouched. The mute preference is `localStorage["rhapsode.wheel-muted"]`, outside the persisted schema, so no schema or backup version changed.
+3. **Character filtering is a control of its own (added after the checkpoint).** A Characters group in the filters lists every character who sings in at least one song, each with a box that shows all, some or none of their songs and a count. Checking one includes every song they sing, in any section, and unchecking removes them all. It composes with the other boxes through the same per-song choices, so Clear all followed by a character gives exactly that character's songs. A search lists the characters whose names match and changes nothing about eligibility. Checking a character is an include or exclude, not a "only songs with" restriction, and the hint under the group says so.
 4. **"Skip songs already performed"** stays a checkbox on the dashboard wheel's filters.
 5. **Pick 3 has no gap between spins**, and runs 9,000 ms in total.
 6. **A single spin selects its result. Pick 3 does not.**
 7. **"Next in line" is hidden by CSS at 52.5 em and wider**, and kept below that.
 8. **Maximum width 1440 → 1680 px**, and **row height follows the window's height** as well as its width. These follow from the typography refinement and are visible in the capacity table below.
 9. **A fluid size grows by a little less than a root font-size change.** At a 125% root, the current singer grows by about 19%, not 25%, because the window-relative part of the clamp does not follow the root. It still grows and never shrinks. The alternative, a pure `rem` scale, loses the growth with window width.
-10. **Discord export is unchanged.** The `{{wheel_link}}` field and the GiraWheel fallback keep their current behavior, because the public wheel is not yet deployed. The [rule](requirements.md#wheel-link-replacement) is to keep GiraWheel until the Rhapsode wheel is publicly accessible. Linking to `/wheel/` is a separate change once it is. The wheel does not read a selection from a link, so "Rhapsode wheel links open the intended selection" is **not met** and stays open.
+10. **Selection-specific wheel links (added after the checkpoint), with the Discord export still unchanged.** The filters show a link to the public wheel with exactly the bundled songs on the wheel, with its text visible before it is copied. The link is a fragment, `/wheel/#sel=1.<bits>`: one bit for each song in a **frozen, versioned list** (`SELECTION_SONGS_V1` in [wheel-link.ts](../src/domain/wheel-link.ts)), as base64url, so it is about ten characters and never reaches a server. It does not carry the order, any results, the performed-songs rule, or a custom song, and says so, including how many custom songs were left out. The public wheel opens with those songs, says it was opened from a link, and reads nothing else. A link it cannot read (bad version, bad characters, a bit for a song that does not exist, or nothing selected) opens the default songs and says so in an alert. Reset wheel returns to the default songs. The list is not the bundled catalog's order, so reordering or inserting songs in the catalog cannot change what a link means (an earlier version of this change used the catalog's order, which could, and was corrected before it was committed or shipped). It is append-only: a new bundled song takes the next place, and an older link reads it as off. A song later removed from the catalog is ignored when a link is opened. Changing, removing or reordering entries needs a new version number with its own list, while version 1 keeps being read. Tests hold a deliberate copy of the list and fail on any difference, fail if a bundled song has no place in the list, and check that reversing the catalog's order changes no bit. Because the copy button builds the link from the app's own address, on a localhost or `.local` address it says the link works only on this computer. **`{{wheel_link}}` and the saved external wheel URL are untouched**, so the GiraWheel fallback stays exactly as it was until the public wheel is deployed and verified, as you asked. Moving the export to this link is a separate change that needs the deployed address and, for a per-musical link, a decision on how the template chooses a selection.
 11. **Two new test files** and a new `vite.config.ts`. The config exists only to add the second page. It adds no dependency.
 
 ## Launcher comparison
@@ -83,12 +83,25 @@ The thumbnail was chosen because the launcher must not constrain manual browsing
 
 The loss at the two largest sizes is the larger rows (38 px to 40.8 and 42), which the refinement asked for. The page itself does not scroll at any size. Now Playing is 108 to 114 px tall (it was 102 to 106).
 
-Text scale and zoom (1440 × 900 unless stated), measuring horizontal overflow and the current singer's computed size:
+Larger default font sizes, **Executed** with Chromium's own default-font-size setting (`Page.setFontSizes`, which also changes what `em` media queries match, as a reader's browser setting does; a font size set on the root element does not, and the earlier root-element emulation understated the reflow, so it is replaced). Window 1440 × 900 and 1920 × 1080, with 24 waiting singers:
+
+| Default font size | 1440 × 900 layout | Current singer | Queue names | Sideways overflow | Clipped labels | Controls off screen |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100% | side by side | 30.7 px | 17.7 px | none | none | none |
+| 125% | side by side | 36.6 | 21.6 | none | none | none |
+| 150% | side by side | 42.5 | 25.6 | none | none | none |
+| 200% | stacked (45 em wide) | 56 | 34 | none | none | none |
+| 250% | stacked | 70 | 42.5 | none | none | none |
+| 300% | stacked | 84 | 51 | none | none | none |
+
+At 1920 × 1080 the layout stays side by side through 200% and stacks from 250%, with the same sizes (32 → 38.98 → 44.9 → 56.6 → 70 → 84) and no overflow, clipping or off-screen control. The wheel modal opens at every size with Spin visible. Every step up makes the text larger than the step before, and never smaller than the original size scaled by 70% of the request. It is not strictly proportional, though: the window-relative part of each fluid size does not follow the setting, so at 200% the current singer is 56 px against the 61 px that exact doubling of 30.7 px would give, and 1.82 times its 100% size at 1440 × 900. That is the cost of a fluid scale. A pure `rem` scale would be exactly proportional and would lose the growth with window width. The stacked layout is the same reflow a narrow window gets, so the page scrolls, and the workspaces keep their order.
+
+A problem this found and fixed: at 200% the wheel modal opened with the disc scrolled half out of view, because the focus on Spin scrolled it into place. The dialog now focuses Spin without scrolling, and a test checks the disc is in view.
+
+Zoom (browser zoom, which scales pixels as well), measuring horizontal overflow and the current singer's computed size:
 
 | Case | Page overflow sideways | Current singer |
 | --- | --- | --- |
-| Root font size 125% | none | 36.6 px |
-| Root font size 150% | none | 42.5 px |
 | Zoom 150% (960 × 600 CSS px) | none | 28.3 px |
 | Zoom 200% (720 × 450, stacked layout) | none, and the page scrolls vertically | 28 px |
 | Zoom 300% (480 × 300) | none, and the page scrolls vertically | 28 px |
@@ -100,24 +113,28 @@ Zoom is emulated by the equivalent smaller viewport at a higher device pixel rat
 **Executed:**
 
 - `npm run lint`, `npm run typecheck` (the app and the browser tests) and the production build pass. The build output has two pages, and the wheel page's JavaScript contains no `indexedDB` reference.
-- `npm test`: **794 tests passed and one skipped, across 31 files** (768 across 29 before this phase). The new files are the wheel domain tests (landing geometry for 1 to 60 segments, progress monotonicity, tri-state, shuffle and restore, uniformity against a seeded generator, distinct Pick 3, history) and the palette tests.
-- `npm run test:browser`: **81 passed** (63 existing plus 13 in [wheel.e2e.ts](../tests/browser/wheel.e2e.ts) and five in [dashboard-layout.e2e.ts](../tests/browser/dashboard-layout.e2e.ts)). Five existing assertions changed for design reasons, and no behavior test was loosened: the song browser's button list now includes the launcher, the mode buttons are asserted hidden while a song is being changed, and two "Next in line" assertions that passed against hidden text now check the visible marker on the first waiting row and that Now Playing no longer shows it.
+- `npm test`: **810 tests passed and one skipped, across 32 files** (768 across 29 before this phase). The new files are the wheel domain tests (landing geometry for 1 to 60 segments, progress monotonicity, tri-state, shuffle and restore, uniformity against a seeded generator, distinct Pick 3, history, character selection), the palette tests, and the selection link tests (the frozen version 1 song list, payload pinned, every selection round-trips, malformed payloads refused).
+- `npm run test:browser`: **87 passed** (63 existing plus 18 in [wheel.e2e.ts](../tests/browser/wheel.e2e.ts) and six in [dashboard-layout.e2e.ts](../tests/browser/dashboard-layout.e2e.ts)). The additions after the checkpoint cover the Characters filter, the performed-songs option, a link's text, copy and the public wheel opening with its songs, unreadable links, a keyboard-only Pick 3 with the filter tree and choosing a result, and larger default font sizes. Five existing assertions changed for design reasons, and no behavior test was loosened: the song browser's button list now includes the launcher, the mode buttons are asserted hidden while a song is being changed, and two "Next in line" assertions that passed against hidden text now check the visible marker on the first waiting row and that Now Playing no longer shows it.
 - **Exact timing.** With Playwright's clock paused, a spin is still running at 2,999 ms and finished at 3,000 ms, and Pick 3 runs three of them with a smaller wheel for each (40, 39, 38 songs) and returns to 40. Reduced motion holds the disc still and has the same boundaries. Changing the constant to 3,100 ms makes both tests fail, and it was restored.
 - **Landing.** After a spin and after Pick 3, the pointer is inside the winning segment, between 5% and 95% of its width.
 - **Safety.** Spinning, shuffling and filtering leave the saved record byte-identical, and so does opening and closing the wheel. Choosing writes the song and starts Solo. A different song over a saved cast warns first and writes nothing until chosen.
 - **Lifecycle.** Close and reopen keeps the songs and the shuffled order and clears the results. Advance restores everything.
 - **Public wheel.** It opens no database and writes only the sound preference. The manager's saved record is identical after using it.
-- **Keyboard, focus and contrast (a short scripted pass, not an audit).** From the launcher, Enter opens the modal with focus on Spin. Tab then visits Spin, Pick 3, Shuffle, the sound button, the Filters toggle, the search box, Select all, Clear all and then the checkbox tree in order, and 80 further Tabs never left the dialog. Space on Spin runs a draw and opens the result, and Escape closes the modal and returns focus to the launcher. The hub button is deliberately outside the tab order, since Spin is the keyboard path. The text on all 40 default segments has a WCAG contrast ratio of at least 4.69:1 against its segment (computed from the drawn colors, no segment below 4.5:1), which is for the default neutral theme only.
+- **Keyboard (executed, in `wheel.e2e.ts`).** Starting from the launcher, Enter opens the wheel with focus on Spin. In the filter tree, Space on a section's box includes it, Enter opens its songs, and Space on one song's box leaves the section partial and the wheel at 4 songs, and Space again restores it. Tab from Spin reaches Pick 3, and Enter runs three spins and shows three unchosen results. Enter on "Go to the three results" moves focus to the newest batch, Tab reaches the first radio, the arrow keys move the choice, Tab reaches Choose and Enter commits, returning to the dashboard with the song in Solo.
+- **Focus and contrast (a short scripted pass, not an audit).** From the launcher, Enter opens the modal with focus on Spin. Tab then visits Spin, Pick 3, Shuffle, the sound button, the Filters toggle, the search box, Select all, Clear all and then the checkbox tree in order, and 80 further Tabs never left the dialog. Space on Spin runs a draw and opens the result, and Escape closes the modal and returns focus to the launcher. The hub button is deliberately outside the tab order, since Spin is the keyboard path. The text on all 40 default segments has a WCAG contrast ratio of at least 4.69:1 against its segment (computed from the drawn colors, no segment below 4.5:1), which is for the default neutral theme only.
 - Screenshots of the dashboard, the launcher states, the modal (open, after Pick 3, fullscreen fallback, stacked), the standalone page and the zoomed and mobile layouts were taken and looked at.
 
 **Inspected, not executed:** the accessible names and `aria` states of the wheel controls, in the source and through the role-based locators the tests use.
 
-**Not verified, and not claimed:**
+**Not verified, and not claimed:** (consolidated limitations, recorded and not to be expanded without being asked)
 
 - Real sound on a real speaker, and the Web Audio path in any browser other than Chromium.
 - The browser's own fullscreen. The tests force the fallback, and the real path was not exercised in the headless browser.
-- Firefox, Safari, physical touch and a screen reader. Keyboard use was a short pass (above): operating Pick 3, the checkbox tree's partial states, the result radios and Choose by keyboard alone, and focus after a spin, were not walked through. Contrast of the Pick 3 and result cards, the launcher and the other themes was not measured.
-- Real browser zoom and OS-level text scaling. Both were emulated as above.
+- Firefox, Safari, physical touch and a screen reader. Keyboard use is covered by the scripted pass above and the keyboard test (Pick 3, the filter tree's partial states, the result radios and Choose, all by keys), which is not a screen-reader or full tab-order audit. Contrast of the result cards, the launcher, the Characters group and the other themes was not measured.
+- Browser zoom was emulated with a smaller window at a higher pixel ratio. The browser's default font size was set through Chromium's own setting, which is not the same as an operating-system text-size setting, and no OS-level scaling was tried.
+- **Contrast.** Only the text on the 40 default wheel segments was computed (at least 4.69:1, default neutral theme). The result cards, the launcher, the Characters group, the focus ring on the wheel, the muted and disabled text, and every other theme were not measured.
+- **Accessibility.** No screen reader, no automated scanner and no full tab-order audit was run, and no WCAG conformance is claimed. Controls have accessible names and states in the source, and the tests rely on them.
+- **Cross-browser.** Only Chromium (headless) was driven. Firefox, Safari and mobile browsers were not, including their audio, fullscreen, clipboard and `em` media-query behavior.
 - Visual approval. A passing test run is not approval, and no WCAG conformance is claimed.
 - The 63 older tests were run against the changed layout, but the long-session and 500-singer checks in the backlog were not repeated.
 - The live site. Nothing was deployed.
@@ -138,12 +155,12 @@ Assume this change was shipped and later reverted.
 **Blockers for the public deployment** (the project owner's to decide):
 
 1. Design Lab review of the dashboard, the launcher choice, the wheel's look and the type scale, which this record only measures.
-2. The `/wheel/` page needs a check on the live Pages site, and the Discord export link then needs its own decision (see item 10 above).
+2. The `/wheel/` page and a selection link need a check on the live Pages site (with the `/Rhapsode/` base), and only then should the Discord export move off the GiraWheel fallback (decision 10).
+3. The wheel's sounds need to be heard and judged (decision 2).
 
 **Meaningful refinements:**
 
-- A character filter as its own control.
-- Wheel links that open a chosen selection, which the roadmap lists and this phase did not build.
+- Wheel links that open a per-musical selection chosen by the export template, once the public wheel is deployed. Selection links from the wheel itself are built (decision 10).
 - Fonts and colors for the wheel in the Phase 7 themes. Nothing here hard-codes a theme, and the segment palette is one table.
 - A real-speaker check of the sounds, and a decision on whether the old `wheelSound` setting should now be wired to the mute button.
 - Proportional growth under a root font-size change (decision 9).

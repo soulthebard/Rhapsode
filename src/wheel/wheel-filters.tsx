@@ -11,6 +11,7 @@ import type { CheckState, WheelPool, WheelScope } from "../domain/wheel";
 import { checkState, clearAll, selectAll, setScope, setSkipPerformed, setSongs, tally } from "../domain/wheel";
 import { sectionColor } from "../domain/wheel-palette";
 import { Icon } from "../ui/icons";
+import { WheelLinkRow } from "./wheel-link-row";
 
 function Check({ state, disabled, onToggle, children, detail }: {
   state: CheckState;
@@ -43,11 +44,18 @@ export function WheelFilters({ catalog, pool, disabled, change, performedCount }
   performedCount: number | undefined;
 }) {
   const [text, setText] = useState("");
+  const [charactersOpen, setCharactersOpen] = useState(false);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(catalog.musicals.map(({ id }) => id)));
   const searchId = useId();
   const searching = text.trim() !== "";
   const shown = useMemo(() => filterSongs(catalog, { text }), [catalog, text]);
   const shownIds = useMemo(() => new Set(shown.map(({ id }) => id)), [shown]);
+  // A character is listed if they sing in at least one song, and a search lists those whose name matches.
+  const characters = useMemo(() => catalog.characters
+    .filter(({ id, name }) => catalog.songs.some(({ characterIds }) => characterIds.includes(id))
+      && (!searching || name.toLowerCase().includes(text.trim().toLowerCase())))
+    .sort((a, b) => a.name.localeCompare(b.name)), [catalog, searching, text]);
+  const showCharacters = searching || charactersOpen;
   const toggleOpen = (id: string) => setOpen((previous) => {
     const next = new Set(previous);
     if (!next.delete(id)) next.add(id);
@@ -123,5 +131,25 @@ export function WheelFilters({ catalog, pool, disabled, change, performedCount }
         </li>;
       })}
     </ul>
+    <WheelLinkRow catalog={catalog} pool={pool} />
+    {(characters.length > 0 || !searching) && <div className="wheel-characters">
+      <div className="wheel-tree__row">
+        <button type="button" className="button button--quiet button--icon wheel-tree__toggle" aria-expanded={showCharacters}
+          aria-label={`${showCharacters ? "Hide" : "Show"} characters`} onClick={() => setCharactersOpen(!charactersOpen)}>
+          <Icon name={showCharacters ? "chevron-down" : "chevron-right"} />
+        </button>
+        <span className="wheel-characters__title">Characters</span>
+        <span className="wheel-check__detail">{characters.length} {characters.length === 1 ? "character" : "characters"}</span>
+      </div>
+      {showCharacters && <>
+        <p className="muted wheel-characters__hint">Checking a character includes every song they sing, in any section. Unchecking removes them all.</p>
+        <ul aria-label="Characters">
+          {characters.map((character) => <li key={character.id} className="wheel-tree__song">
+            {scopeCheck({ kind: "character", id: character.id }, character.name,
+              (({ included, total }) => `${included} of ${total} ${total === 1 ? "song" : "songs"}`)(tally(catalog, pool, { kind: "character", id: character.id })))}
+          </li>)}
+        </ul>
+      </>}
+    </div>}
   </div>;
 }

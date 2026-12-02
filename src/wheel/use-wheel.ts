@@ -66,13 +66,15 @@ export interface Wheel {
   readonly close: () => void;
 }
 
-export function useWheel({ catalog, performed, random = platformRandom }: {
+export function useWheel({ catalog, performed, random = platformRandom, initialPool = DEFAULT_POOL }: {
   catalog: Catalog;
   performed?: readonly string[];
   /** For tests. The default is the platform's cryptographic generator. */
   random?: RandomInt;
+  /** The songs on the wheel when it first opens, such as the selection in a link. */
+  initialPool?: WheelPool;
 }): Wheel {
-  const [pool, setPool] = useState<WheelPool>(DEFAULT_POOL);
+  const [pool, setPool] = useState<WheelPool>(initialPool);
   const [history, setHistory] = useState<WheelHistory>(EMPTY_HISTORY);
   const [run, setRun] = useState<Run | null>(null);
   const [landedId, setLandedId] = useState<string | undefined>(undefined);

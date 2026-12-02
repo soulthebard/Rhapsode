@@ -102,3 +102,56 @@ test("the workspaces stack, queue first, in a narrow window", async ({ page }) =
   // Narrow windows keep the Next in line line, since the queue is no longer beside it.
   await expect(nowPlaying(page).getByText("Next in line")).toBeVisible();
 });
+
+/**
+ * A reader's own default font size, set the way the browser's setting does. It also changes what the `em` media queries
+ * match, which a font size on the root element does not, so the layout reflows as it would for that reader.
+ */
+async function setDefaultFontSize(page: Page, pixels: number) {
+  const session = await page.context().newCDPSession(page);
+  await session.send("Page.enable");
+  await session.send("Page.setFontSizes", { fontSizes: { standard: pixels, fixed: Math.round(pixels * 0.8) } });
+  await page.reload();
+  await expect(nowPlaying(page)).toBeAttached();
+}
+
+test("at larger default font sizes the text only gets larger, the layout reflows, and nothing is clipped or runs off the side", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSeededApp(page);
+  const current = nowPlaying(page).locator(".now-playing__name");
+  const name = page.getByRole("list", { name: "Waiting singers" }).locator(".row__name").first();
+  const sizes: { current: number; name: number }[] = [{ current: await fontSize(current), name: await fontSize(name) }];
+
+  for (const pixels of [20, 24, 32, 48]) {
+    await setDefaultFontSize(page, pixels);
+    const now = { current: await fontSize(current), name: await fontSize(name) };
+    const before = sizes.at(-1) as { current: number; name: number };
+    // Each step up makes the text larger than the step before, and never smaller than the 100% size scaled by half the request.
+    expect(now.current).toBeGreaterThan(before.current);
+    expect(now.name).toBeGreaterThan(before.name);
+    expect(now.name).toBeGreaterThanOrEqual((sizes[0] as { name: number }).name * (1 + (pixels / 16 - 1) * 0.7));
+    sizes.push(now);
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    // Every control is within the width of the window, and no label is cut off by its box.
+    expect(await page.evaluate(() => [...document.querySelectorAll("button, input")]
+      .filter((element) => { const box = element.getBoundingClientRect(); return box.width > 0 && box.right > innerWidth + 1; }).length)).toBe(0);
+    expect(await page.evaluate(() => [...document.querySelectorAll("button, h2")].filter((element) => {
+      const style = getComputedStyle(element);
+      return element.getBoundingClientRect().width > 0 && style.overflow !== "visible" && style.textOverflow !== "ellipsis" && element.scrollWidth > element.clientWidth + 1;
+    }).length)).toBe(0);
+  }
+
+  // At twice the default size, a 1440 px window is 45 em wide, so the workspaces stack as they do in a narrow window.
+  await setDefaultFontSize(page, 32);
+  const left = await box(page.locator(".stage__queue"));
+  const song = await box(panel(page));
+  expect(song.y).toBeGreaterThanOrEqual(left.y + left.height - 1);
+  await expect(page.getByRole("button", { name: "Advance", exact: true })).toBeAttached();
+
+  // The wheel opens with its disc in view, rather than scrolled away by the focus on Spin.
+  await panel(page).getByRole("button", { name: /Song wheel/ }).first().click();
+  const disc = await box(page.getByRole("dialog", { name: "Song wheel" }).getByRole("img", { name: /^Song wheel with / }));
+  expect(disc.y).toBeGreaterThanOrEqual(0);
+  await expect(page.getByRole("dialog", { name: "Song wheel" }).getByRole("button", { name: "Spin", exact: true })).toBeVisible();
+});

@@ -5,7 +5,7 @@ import type { RandomInt } from "./wheel";
 import {
   addResult, checkState, clearAll, DEFAULT_POOL, drawDistinct, drawIndex, eligibleSongs, EMPTY_HISTORY,
   entryAtPointer, isCustomized, isOpenBatch, openBatch, planSpin, platformRandom, restingRotation, restoreOrder, rotationAt, selectAll,
-  setScope, setSkipPerformed, setSongs, shuffle, SPIN_DURATION_MS, spinProgress, withoutDrawn,
+  setScope, setSkipPerformed, setSongs, shuffle, SPIN_DURATION_MS, songsIn, spinProgress, withoutDrawn,
 } from "./wheel";
 
 const catalog = effectiveCatalog();
@@ -89,6 +89,47 @@ describe("hierarchical selection", () => {
   test("an empty scope has no songs and stays none", () => {
     expect(checkState(catalog, DEFAULT_POOL, { kind: "section", id: "missing" })).toBe("none");
     expect(setScope(catalog, DEFAULT_POOL, { kind: "song", id: "missing" }, true)).toEqual(DEFAULT_POOL);
+  });
+});
+
+describe("character selection", () => {
+  const odysseus = catalog.characters.find(({ name }) => name === "Odysseus");
+  const sings = (characterId: string) => catalog.songs.filter(({ characterIds }) => characterIds.includes(characterId));
+
+  test("a character stands for every song they have a role in, in any section", () => {
+    expect(odysseus).toBeDefined();
+    const scope = { kind: "character", id: odysseus!.id } as const;
+    const expected = sings(odysseus!.id);
+    expect(expected.length).toBeGreaterThan(3);
+    expect(new Set(expected.map(({ sagaId }) => sagaId)).size).toBeGreaterThan(1);
+    expect(songsIn(catalog, scope).map(({ id }) => id)).toEqual(expected.map(({ id }) => id));
+  });
+
+  test("clearing everything and checking a character leaves exactly that character's songs on the wheel", () => {
+    const scope = { kind: "character", id: odysseus!.id } as const;
+    const only = setScope(catalog, clearAll(catalog, DEFAULT_POOL), scope, true);
+    expect(ids(eligibleSongs(catalog, only))).toEqual(ids(sings(odysseus!.id)));
+    expect(checkState(catalog, only, scope)).toBe("all");
+  });
+
+  test("a character shows a partial state while only some of their songs are included, and excluding them removes all", () => {
+    const scope = { kind: "character", id: odysseus!.id } as const;
+    const first = sings(odysseus!.id)[0]!;
+    const partial = setScope(catalog, clearAll(catalog, DEFAULT_POOL), { kind: "song", id: first.id }, true);
+    expect(checkState(catalog, partial, scope)).toBe("some");
+    const without = setScope(catalog, DEFAULT_POOL, scope, false);
+    expect(ids(eligibleSongs(catalog, without)).some((id) => ids(sings(odysseus!.id)).includes(id))).toBe(false);
+  });
+
+  test("a character that sings only in the Cut Song Saga can still be included, and an unknown character has no songs", () => {
+    const cutOnly = catalog.characters.find((character) => sings(character.id).length > 0
+      && sings(character.id).every(({ sagaId }) => sagaId === CUT_SONG_SAGA_ID));
+    if (cutOnly) {
+      const included = setScope(catalog, DEFAULT_POOL, { kind: "character", id: cutOnly.id }, true);
+      expect(ids(eligibleSongs(catalog, included))).toEqual(expect.arrayContaining(ids(sings(cutOnly.id))));
+    }
+    expect(songsIn(catalog, { kind: "character", id: "missing" })).toEqual([]);
+    expect(setScope(catalog, DEFAULT_POOL, { kind: "character", id: "missing" }, true)).toEqual(DEFAULT_POOL);
   });
 });
 

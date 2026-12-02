@@ -166,3 +166,15 @@
 @media (forced-colors: active) {
   .wheel-result[data-checked="true"] { border-color: Highlight; box-shadow: inset 3px 0 0 Highlight; }
 }
+
+/* Characters: a second way into the same song choices, listed after the sections. */
+.wheel-characters { margin-block-start: 0.5rem; padding-block-start: 0.5rem; border-block-start: 1px solid var(--color-border); }
+.wheel-characters ul { margin: 0; padding: 0 0 0 2rem; list-style: none; }
+.wheel-characters__title { font-weight: 600; flex: 1; }
+.wheel-characters__hint { margin: 0.25rem 0 0.25rem 2rem; font-size: 0.875rem; }
+.wheel-link { margin-block-start: 0.5rem; display: grid; gap: 0.25rem; }
+.wheel-link__label { font-weight: 600; }
+.wheel-link__row { display: flex; gap: 0.5rem; align-items: center; }
+.wheel-link__row input { flex: 1; min-width: 0; }
+.wheel-link__note { margin: 0; font-size: 0.875rem; }
+.wheel-page__link-note { margin: 0; }

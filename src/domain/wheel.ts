@@ -75,6 +75,7 @@ function inOrder(songs: readonly Song[], order: readonly string[]): readonly Son
 export type WheelScope =
   | { readonly kind: "musical"; readonly id: string }
   | { readonly kind: "section"; readonly id: string }
+  | { readonly kind: "character"; readonly id: string }
   | { readonly kind: "song"; readonly id: string };
 
 export type CheckState = "all" | "some" | "none";
@@ -83,6 +84,8 @@ export function songsIn(catalog: Catalog, scope: WheelScope): readonly Song[] {
   switch (scope.kind) {
     case "musical": return catalog.songs.filter(({ musicalId }) => musicalId === scope.id);
     case "section": return catalog.songs.filter(({ sagaId }) => sagaId === scope.id);
+    // Every song the character has a role in, whichever section it is in.
+    case "character": return catalog.songs.filter(({ characterIds }) => characterIds.includes(scope.id));
     case "song": {
       const song = catalog.song(scope.id);
       return song ? [song] : [];
@@ -112,7 +115,7 @@ function withOverrides(catalog: Catalog, pool: WheelPool, songs: readonly Song[]
   return { ...pool, overrides };
 }
 
-/** Includes or excludes a whole musical, a section, or one song. */
+/** Includes or excludes a whole musical, a section, every song of one character, or one song. */
 export function setScope(catalog: Catalog, pool: WheelPool, scope: WheelScope, on: boolean, bundled: CatalogData = EPIC_CATALOG): WheelPool {
   return withOverrides(catalog, pool, songsIn(catalog, scope), on, bundled);
 }

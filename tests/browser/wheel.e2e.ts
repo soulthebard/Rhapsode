@@ -419,3 +419,145 @@ test.describe("the public wheel", () => {
     expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["rhapsode.wheel-muted"]);
   });
 });
+
+test("a character is a filter of its own: it includes or excludes every song they sing, with all, some and none shown", async ({ page }) => {
+  await openSeededApp(page);
+  await openWheel(page);
+  const wheel = dialog(page);
+  await wheel.getByRole("button", { name: "Clear all" }).click();
+  await wheel.getByRole("button", { name: "Show characters" }).click();
+  const odysseus = wheel.getByRole("list", { name: "Characters" }).getByRole("checkbox", { name: /^Odysseus/ });
+  await expect(odysseus).not.toBeChecked();
+  await odysseus.check();
+  // Every one of their songs is on the wheel, across sections, and nothing else is.
+  const detail = (await wheel.getByRole("list", { name: "Characters" }).locator("label", { hasText: "Odysseus" }).locator(".wheel-check__detail").textContent()) ?? "";
+  const total = /^(\d+) of \1 songs$/.exec(detail)?.[1];
+  expect(total).toBeDefined();
+  expect(Number(total)).toBeGreaterThan(3);
+  await expect(wheel.getByRole("button", { name: /^Filters/ })).toContainText(`${total} of 50 songs on the wheel`);
+  await expect(odysseus).toBeChecked();
+  // The musical, which has songs without them, shows a partial state.
+  await expect(wheel.getByRole("checkbox", { name: "EPIC: The Musical" })).toHaveJSProperty("indeterminate", true);
+
+  await odysseus.uncheck();
+  await expect(wheel.getByRole("button", { name: /^Filters/ })).toContainText("0 of 50 songs on the wheel");
+  // A search lists the characters whose name matches, and changes nothing about what is eligible.
+  await wheel.getByRole("searchbox", { name: "Search filters" }).fill("odysseus");
+  await expect(wheel.getByRole("list", { name: "Characters" }).getByRole("checkbox")).toHaveCount(1);
+  await expect(wheel.getByRole("button", { name: /^Filters/ })).toContainText("0 of 50 songs on the wheel");
+});
+
+test("songs already performed can be left out, and are counted", async ({ page }) => {
+  await openSeededApp(page);
+  await panel(page).getByRole("combobox", { name: "Search songs" }).fill("full speed");
+  await panel(page).getByRole("option", { name: /Full Speed Ahead/ }).click();
+  await panel(page).getByRole("button", { name: "Confirm song" }).click();
+  await page.getByRole("button", { name: "Advance", exact: true }).click();
+  await openWheel(page);
+  const wheel = dialog(page);
+  const skip = wheel.getByRole("checkbox", { name: /^Skip songs already performed/ });
+  await expect(wheel.getByText("1 this session")).toBeVisible();
+  await expect(skip).not.toBeChecked();
+  await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 40 songs");
+  await skip.check();
+  await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 39 songs");
+  // The filters count what is on the wheel, so they follow, and unchecking brings the song back.
+  await expect(wheel.getByRole("button", { name: /^Filters/ })).toContainText("39 of 50 songs on the wheel");
+  await expect(wheel.getByRole("checkbox", { name: "EPIC: The Musical" })).toHaveJSProperty("indeterminate", true);
+  await skip.uncheck();
+  await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 40 songs");
+});
+
+test("a link to a selection shows its exact text, copies it, and opens the public wheel with those songs", async ({ page }) => {
+  await openSeededApp(page);
+  await openWheel(page);
+  const wheel = dialog(page);
+  await onlySong(page, "monster", "Monster");
+  const link = wheel.getByRole("textbox", { name: "Link to this selection" });
+  const text = await link.inputValue();
+  expect(text).toMatch(/\/wheel\/#sel=1\.[A-Za-z0-9_-]+$/);
+  // The test server is on localhost, so the link says that it cannot be opened elsewhere.
+  await expect(wheel.getByText(/only works on this computer/)).toBeVisible();
+  await wheel.getByRole("button", { name: "Copy link" }).click();
+  await expect(wheel.getByText("Link copied.")).toBeVisible();
+  expect((await clipboardAttempts(page)).map((attempt) => attempt.text)).toEqual([text]);
+
+  await page.goto(text);
+  await expect(page.getByText("Opened from a link with 1 song on the wheel.")).toBeVisible();
+  await expect(wheelImage(page)).toHaveAccessibleName("Song wheel with 1 song");
+  await expect(page.getByText("1 song on the wheel", { exact: true })).toBeVisible();
+  // Reset goes back to the default songs.
+  await page.getByRole("button", { name: "Reset wheel" }).click();
+  await expect(wheelImage(page)).toHaveAccessibleName("Song wheel with 40 songs");
+});
+
+test("a link that cannot be read opens the default songs and says so, and a link with no selection opens quietly", async ({ page }) => {
+  for (const bad of ["#sel=1.@@@@", "#sel=9.AQ", "#sel=1.", "#sel=1.AAAAAAAAAA"]) {
+    await page.goto(`/wheel/${bad}`);
+    await expect(page.getByRole("alert").filter({ hasText: "could not be read" })).toBeVisible();
+    await expect(wheelImage(page)).toHaveAccessibleName("Song wheel with 40 songs");
+  }
+  await page.goto("/wheel/");
+  await expect(page.getByRole("alert").filter({ hasText: "could not be read" })).toHaveCount(0);
+  await expect(page.getByText(/Opened from a link/)).toHaveCount(0);
+});
+
+test("Pick 3, the filter tree and choosing a result can all be done from the keyboard", async ({ page }) => {
+  await page.clock.install();
+  await openSeededApp(page);
+  await panel(page).getByRole("button", { name: /Song wheel/ }).first().focus();
+  await page.keyboard.press("Enter");
+  const wheel = dialog(page);
+  await expect(spinButton(wheel)).toBeFocused();
+
+  // The tree: a section's box with Space, its songs opened with Enter, and a song's box with Space.
+  await wheel.getByRole("button", { name: "Clear all" }).focus();
+  await page.keyboard.press("Enter");
+  const troy = wheel.getByRole("checkbox", { name: /^Troy Saga/ });
+  await troy.focus();
+  await page.keyboard.press("Space");
+  await expect(troy).toBeChecked();
+  await wheel.getByRole("button", { name: "Show songs in Troy Saga" }).focus();
+  await page.keyboard.press("Enter");
+  const first = wheel.getByRole("checkbox", { name: /^The Horse and the Infant/ });
+  await first.focus();
+  await page.keyboard.press("Space");
+  await expect(first).not.toBeChecked();
+  await expect(troy).toHaveJSProperty("indeterminate", true);
+  await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 4 songs");
+  await page.keyboard.press("Space");
+  await expect(first).toBeChecked();
+  await expect(troy).toBeChecked();
+
+  // Pick 3: Tab from Spin to Pick 3 and press Enter.
+  await spinButton(wheel).focus();
+  await page.keyboard.press("Tab");
+  await expect(wheel.getByRole("button", { name: "Pick 3", exact: true })).toBeFocused();
+  await freezeClock(page);
+  await page.keyboard.press("Enter");
+  await settle(page);
+  for (let step = 0; step < 3; step += 1) await advance(page, 3000);
+  const batch = wheel.getByRole("region", { name: "Latest: Pick 3" });
+  await expect(batch.getByRole("radio")).toHaveCount(3);
+
+  // From the link to the three results, Tab reaches the first of them, and the arrow keys move through them.
+  await wheel.getByRole("button", { name: "Go to the three results" }).focus();
+  await page.keyboard.press("Enter");
+  await advance(page, 50);
+  await expect(batch.getByRole("heading")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(batch.getByRole("radio").first()).toBeFocused();
+  await expect(batch.getByRole("radio").first()).not.toBeChecked();
+  await page.keyboard.press("ArrowDown");
+  const titles = await batch.locator(".wheel-result__title").allTextContents();
+  await expect(batch.getByRole("radio").nth(1)).toBeChecked();
+  await page.keyboard.press("Tab");
+  const choose = wheel.getByRole("button", { name: `Choose “${titles[1]}”` });
+  await expect(choose).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  // Choosing commits the song and returns to the dashboard.
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(panel(page).getByText(titles[1] as string, { exact: true })).toBeVisible();
+  await expectMode(panel(page), "Solo");
+});

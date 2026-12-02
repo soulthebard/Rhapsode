@@ -33,7 +33,29 @@ export interface WheelSound {
   readonly dispose: () => void;
 }
 
-function note(context: AudioContext, type: OscillatorType, frequency: number, start: number, length: number, peak: number) {
+/** One sounded note, with its start counted from the moment the sound is played. */
+export interface WheelNote {
+  readonly type: OscillatorType;
+  readonly frequency: number;
+  readonly offset: number;
+  readonly length: number;
+  readonly peak: number;
+}
+
+/** A restrained tick for each segment that passes the pointer. */
+export const TICK: readonly WheelNote[] = [{ type: "triangle", frequency: 1150, offset: 0, length: 0.028, peak: 0.05 }];
+/** A short rising two-note cue when a result lands: E5, then B5. */
+export const CUE: readonly WheelNote[] = [
+  { type: "sine", frequency: 659.25, offset: 0, length: 0.22, peak: 0.12 },
+  { type: "sine", frequency: 987.77, offset: 0.09, length: 0.3, peak: 0.1 },
+];
+
+/** Plays notes on any audio context, a live one or an offline one that renders them to a file. */
+export function playNotes(context: BaseAudioContext, notes: readonly WheelNote[], at: number) {
+  for (const { type, frequency, offset, length, peak } of notes) note(context, type, frequency, at + offset, length, peak);
+}
+
+function note(context: BaseAudioContext, type: OscillatorType, frequency: number, start: number, length: number, peak: number) {
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   oscillator.type = type;
@@ -72,12 +94,8 @@ export function createWheelSound(failed: () => void): WheelSound {
         return false;
       }
     },
-    tick: () => guarded((audio) => note(audio, "triangle", 1150, audio.currentTime, 0.028, 0.05)),
-    cue: () => guarded((audio) => {
-      const at = audio.currentTime;
-      note(audio, "sine", 659.25, at, 0.22, 0.12);
-      note(audio, "sine", 987.77, at + 0.09, 0.3, 0.1);
-    }),
+    tick: () => guarded((audio) => playNotes(audio, TICK, audio.currentTime)),
+    cue: () => guarded((audio) => playNotes(audio, CUE, audio.currentTime)),
     dispose() {
       const audio = context;
       context = null;
