@@ -23,6 +23,7 @@
     "lint": "oxlint --deny-warnings src tests/browser playwright.config.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests/browser",
     "test": "vitest run",
+    "bench:links": "vitest run src/storage/session-link-benchmark.test.ts --reporter=verbose",
     "test:browser": "playwright test",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"

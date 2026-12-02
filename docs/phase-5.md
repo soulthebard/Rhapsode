@@ -55,7 +55,7 @@ Verified against a real version 4 record written by the previous production buil
 Executed on Windows, Node 26.9.0, 2026-12-01:
 
 - `npm run lint`, `npm run typecheck` (both projects) and `npm run build` pass.
-- `npm test`: **640 tests across 27 files** (494 across 20 before this phase).
+- `npm test`: **640 tests across 27 files** (768 across 29 after the compact link encoding, which is a separate change) (494 across 20 before this phase).
 - `npm run test:browser`: **52 tests** (22 before), including five new workflows: Solo and Advance with Undo, a group cast saved and copied in the approved format and kept through Solo and a reload, Cancel, an empty cast, a failed copy with Retry copy, the return preference through a reload and a rotated queue, and a custom catalog song.
 - Upgrade check from a real version 4 profile (a script kept outside the repository): the record is read without being rewritten, the queue, timer duration, theme, wheel link, three templates and announcement are unchanged, the first save leaves nothing else different, holding records position 2, a refresh keeps everything, and an earlier held singer still defaults to the end. No console error or outside request.
 - Screenshots of the Song panel, picker, Cut Song Saga filter, cast dialog (empty, filled), committed Group, Return popover, Settings, Songs screen, and 900, 700 and 390 px widths were inspected by me. They are for the owner's review and are not an approval.

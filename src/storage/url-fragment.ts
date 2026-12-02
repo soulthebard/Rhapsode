@@ -1,9 +1,11 @@
 /**
  * Text carried in a URL fragment as `#<kind>=<encoding>.<data>`. The kind keeps payload
- * types apart; each caller validates its own schema. Encoding 1 is base64url over
- * zlib-wrapped deflate, whose checksum catches damaged links.
+ * types apart; each caller validates its own schema. Every encoding is base64url over
+ * zlib-wrapped deflate, whose checksum catches damaged links. The encoding number names what the
+ * text is, which the caller decides: encoding 1 is a session file's JSON, and encoding 2 is the
+ * compact session format. Links of every encoding ever made keep opening.
  */
-const ENCODING = "1";
+const DEFAULT_ENCODING = "1";
 
 export type FragmentLimits = { readonly encodedLength: number; readonly decodedBytes: number };
 
@@ -48,22 +50,28 @@ async function transform(
   return output;
 }
 
-export async function packFragment(kind: string, text: string): Promise<string> {
+export async function packFragment(kind: string, text: string, encoding: string = DEFAULT_ENCODING): Promise<string> {
   requireCompression();
   const compressed = await transform(new TextEncoder().encode(text), new CompressionStream("deflate"), Infinity);
   let binary = "";
   for (const byte of compressed) binary += String.fromCharCode(byte);
   const data = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return `#${kind}=${ENCODING}.${data}`;
+  return `#${kind}=${encoding}.${data}`;
 }
 
-/** `value` is the part after `#<kind>=`. It is untrusted input. */
-export async function unpackFragment(value: string, limits: FragmentLimits): Promise<string> {
+/**
+ * `value` is the part after `#<kind>=`. It is untrusted input. Only the `accepted` encodings are read, and the
+ * one that was used comes back with the text, so the caller reads the text the way that encoding says.
+ */
+export async function unpackFragment(
+  value: string, limits: FragmentLimits, accepted: readonly string[] = [DEFAULT_ENCODING],
+): Promise<{ readonly encoding: string; readonly text: string }> {
   if (value.length > limits.encodedLength) throw new Error("The link is longer than Rhapsode accepts.");
   const separator = value.indexOf(".");
   const damaged = "The link is damaged or incomplete. Ask for a new link or a session file.";
   if (separator === -1) throw new Error(damaged);
-  if (value.slice(0, separator) !== ENCODING) {
+  const encoding = value.slice(0, separator);
+  if (!accepted.includes(encoding)) {
     throw new Error("This link encoding is unsupported. Open it with a compatible Rhapsode version.");
   }
   const data = value.slice(separator + 1);
@@ -73,7 +81,7 @@ export async function unpackFragment(value: string, limits: FragmentLimits): Pro
     const binary = atob(data.replace(/-/g, "+").replace(/_/g, "/"));
     const compressed = Uint8Array.from(binary, (character) => character.charCodeAt(0));
     const bytes = await transform(compressed, new DecompressionStream("deflate"), limits.decodedBytes);
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return { encoding, text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
   } catch (error) {
     if (error instanceof SizeError) throw error;
     throw new Error(damaged);

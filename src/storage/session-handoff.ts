@@ -3,6 +3,7 @@ import type { SessionHandoff, SharedHeldSinger, SharedPerformance } from "../dom
 import { isDiscordUserId, normalizeUsername } from "../domain/identity";
 import { CUSTOM_ROLE_LIMIT } from "../domain/performance";
 import { catalogData, isRecord, SnapshotError } from "./snapshot";
+import { fromCompact, toCompact } from "./compact-session";
 import { fragmentValue, packFragment, unpackFragment } from "./url-fragment";
 
 const FORMAT = "rhapsode-session";
@@ -140,9 +141,24 @@ export function decodeSessionFile(source: string): SessionHandoff {
   return decodeHandoff(data);
 }
 
-/** Returns undefined when the session is too long for a link. */
-export async function encodeSessionLink(pageUrl: string, handoff: SessionHandoff): Promise<string | undefined> {
-  const fragment = await packFragment(FRAGMENT_KIND, encodeSessionFile(handoff));
+/** Link encodings: 1 carries a session file's JSON, and 2 carries the compact format. Both are read. */
+export const LINK_ENCODINGS = ["1", "2"] as const;
+
+/**
+ * Returns undefined when the session is too long for a link. New links use the compact encoding, which is
+ * shorter. `encoding: "1"` still makes the earlier kind, for the tests and for comparison.
+ */
+export async function encodeSessionLink(
+  pageUrl: string, handoff: SessionHandoff, encoding: (typeof LINK_ENCODINGS)[number] = "2",
+): Promise<string | undefined> {
+  // The same validation and size limit as a session file, whichever way the text is written.
+  const file = encodeSessionFile(handoff);
+  let body = file;
+  if (encoding === "2") {
+    body = toCompact(decodeHandoff(JSON.parse(file)));
+    if (!withinByteLimit(body)) throw new SnapshotError("This session is too large to share.");
+  }
+  const fragment = await packFragment(FRAGMENT_KIND, body, encoding);
   if ((sessionFragment(fragment)?.length ?? 0) > LINK_VALUE_LIMIT) return undefined;
   const url = new URL(pageUrl);
   url.username = "";
@@ -158,6 +174,7 @@ export function sessionFragment(hash: string): string | undefined {
 }
 
 export async function decodeSessionFragment(value: string): Promise<SessionHandoff> {
-  const source = await unpackFragment(value, { encodedLength: LINK_VALUE_LIMIT, decodedBytes: SESSION_BYTE_LIMIT });
-  return decodeHandoff(parse(source));
+  const { encoding, text } = await unpackFragment(value, { encodedLength: LINK_VALUE_LIMIT, decodedBytes: SESSION_BYTE_LIMIT }, LINK_ENCODINGS);
+  // Both ways end in the same validator, so a link is held to every rule that a session file is.
+  return decodeHandoff(encoding === "2" ? fromCompact(text) : parse(text));
 }

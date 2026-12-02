@@ -22,7 +22,7 @@ The external wheel link and wording discrepancy is to be resolved during Phase 6
 
 ## Link and file
 
-- A link is the current page address, without its query or old fragment, plus `#session=1.<data>`. `1` identifies the transport encoding: base64url over zlib-wrapped deflate. The zlib checksum catches damaged data. Browsers do not send fragments to the web server.
+- A link is the current page address, without its query or old fragment, plus `#session=<encoding>.<data>`. The data is always base64url over zlib-wrapped deflate, and the zlib checksum catches damaged data. Encoding `1` carries a session file's JSON and is what this phase shipped. Since the [compact encoding](session-link-research.md), new links use encoding `2`, which carries a positional form of the same session, and encoding `1` links keep opening. Browsers do not send fragments to the web server.
 - [url-fragment.ts](../src/storage/url-fragment.ts) handles `#<kind>=<encoding>.<text>` and knows nothing about sessions. A later wheel configuration would use its own kind and validator. No wheel code was added.
 - Compression uses the built-in `CompressionStream` and `DecompressionStream`, so no dependency was added. A browser without them is told to use a session file. [Compression Streams](https://developer.mozilla.org/en-US/docs/Web/API/Compression_Streams_API)
 - A session file (`rhapsode-session.json`) contains the same JSON and passes the same validator. It is separate from the full backup. Choosing either one with the other's control names the correct control.

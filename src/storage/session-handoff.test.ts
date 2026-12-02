@@ -72,7 +72,7 @@ describe("session links", () => {
 
   test("keep the page path, drop its query and old fragment, and use fragment-safe characters", async () => {
     const link = await encodeSessionLink(PAGE, SAMPLE);
-    expect(link).toMatch(/^https:\/\/manager\.example\/Rhapsode\/#session=1\.[A-Za-z0-9_-]+$/);
+    expect(link).toMatch(/^https:\/\/manager\.example\/Rhapsode\/#session=2\.[A-Za-z0-9_-]+$/);
     expect(link).not.toContain("zeta");
   });
 
@@ -130,7 +130,7 @@ describe("session links", () => {
 
   test("rejects an unknown link encoding", async () => {
     const value = await linkValue(SAMPLE);
-    await expect(decodeSessionFragment(`2${value.slice(1)}`)).rejects.toThrow(/encoding is unsupported/);
+    await expect(decodeSessionFragment(`9${value.slice(1)}`)).rejects.toThrow(/encoding is unsupported/);
   });
 
   test("rejects an oversized value before decompressing it", async () => {
