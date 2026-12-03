@@ -1,0 +1,152 @@
+{
+  "format": "rhapsode-backup",
+  "version": 1,
+  "snapshot": {
+    "version": 8,
+    "session": {
+      "version": 2,
+      "queue": {
+        "active": [
+          {
+            "id": "entry-lark",
+            "singerId": "singer-lark"
+          },
+          {
+            "id": "entry-tide",
+            "singerId": "singer-tide"
+          },
+          {
+            "id": "entry-ember",
+            "singerId": "singer-ember"
+          },
+          {
+            "id": "entry-nova",
+            "singerId": "singer-nova"
+          },
+          {
+            "id": "entry-brine",
+            "singerId": "singer-brine"
+          },
+          {
+            "id": "entry-saffron",
+            "singerId": "singer-saffron"
+          },
+          {
+            "id": "entry-glass",
+            "singerId": "singer-glass"
+          },
+          {
+            "id": "entry-wren",
+            "singerId": "singer-wren"
+          },
+          {
+            "id": "entry-vale",
+            "singerId": "singer-vale"
+          }
+        ],
+        "held": [
+          {
+            "id": "entry-hymn",
+            "singerId": "singer-hymn"
+          }
+        ]
+      },
+      "performance": {
+        "mode": "unspecified"
+      },
+      "performedSongIds": []
+    },
+    "durable": {
+      "version": 8,
+      "directory": [
+        {
+          "id": "singer-lark",
+          "username": "marrow.lark",
+          "aliases": [
+            "Lark"
+          ],
+          "displayAlias": "Lark"
+        },
+        {
+          "id": "singer-tide",
+          "username": "tidewright",
+          "aliases": [
+            "Tide"
+          ],
+          "displayAlias": "Tide"
+        },
+        {
+          "id": "singer-ember",
+          "username": "quill_ember",
+          "discordUserId": "100000000000000102",
+          "aliases": [
+            "Ember"
+          ],
+          "displayAlias": "Ember"
+        },
+        {
+          "id": "singer-nova",
+          "username": "novaharp"
+        },
+        {
+          "id": "singer-brine",
+          "username": "brinecaller",
+          "aliases": [
+            "Captain Brine"
+          ],
+          "displayAlias": "Captain Brine"
+        },
+        {
+          "id": "singer-saffron",
+          "username": "saffron.sails",
+          "aliases": [
+            "Saff"
+          ],
+          "displayAlias": "Saff"
+        },
+        {
+          "id": "singer-glass",
+          "username": "glass_trireme",
+          "discordUserId": "100000000000000103"
+        },
+        {
+          "id": "singer-wren",
+          "username": "cinder.wren",
+          "aliases": [
+            "Wren"
+          ],
+          "displayAlias": "Wren"
+        },
+        {
+          "id": "singer-vale",
+          "username": "lantern_vale"
+        },
+        {
+          "id": "singer-hymn",
+          "username": "harbor.hymn"
+        }
+      ],
+      "catalog": {
+        "musicals": [],
+        "sagas": [],
+        "characters": [],
+        "songs": []
+      },
+      "templates": [],
+      "settings": {
+        "readinessDurationMs": 90000,
+        "wheelSound": false,
+        "discordExport": {},
+        "theme": {
+          "mode": "adaptive",
+          "appearance": "system",
+          "intensity": "subtle",
+          "fullscreenIntensity": "immersive",
+          "base": "laurel",
+          "sectionPalettes": {},
+          "customPalettes": []
+        }
+      }
+    }
+  }
+}

@@ -107,4 +107,4 @@ Updates to the hosted app keep what you saved there. The app reads saved data fr
 
 ## Report a problem
 
-Open an issue at <https://github.com/soulthebard/Rhapsode/issues>. Say what you did, what you expected, what happened, and your browser and device. **Do not attach a backup, a session file or a session link, or post real usernames or Discord IDs.** Describe the problem with invented names instead.
+Use whichever you prefer. Open an issue at <https://github.com/soulthebard/Rhapsode/issues>, or contact [soulbrother_a](https://discord.com/users/281928630643326987) on Discord (if the profile link does not open, search for the username `soulbrother_a`). Both are also under **Settings → About & support**. Say what you did, what you expected, what happened, and your browser and device. **Do not attach a backup, a session file or a session link, or post real usernames or Discord IDs.** Describe the problem with invented names instead.
