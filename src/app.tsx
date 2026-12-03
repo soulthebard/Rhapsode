@@ -59,6 +59,8 @@ import { useAppliedTheme } from "./theme-style";
 import { Dialog } from "./ui/dialog";
 import { Note } from "./ui/feedback";
 import type { Tone } from "./ui/feedback";
+import { ToastRegion } from "./ui/toast";
+import type { ToastMessage } from "./ui/toast";
 import { useIncomingSession } from "./use-incoming-session";
 import type { Incoming } from "./use-incoming-session";
 import { usePreviewPreference } from "./use-preview-preference";
@@ -219,17 +221,13 @@ export function App() {
     if (focusRequest) focusTarget(focusRequest.ids);
   }, [focusRequest]);
 
-  // Ordinary success messages clear themselves. Failures and Undo offers stay.
+  // Ordinary success messages in the announcement panel clear themselves. Failures stay. The queue's confirmations are
+  // toasts, which run their own countdown.
   useEffect(() => {
     if (exportNotice?.tone !== "success") return;
     const timeout = window.setTimeout(() => patch({ exportNotice: null }), SUCCESS_MS);
     return () => window.clearTimeout(timeout);
   }, [exportNotice]);
-  useEffect(() => {
-    if (notice?.tone !== "success" || notice.undoFor) return;
-    const timeout = window.setTimeout(() => patch({ notice: null }), SUCCESS_MS);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
 
   async function reload() {
     if (busy.current) return;
@@ -802,14 +800,20 @@ export function App() {
     </Note>
   </div>;
 
-  const note = notice && <Note tone={notice.tone}>
-    <span>{notice.text}</span>
-    {notice.undoFor && ready && notice.undoFor === ready.history && ready.history.length > 0 &&
-      <button type="button" className="link-button" onClick={() => undo(["action-undo", "add-singer"])}>Undo</button>}
-  </Note>;
+  // A confirmation (success, or information such as a canceled change) is a toast. A refusal, failure or warning stays
+  // where it is, because it can need the manager.
+  const persistent = notice !== null && (notice.tone === "error" || notice.tone === "warning");
+  const toastMessage: ToastMessage | null = notice && !persistent ? {
+    token: notice, tone: notice.tone, children: <>
+      <span>{notice.text}</span>
+      {/* Undo is offered only while this is still the history it would act on. Dismissing the toast never touches it. */}
+      {notice.undoFor && ready && notice.undoFor === ready.history && ready.history.length > 0 &&
+        <button type="button" className="link-button" onClick={() => undo(["action-undo", "add-singer"])}>Undo</button>}
+    </>,
+  } : null;
   // A refusal or failure gets its own line in the queue. The layout ignores its height when judging what fits.
-  const noticeContent = notice && (notice.tone === "error" || notice.tone === "warning") ?
-    <div className="queue__problem" data-passing>{note}</div> : note;
+  const noticeContent = notice && persistent ?
+    <div className="queue__problem" data-passing><Note tone={notice.tone}><span>{notice.text}</span></Note></div> : null;
 
   const skip = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     event.preventDefault();
@@ -1045,6 +1049,10 @@ export function App() {
         setReviewPaused(handoff.incoming.key);
         navigate("singers");
       }} />}
+
+    {/* Last in the page, so keyboard users reach it after everything else and nothing is pushed down. */}
+    <ToastRegion message={toastMessage} onDismiss={() => patch({ notice: null })}
+      clearOfActions={dashboardShown && ready !== null} />
   </div>
   </PresentationContext.Provider></SectionColorContext.Provider>;
 }
