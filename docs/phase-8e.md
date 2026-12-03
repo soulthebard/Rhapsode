@@ -1,6 +1,6 @@
 # Phase 8E: Public presentation and documentation (plan)
 
-**Status (2026-12-03): accepted by the owner and committed locally. Nothing is pushed, deployed, tagged or released, and no remote setting was changed.** The plan in §0 to §13 is kept as it was reviewed. [§14](#14-implementation-record-2026-12-03) records what was built, [§15](#15-remote-repository-metadata-checklist-not-applied) is the remote metadata checklist for separate authorization, [§16](#16-verification-report) is the verification report, and [§17](#17-final-acceptance-and-contact-information-2026-12-03) records the owner's final decisions and the About & support addition. The release notes are drafted in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) and are not published.
+**Status (2026-12-03): accepted by the owner, pushed to `main` (`680556e`) and deployed to GitHub Pages, with the repository description, website and topics applied. No tag or release exists, and the social preview image is still to be uploaded by the owner ([§18](#18-publication-and-hosted-verification-2026-12-03)).** The plan in §0 to §13 is kept as it was reviewed. [§14](#14-implementation-record-2026-12-03) records what was built, [§15](#15-remote-repository-metadata-checklist) is the remote metadata checklist for separate authorization, [§16](#16-verification-report) is the verification report, and [§17](#17-final-acceptance-and-contact-information-2026-12-03) records the owner's final decisions and the About & support addition, and [§18](#18-publication-and-hosted-verification-2026-12-03) records the publication and what was seen on the public site. The release notes are drafted in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) and are not published.
 
 Evidence labels follow [AGENTS.md](../AGENTS.md#evidence): **Executed**, **Inspected**, **Reported**, **Assumed**.
 
@@ -320,9 +320,9 @@ README pictures total 1.62 MB, and with the cards 1.9 MB, against the 3 MB budge
 - The two badges are the Pages workflow status and a static 0BSD badge from shields.io, an external image service. The workflow's display name is still "Deploy early preview", and renaming it is outside this phase.
 - Pick 3's draw depends on the seed in the script (`SEED = 7`). Another seed shows other songs.
 
-## 15. Remote repository metadata checklist (not applied)
+## 15. Remote repository metadata checklist
 
-Each item needs the owner's separate authorization. None was applied.
+Each item needed the owner's separate authorization. The owner authorized the description, website, topics and social preview on 2026-12-03, and [§18](#18-publication-and-hosted-verification-2026-12-03) records which were applied. The boxes below show the state before that.
 
 - [ ] **Description:** *A local-first singing queue manager for Discord voice channels, with customizable announcements, group casting and a standalone song wheel.*
 - [ ] **Website:** `https://soulthebard.github.io/Rhapsode/`
@@ -399,3 +399,56 @@ The Discord user ID is kept as a string and is only part of the profile address.
 | Browser suite | **Executed:** 255 of 255 passed (5.6 minutes), the earlier 250 plus the five About & support tests. |
 | V2 prototype | **Executed:** SHA-256 `76ac2492…` unchanged, still ignored by Git. |
 | Not verified | The live pages, since nothing was deployed. That the Discord profile link opens for a visitor who cannot see the profile (privacy settings and shared servers are Discord's, not Rhapsode's). Screen readers. |
+
+## 18. Publication and hosted verification (2026-12-03)
+
+Authorized by the owner's final publication instruction. Evidence labels as in [AGENTS.md](../AGENTS.md#evidence).
+
+### Publication
+
+- **Push:** **Executed.** Before pushing, HEAD was `680556e`, the working tree was clean, `git fetch` showed `origin/main` was an ancestor of HEAD, and the branch was 4 ahead and 0 behind. A normal push moved `main` from `e8e5eb0` to `680556e`. It carried `bfe4409` and the three Phase 8E commits. No force, no history rewrite.
+- **Workflow:** **Executed.** [Run 47166821677](https://github.com/soulthebard/Rhapsode/actions/runs/47166821677), head `680556e`, conclusion success. The lint, type-check, unit test, `--base=/Rhapsode/` build, artifact upload and deploy steps all passed.
+- **Deployed commit:** **Inspected.** The hosted page loads `assets/main-C0aCzzo7.js`, the same file name the local `--base=/Rhapsode/` build of this tree produced.
+
+### Repository metadata
+
+| Item | Status |
+| --- | --- |
+| Description | **Applied** with `gh repo edit`, the exact approved text. **Executed:** read back with `gh repo view`. |
+| Website | **Applied:** `https://soulthebard.github.io/Rhapsode/`. |
+| Topics | **Applied:** singing, karaoke, discord, queue-management, song-wheel, local-first, react, typescript. All eight read back and shown in the repository sidebar. |
+| Social preview | **Not applied.** GitHub has no API or command-line route for uploading it, and no unsupported route was tried. **Owner action:** repository Settings, General, Social preview, Edit, Upload an image, and choose `public/social/rhapsode-manager.png` (1280 × 640, 83 KB) from a local checkout. |
+| Other settings | Unchanged. |
+
+### Hosted application
+
+All **Executed**, against the public site in a fresh, isolated Playwright context with fictional data (two invented usernames) and none of the owner's browser data.
+
+- **Metadata:** both pages serve their description, a page-specific canonical (`https://soulthebard.github.io/Rhapsode/` and `.../wheel/`), `og:title`, `og:description`, `og:url`, `og:image` with type, size and alt text, and `twitter:card`.
+- **Social images:** both `og:image` addresses return 200 as `image/png`, and their SHA-256 matches the committed files.
+- **About & support:** the section is in Settings. Its links go to `https://github.com/soulthebard/Rhapsode`, `.../issues` and `https://discord.com/users/281928630643326987`, each with `target="_blank"` and `rel="noreferrer"`. The three license links are still there and return 200.
+- **Runtime:** nine requests on the manager and none to another origin, with no console errors or warnings. The wheel page made no external request and had no console error or warning. Adding two singers worked and the singers were shown, and one Spin on the wheel page finished with a result and a Copy button.
+- **Link destinations:** `github.com/soulthebard/Rhapsode` and `/issues` answer 200. The Discord address answers 200, but that is a client-side page, so it does not show that the profile opens.
+- **Not repeated:** the schema migration check, because the saved format did not change.
+
+### The GitHub README
+
+**Executed on github.com itself** in the built-in browser, signed out, with the color scheme emulated. Not a local approximation.
+
+- **Light and dark pictures:** with light emulated, the page loaded `banner-light.png`, `dashboard-light.png` and `wheel-light.png`. With dark emulated, GitHub's own dark page (`rgb(13, 17, 23)`) loaded `banner-dark.png`, `dashboard-dark.png` and `wheel-dark.png`. All nine images loaded in both.
+- **Badges:** the Pages workflow badge showed "passing" and the 0BSD badge loaded.
+- **Links:** the link row points to the hosted application, the wheel, the user guide and the issue tracker. The Feedback and support section shows the GitHub and Discord options, with `soulbrother_a` linked to the profile. The repository-relative links resolve to documents that exist on `main` (fifteen `blob/main` addresses checked by status; `public/licenses` redirects to the folder view as GitHub does for a directory).
+- **Presentation:** the headings are in order, including Feedback and support before Contributing, and the contribution wording reads as approved. I saw no broken Markdown, stray HTML or other artifacts in the sections viewed in dark (the banner, link row, badges, hero, Getting started through Development, Feedback and support, Contributing, and License and notices). The middle of the gallery was not viewed on screen, although all its images loaded.
+- **Repository page:** the sidebar shows the new description, website and topics, and "No releases published".
+
+### Discord previews
+
+The served metadata is complete and the images resolve. **No Discord client was used**, so how Discord renders the previews, whether Discord has cached anything, and whether the profile link opens for a visitor are owner-side checks. Nothing here claims that a preview or a direct message works.
+
+### Remaining owner-side actions
+
+1. Upload the social preview image (above).
+2. Post the two page addresses in a private Discord channel and look at the cards, and open the Discord profile link from a client that is not signed in as the owner.
+3. The tag and release, when authorized. The draft notes in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) are ready and unpublished.
+4. Wording for the optional origin section, which is not a release prerequisite.
+5. The Phase 9 items stay deferred.
