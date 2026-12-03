@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { decodeSnapshot } from "../storage/snapshot";
 import { applyHandoff, createHandoff, hasPerformanceData, resolveHandoff } from "./handoff";
 import type { SessionHandoff, SharedSinger } from "./handoff";
+import { foldLegacyNicknames } from "./legacy-nickname";
 import { emptyCatalog, emptySnapshot } from "./model";
 import type { Singer, Snapshot } from "./model";
 import { readinessOwner } from "./readiness";
@@ -118,7 +119,8 @@ describe("importing a snapshot", () => {
     expect(snapshot.session.performance).toEqual({ mode: "unspecified" });
     expect(snapshot.session.performedSongIds).toEqual([]);
     expect(history).toEqual([]);
-    expect(decodeSnapshot(snapshot)).toEqual(snapshot);
+    // Reading it back is the same snapshot, except that a saved nickname joins its singer's aliases.
+    expect(decodeSnapshot(snapshot)).toEqual({ ...snapshot, durable: { ...snapshot.durable, directory: foldLegacyNicknames(snapshot.durable.directory) } });
   });
 
   test("preserves existing records and durable preferences, appending unknown singers", () => {

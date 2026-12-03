@@ -241,13 +241,13 @@ describe("import review and replacement", () => {
 
 describe("directory and settings", () => {
   const records = [
-    { id: "a", username: "marrow.lark", nickname: "Lark", discordUserId: "100000000000000101" },
+    { id: "a", username: "marrow.lark", aliases: ["Lark"], discordUserId: "100000000000000101" },
     { id: "b", username: "tidewright", aliases: ["TideWright#0042"] },
   ];
 
   test("lists identities username first with Edit and a menu, not open forms (R-35 to R-37, R-39)", () => {
     const { html, text } = render(<DirectoryPanel singers={records} apply={() => undefined} reveal={null} />);
-    expect(text).toMatch(/2 singers .*marrow\.lark Lark · ID 100000000000000101 .*tidewright Alias: TideWright#0042/);
+    expect(text).toMatch(/2 singers .*marrow\.lark Alias: Lark · ID 100000000000000101 .*tidewright Alias: TideWright#0042/);
     expect(html).toContain('aria-label="Edit marrow.lark"');
     expect(html).toContain('aria-label="More actions for tidewright"');
     expect(html).not.toContain("<form");
@@ -255,8 +255,10 @@ describe("directory and settings", () => {
   });
 
   test("tells an empty directory apart", () => {
-    expect(render(<DirectoryPanel singers={[]} apply={() => undefined} reveal={null} />).text)
-      .toContain("Add singers to the queue to start the directory.");
+    const { text, html } = render(<DirectoryPanel singers={[]} apply={() => undefined} reveal={null} />);
+    expect(text).toContain("No singers are saved yet. Use Add singer to register one, or add singers to the queue.");
+    // The directory can be filled without the queue: Add singer is there even when it is empty.
+    expect(html).toContain("Add singer</button>");
   });
 
   test("sizes the duration field to its number with a unit, and states local-first accurately (R-40, R-41)", () => {

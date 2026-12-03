@@ -37,7 +37,7 @@ export type SingerResolution =
   | { readonly kind: "needs-reading"; readonly whole: string; readonly parts: readonly string[] }
   | { readonly kind: "invalid"; readonly message: string };
 
-export const ALIAS_RULE = "A nickname can be 2–32 characters: letters, numbers, spaces, accents, or emoji, without commas, quotes, @, < or >.";
+export const ALIAS_RULE = "An alias can be 2–32 characters: letters, numbers, spaces, accents, or emoji, without commas, quotes, @, < or >.";
 const USERNAME_RULE = "Usernames use 2–32 letters, numbers, underscores, or periods, without consecutive periods.";
 const MENTION = /^<@!?([0-9]+)>$/;
 const MENTION_RUN = /^(?:<@!?[0-9]+>\s*){2,}$/;
@@ -292,7 +292,7 @@ export function planAdditions(snapshot: Snapshot, entries: readonly PlanEntry[])
     // A nickname joins a new singer only. A saved singer keeps their aliases, which are edited in Singers.
     if (nickname && resolution.kind === "known") {
       return { token, status: "attention", resolution: { kind: "invalid",
-        message: `${resolution.singer.username} is already saved, so the nickname cannot be added here. Clear it, or add it as an alias in Singers.` } };
+        message: `${resolution.singer.username} is already saved, so an alias cannot be added here. Clear it, or add it to this singer in Singers.` } };
     }
     if (nickname && normalizeAlias(nickname) === undefined) {
       return { token, resolution: { kind: "invalid", message: ALIAS_RULE }, status: "attention" };

@@ -151,6 +151,8 @@ summary { min-height: 1.75rem; padding: 0.25rem 0; cursor: pointer; font-weight:
 .inline-form .field { flex: 1 1 16rem; }
 
 /* Singer directory: one list of identities, with one record open at a time. */
+.directory__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.directory__heading h1 { margin: 0; }
 .directory__search { display: grid; gap: 0.25rem; }
 .directory { margin: 0; padding: 0; overflow: clip; border: 1px solid var(--color-divider); border-radius: var(--radius-panel); background: var(--color-surface); list-style: none; }
 .directory__row { scroll-margin-block: 0.5rem; }

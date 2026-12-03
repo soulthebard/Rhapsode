@@ -1,4 +1,4 @@
-/** The optional Nickname field of single entry: saved as an alias, and found wherever aliases are. */
+/** The optional Alias field of single entry: saved as an alias, and found wherever aliases are. */
 import type { Page } from "@playwright/test";
 import { expect, openSeededApp, savedRecord, test } from "./support/app";
 
@@ -7,19 +7,19 @@ async function openAdd(page: Page) {
   return page.getByRole("dialog", { name: "Add singers" });
 }
 
-test("the second row holds Nickname on the left and Discord ID on the right, and stacks on a narrow screen", async ({ page }) => {
+test("the second row holds Alias on the left and Discord ID on the right, and stacks on a narrow screen", async ({ page }) => {
   await openSeededApp(page);
   const dialog = await openAdd(page);
   const box = async (name: string | RegExp) => (await dialog.getByRole("textbox", { name }).boundingBox())!;
   const username = (await dialog.getByRole("combobox", { name: "Username (the @)" }).boundingBox())!;
-  const [nickname, id] = [await box(/Nickname/), await box(/Discord ID/)];
+  const [nickname, id] = [await box(/Alias/), await box(/Discord ID/)];
   expect(nickname.y).toBeGreaterThan(username.y + username.height - 1);
   expect(Math.abs(nickname.y - id.y)).toBeLessThan(2);
   expect(nickname.x).toBeLessThan(id.x);
   expect(username.width).toBeGreaterThan(nickname.width * 1.8);
 
   await page.setViewportSize({ width: 360, height: 740 });
-  const [narrowNickname, narrowId] = [await box(/Nickname/), await box(/Discord ID/)];
+  const [narrowNickname, narrowId] = [await box(/Alias/), await box(/Discord ID/)];
   expect(narrowId.y).toBeGreaterThan(narrowNickname.y + narrowNickname.height - 1);
   expect(Math.abs(narrowId.x - narrowNickname.x)).toBeLessThan(2);
 });
@@ -28,10 +28,10 @@ test("a nickname becomes an alias at once: autocomplete and casting find the sin
   await openSeededApp(page);
   const dialog = await openAdd(page);
   await dialog.getByRole("combobox", { name: "Username (the @)" }).fill("robert_hale");
-  await dialog.getByRole("textbox", { name: /Nickname/ }).fill("bobby.h");
+  await dialog.getByRole("textbox", { name: /Alias/ }).fill("bobby.h");
   await dialog.getByRole("button", { name: "Add singer" }).click();
   await expect(dialog.getByRole("combobox", { name: "Username (the @)" })).toHaveValue("");
-  await expect(dialog.getByRole("textbox", { name: /Nickname/ })).toHaveValue("");
+  await expect(dialog.getByRole("textbox", { name: /Alias/ })).toHaveValue("");
   const saved = (await savedRecord(page)).snapshot as unknown as { durable: { directory: { username: string; aliases?: string[] }[] } };
   expect(saved.durable.directory.find(({ username }) => username === "robert_hale")?.aliases).toEqual(["bobby.h"]);
 
@@ -68,13 +68,13 @@ test("Add singer keeps both secondary fields optional, refuses a nickname that i
   await expect(dialog.getByRole("combobox", { name: "Username (the @)" })).toHaveValue("");
 
   await dialog.getByRole("combobox", { name: "Username (the @)" }).fill("second_person");
-  await dialog.getByRole("textbox", { name: /Nickname/ }).fill("has, a comma");
+  await dialog.getByRole("textbox", { name: /Alias/ }).fill("has, a comma");
   // Said while typing, before anything is submitted.
   await expect(dialog.getByText(/2–32 characters/)).toBeVisible();
-  await expect(dialog.getByRole("textbox", { name: /Nickname/ })).toHaveAttribute("aria-invalid", "true");
+  await expect(dialog.getByRole("textbox", { name: /Alias/ })).toHaveAttribute("aria-invalid", "true");
   await dialog.getByRole("button", { name: "Add singer" }).click();
   await expect(dialog.getByText(/2–32 characters/)).toBeVisible();
-  await dialog.getByRole("textbox", { name: /Nickname/ }).fill("Old Name#1234");
+  await dialog.getByRole("textbox", { name: /Alias/ }).fill("Old Name#1234");
   await dialog.getByRole("button", { name: "Add singer" }).click();
   await expect(dialog.getByRole("combobox", { name: "Username (the @)" })).toHaveValue("");
   await dialog.getByRole("button", { name: "Close" }).click();
@@ -92,7 +92,7 @@ test("nicknames with spaces, accents and emoji are accepted, and work in autocom
   const nicknames: [string, string][] = [["soul_the_bard", "Soul the Bard"], ["captain_p", "Captain Pancakes"], ["athena_fan", "✨ Athena ✨"], ["jose_m", "José"], ["real_od", "The Real Odysseus"]];
   for (const [username, nickname] of nicknames) {
     await dialog.getByRole("combobox", { name: "Username (the @)" }).fill(username);
-    await dialog.getByRole("textbox", { name: /Nickname/ }).fill(nickname);
+    await dialog.getByRole("textbox", { name: /Alias/ }).fill(nickname);
     await dialog.getByRole("button", { name: "Add singer" }).click();
     await expect(dialog.getByRole("combobox", { name: "Username (the @)" })).toHaveValue("");
   }
@@ -161,7 +161,7 @@ test("a new singer's nickname is the name shown by default, the username is the 
   const before = await announcement();
   const dialog = await openAdd(page);
   await dialog.getByRole("combobox", { name: "Username (the @)" }).fill("robert_hale");
-  await dialog.getByRole("textbox", { name: /Nickname/ }).fill("Bobby H");
+  await dialog.getByRole("textbox", { name: /Alias/ }).fill("Bobby H");
   await dialog.getByRole("button", { name: "Add singer" }).click();
   await dialog.getByRole("combobox", { name: "Username (the @)" }).fill("plain_person");
   await dialog.getByRole("button", { name: "Add singer" }).click();
@@ -196,7 +196,7 @@ test("nicknames keep the capitalization typed, and a capitalization-only edit is
   await openSeededApp(page);
   const dialog = await openAdd(page);
   await dialog.getByRole("combobox", { name: "Username (the @)" }).fill("athena_fan");
-  await dialog.getByRole("textbox", { name: /Nickname/ }).fill("Athena");
+  await dialog.getByRole("textbox", { name: /Alias/ }).fill("Athena");
   await dialog.getByRole("button", { name: "Add singer" }).click();
   await dialog.getByRole("button", { name: "Close" }).click();
   const directory = async () => ((await savedRecord(page)).snapshot as unknown as { durable: { directory: { username: string; aliases?: string[]; displayAlias?: string }[] } })

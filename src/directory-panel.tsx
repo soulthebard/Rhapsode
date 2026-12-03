@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { singerLabel } from "./domain/directory";
 import type { DirectoryCommand } from "./domain/directory";
-import { editValues, matchSummary, sameValues, visibleRecords } from "./domain/directory-view";
+import { chosenAlias, editValues, matchSummary, sameValues, typedAliases, visibleRecords } from "./domain/directory-view";
 import type { EditValues } from "./domain/directory-view";
 import type { Singer } from "./domain/model";
+import { EditSingerDialog } from "./singer-surfaces";
 import { Dialog } from "./ui/dialog";
 import { Note } from "./ui/feedback";
 import { Icon } from "./ui/icons";
@@ -24,9 +25,10 @@ const unsaved = (open: Open | null) => open?.kind === "edit" && !sameValues(open
 function Identity({ singer }: { singer: Singer }) {
   const aliases = singer.aliases ?? [];
   const details = [
-    singer.nickname,
+    singer.displayAlias ? `Preferred name: ${singer.displayAlias}` : undefined,
     aliases.length > 0 ? `${aliases.length === 1 ? "Alias" : "Aliases"}: ${aliases.join("; ")}` : undefined,
-    singer.displayAlias ? `Shown on the dashboard: ${singer.displayAlias}` : undefined,
+    // An old nickname that could not be added to the aliases without a conflict. It waits here until it is resolved.
+    singer.nickname ? `Nickname to review: ${singer.nickname}` : undefined,
     singer.discordUserId ? `ID ${singer.discordUserId}` : undefined,
   ].filter(Boolean);
   return <div className="directory__identity">
@@ -48,6 +50,8 @@ export function DirectoryPanel({ singers, apply, reveal, suppressed = false }: {
   const [open, setOpen] = useState<Open | null>(null);
   const [problem, setProblem] = useState("");
   const [switching, setSwitching] = useState<Request | null>(null);
+  /** The empty record being registered. It has its internal ID from the start, so focus can return to it once it is saved. */
+  const [adding, setAdding] = useState<Singer | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   /** Set once a change is accepted, so the next saved directory closes the form and restores focus. */
@@ -135,15 +139,31 @@ export function DirectoryPanel({ singers, apply, reveal, suppressed = false }: {
     setOpen((now) => now?.kind === "edit" ? { ...now, values: { ...now.values, ...values } } : now);
   };
 
+  /** Registers a singer in the directory only. Once saved, the list shows them and focus goes to their Edit button. */
+  function register(command: DirectoryCommand): string | undefined {
+    const refused = apply(command);
+    if (!refused && command.type === "register") {
+      setQuery("");
+      awaiting.current = { focus: [command.id] };
+    }
+    return refused;
+  }
+
   return <div ref={root} className="screen">
-    <h1 tabIndex={-1} data-focus="screen-heading">Singer directory</h1>
+    <div className="directory__heading">
+      <h1 tabIndex={-1} data-focus="screen-heading">Singer directory</h1>
+      <button type="button" className="button" data-focus="directory-add"
+        onClick={() => setAdding({ id: crypto.randomUUID(), username: "" })}>
+        <Icon name="user-plus" />Add singer
+      </button>
+    </div>
     <div className="directory__search">
       <label className="field">Search usernames, aliases, or IDs
         <input ref={search} type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
       <p className="muted" role="status">{matchSummary(matches, singers.length, query)}</p>
     </div>
-    {singers.length === 0 ? <p>Add singers to the queue to start the directory.</p> :
+    {singers.length === 0 ? <p>No singers are saved yet. Use Add singer to register one, or add singers to the queue.</p> :
       matches === 0 && <p>No singers match “{query.trim()}”. Search covers usernames, aliases, and Discord IDs.</p>}
     {shown.length > 0 && <ul className="directory">
       {shown.map((singer) => {
@@ -170,7 +190,10 @@ export function DirectoryPanel({ singers, apply, reveal, suppressed = false }: {
             onSubmit={(event) => {
               event.preventDefault();
               const { username, discordId, nickname, aliases } = mine.values;
-              submit({ type: "edit", id: singer.id, username, discordUserId: discordId, nickname, aliases: aliases.split(/\r?\n/) },
+              // An alias that is just the username adds nothing, so it cannot be the shown name. The username shows instead.
+              const shownAlias = chosenAlias(mine.values);
+              const displayAlias = shownAlias.toLowerCase() === username.trim().replace(/^@/, "").toLowerCase() ? "" : shownAlias;
+              submit({ type: "edit", id: singer.id, username, discordUserId: discordId, nickname, aliases: aliases.split(/\r?\n/), displayAlias },
                 [singer.id]);
             }}>
             <label className="field">Current username
@@ -179,11 +202,35 @@ export function DirectoryPanel({ singers, apply, reveal, suppressed = false }: {
             <label className="field">Discord ID (optional)
               <input value={mine.values.discordId} inputMode="numeric" onChange={(event) => change({ discordId: event.target.value })} />
             </label>
-            <label className="field">Nickname (optional)
-              <input value={mine.values.nickname} maxLength={32} onChange={(event) => change({ nickname: event.target.value })} />
-            </label>
+            {/* An old nickname is shown only while it waits for a decision. It was not added to the aliases because another
+                singer already uses the name, or because it cannot be an alias. */}
+            {mine.base.nickname && <div className="directory__legacy">
+              {mine.values.nickname ? <>
+                <p>Nickname to review: <strong>{mine.values.nickname}</strong>. It was not added to the aliases automatically: it matches
+                  another singer’s name, or is not a valid alias. Add it to this singer’s aliases to keep it, or remove it.</p>
+                <div className="button-row">
+                  <button type="button" className="button button--compact"
+                    onClick={() => change({ aliases: [mine.values.aliases.trimEnd(), mine.values.nickname].filter(Boolean).join("\n"), nickname: "" })}>
+                    Add to aliases
+                  </button>
+                  <button type="button" className="button button--compact" onClick={() => change({ nickname: "" })}>Remove nickname</button>
+                </div>
+              </> : <p className="muted">The old nickname will be {typedAliases(mine.values.aliases).some((alias) => alias.toLowerCase() === mine.base.nickname.toLowerCase()) ? "kept as an alias" : "removed"} when you save.</p>}
+            </div>}
             <label className="field">Aliases, one per line
-              <textarea rows={2} value={mine.values.aliases} onChange={(event) => change({ aliases: event.target.value })} />
+              <textarea rows={3} value={mine.values.aliases} onChange={(event) => {
+                const aliases = event.target.value;
+                // The first alias a singer gets is the preferred name. Later ones do not change the choice.
+                const first = typedAliases(mine.values.aliases).length === 0 && mine.values.displayAlias === "" ? typedAliases(aliases)[0] : undefined;
+                change({ aliases, ...(first ? { displayAlias: first } : {}) });
+              }} />
+            </label>
+            <label className="field">Preferred name
+              <select value={chosenAlias(mine.values)} onChange={(event) => change({ displayAlias: event.target.value })}>
+                <option value="">Discord username ({mine.values.username.trim().replace(/^@/, "") || singer.username})</option>
+                {typedAliases(mine.values.aliases).map((alias) => <option key={alias.toLowerCase()} value={alias}>{alias}</option>)}
+              </select>
+              <small className="muted">Shown in the queue, Holding, the cast and the cast announcement, with the username beside it. Every alias still finds this singer. Now Playing and Next in line are still mentioned by Discord ID, or by username without one.</small>
             </label>
             <div role="status">{problem ? <Note tone="error">{problem}</Note> :
               unsaved(mine) && <p className="muted">Unsaved changes.</p>}</div>
@@ -220,6 +267,8 @@ export function DirectoryPanel({ singers, apply, reveal, suppressed = false }: {
       })}
     </ul>}
     {!open && problem && <Note tone="error" role="alert">{problem}</Note>}
+
+    {adding && !suppressed && <EditSingerDialog adding key={adding.id} singer={adding} apply={register} onClose={() => setAdding(null)} />}
 
     {switching && !suppressed && <Dialog title="Discard unsaved changes?" size="small" onDismiss={() => setSwitching(null)}
       footer={<>

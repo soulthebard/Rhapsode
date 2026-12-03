@@ -100,7 +100,8 @@ Added in Phase 6.1. Session options offers **Clear queue…**, which removes eve
 - Provide username autocomplete.
 - Use the Discord username as the primary visible identifier.
 - Store an optional Discord user ID.
-- Store an optional nickname.
+- Store zero or more aliases and one preferred name (an alias, or the username). There is no separate nickname field. Aliases keep their capitalization and are all searchable. A nickname saved by an earlier build is read as an alias.
+- Allow a singer to be registered in the directory without joining the queue (Add singer in the Singers section), using the same identity and duplicate rules.
 - Allow directory entries to be edited, merged, and deleted.
 - Treat Discord user IDs as authoritative account identifiers when available.
 - Keep directory data private and local to each manager.
@@ -159,7 +160,7 @@ Solo means the current singer performs all parts. Group enables character castin
 - Allow characters to remain unassigned.
 - Allow guest performers who are not currently queued.
 - Support custom characters, both permanent ones added in the catalog editor and roles added for a single performance, which are cleared with the cast and never change the catalog.
-- Edit a singer from the queue: the Discord username, the Discord ID, and nicknames and aliases, one of which can be chosen as the name the dashboard shows beside the username. The choice never changes announcements, queue position, scheduled removal or casting.
+- Edit a singer from the queue: the Discord username, the Discord ID, and aliases, one of which is the preferred name the dashboard shows beside the username. The choice never changes announcements, queue position, scheduled removal or casting.
 - Allow a singer to be marked "Remove after turn": a compact indicator, cancellable at any time, kept through reordering, Holding, refresh, backup and sharing, and confirmed with Remove & Advance, Keep & Advance or Cancel when their turn is completed. Scheduled removal never deletes a directory record, and Skip and Hold do not trigger it.
 - Advance with one singer and a selected song completes the song and keeps the singer.
 - Copy casting assignments independently.

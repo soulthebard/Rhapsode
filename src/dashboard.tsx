@@ -41,7 +41,7 @@ const displayNameOf = (singer: Singer | undefined) => singer ? displayName(singe
 export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraftCount, openDirectory, suppressSurfaces,
   holdingOpen, setHoldingOpen, importQueue, performance, editSinger }: {
   /** Saves edits to a singer's directory record. Returns why they were refused. */
-  editSinger: (command: Extract<DirectoryCommand, { type: "edit" }>) => string | undefined;
+  editSinger: (command: DirectoryCommand) => string | undefined;
   performance: PerformanceActions;
   /** Opens the Discord announcement importer from the empty queue. */
   importQueue: () => void;

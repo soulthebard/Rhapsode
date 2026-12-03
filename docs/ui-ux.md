@@ -301,7 +301,7 @@ Direct current-singer actions: Skip (destination menu), Hold, Boot. Advance is i
 
 Approved minimal row anatomy: dedicated drag handle, position number, canonical Discord username, persistent contextual menu (ellipsis). Standard 38 px minimum row; align positions, usernames and menu targets; use subtle first-row/next-in-line treatment rather than strong decorative badge. No mandatory avatar, secondary nickname, alias chip, or numeric ID on every row. Full value available through keyboard- and pointer-accessible details when truncated; copying uses underlying identity, not displayed ellipsis.
 
-Contextual menu includes supported move-to-front, move-to-bottom, move-to-position, hold, view singer details and boot actions. Group placement, ordinary context and destructive actions. Disable meaningless placement actions. Details on demand can show nickname, aliases, known ID, current status and direct link to corresponding directory entry. Do not expose unsupported actions.
+Contextual menu includes supported move-to-front, move-to-bottom, move-to-position, hold, view singer details and boot actions. Group placement, ordinary context and destructive actions. Disable meaningless placement actions. Details on demand can show the preferred name, aliases, known ID, current status and direct link to corresponding directory entry. Do not expose unsupported actions.
 
 ### 4.4 Add Singer (superseding earlier persistent-input proposal)
 
@@ -312,7 +312,7 @@ When a singer input or autocomplete is used:
 | Situation | UI treatment |
 |---|---|
 | Existing identity | Prominent canonical username, secondary matching context |
-| Alias/nickname match | Explain matched identifier |
+| Alias match | Explain matched identifier |
 | Exact Discord ID | Prioritize exact identity under existing rules |
 | Ambiguous match | Explicit selection; never silently guess |
 | Already waiting | Show In queue; prevent duplicate |

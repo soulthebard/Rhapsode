@@ -52,8 +52,9 @@ export function SingerDetails({ anchor, singer, place, onClose, openDirectory }:
 }) {
   const rows: [string, string][] = [
     ["Username", singer.username],
-    ["Nickname", singer.nickname ?? "None saved"],
+    ["Preferred name", singer.displayAlias ?? `${singer.username} (the username)`],
     ["Aliases", singer.aliases?.join("; ") || "None saved"],
+    ...(singer.nickname ? [["Nickname to review", singer.nickname] as [string, string]] : []),
     ["Discord ID", singer.discordUserId ?? "None saved"],
     ["Status", place ? describePlace(place) : "Not in this session"],
   ];
@@ -179,11 +180,14 @@ type AliasRow = { readonly key: string; readonly text: string };
  * which can be shown on the dashboard instead of the username. It changes the directory record only, so the singer's
  * place in the queue, a removal mark, and any cast assignments are untouched.
  */
-export function EditSingerDialog({ singer, apply, onClose }: {
+export function EditSingerDialog({ singer, apply, onClose, adding = false }: {
+  /** For `adding`, an empty record with the internal ID the new singer will have. */
   singer: Singer;
   /** Returns why the change was refused. */
-  apply: (command: Extract<DirectoryCommand, { type: "edit" }>) => string | undefined;
+  apply: (command: Extract<DirectoryCommand, { type: "edit" | "register" }>) => string | undefined;
   onClose: () => void;
+  /** Registers a new singer in the directory instead of editing one. The queue is not touched. */
+  adding?: boolean;
 }) {
   const [username, setUsername] = useState(singer.username);
   const [discordId, setDiscordId] = useState(singer.discordUserId ?? "");
@@ -211,17 +215,20 @@ export function EditSingerDialog({ singer, apply, onClose }: {
   function submit() {
     const pending = newAlias.trim() ? [...rows, { key: `n${added}`, text: newAlias }] : rows;
     const chosen = pending.find(({ key }) => key === shown) ?? (firstNicknameShows ? pending[0] : undefined);
-    const refused = apply({
-      type: "edit", id: singer.id, username, discordUserId: discordId, nickname: singer.nickname ?? "",
-      aliases: pending.map(({ text }) => text), displayAlias: chosen?.text ?? "", confirmed: true,
-    });
+    const aliases = pending.map(({ text }) => text);
+    const refused = adding ?
+      apply({ type: "register", id: singer.id, username, discordUserId: discordId, aliases, displayAlias: chosen?.text ?? "" }) :
+      apply({
+        type: "edit", id: singer.id, username, discordUserId: discordId, nickname: singer.nickname ?? "",
+        aliases, displayAlias: chosen?.text ?? "", confirmed: true,
+      });
     if (refused) setProblem(refused);
     else onClose();
   }
 
-  return <Dialog title={`Edit ${displayName(singer)}`} size="add" onDismiss={onClose} footer={<>
+  return <Dialog title={adding ? "Add singer to the directory" : `Edit ${displayName(singer)}`} size="add" onDismiss={onClose} footer={<>
     <button type="button" className="button" onClick={onClose}>Cancel</button>
-    <button type="submit" form={form} className="button button--primary">Save</button>
+    <button type="submit" form={form} className="button button--primary">{adding ? "Add singer" : "Save"}</button>
   </>}>
     <form id={form} onSubmit={(event) => { event.preventDefault(); submit(); }}>
       <label className="field">Discord username
@@ -233,10 +240,11 @@ export function EditSingerDialog({ singer, apply, onClose }: {
       </label>
       {replacingId && <Note tone="warning">Changing the Discord ID changes which account this singer is. Check it before saving.</Note>}
       <fieldset className="alias-editor">
-        <legend>Dashboard name, nicknames and aliases</legend>
+        <legend>Preferred name and aliases</legend>
         <label className="alias-row alias-row--username">
           <input type="radio" name={`${form}-shown`} checked={shown === ""} onChange={() => { setShown(""); setChoseUsername(true); }} />
-          <span>Show the username <span className="muted">@{username.trim().replace(/^@/, "") || singer.username}</span></span>
+          <span>Show the username <span className="muted">{(username.trim().replace(/^@/, "") || singer.username) && `@${username.trim().replace(/^@/, "") || singer.username}`}</span></span>
+          {shown === "" && <span className="badge">Preferred</span>}
         </label>
         {rows.map((row, index) => <div key={row.key} className="alias-row">
           <input type="radio" name={`${form}-shown`} checked={shown === row.key} disabled={!row.text.trim()}
@@ -244,11 +252,12 @@ export function EditSingerDialog({ singer, apply, onClose }: {
           <input value={row.text} maxLength={40} autoComplete="off" aria-label={`Alias ${index + 1}`}
             onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
             onChange={(event) => { const text = event.target.value; setRows((previous) => previous.map((r) => r.key === row.key ? { ...r, text } : r)); setProblem(""); }} />
+          {shown === row.key && <span className="badge">Preferred</span>}
           <button type="button" className="button button--quiet button--compact" aria-label={`Remove ${row.text.trim() || "alias " + (index + 1)}`}
             onClick={() => { setRows((previous) => previous.filter((r) => r.key !== row.key)); if (shown === row.key) setShown(""); setProblem(""); }}>Remove</button>
         </div>)}
         <div className="alias-add">
-          <input value={newAlias} maxLength={40} autoComplete="off" placeholder="Add a nickname or alias" aria-label="Add a nickname or alias"
+          <input value={newAlias} maxLength={40} autoComplete="off" placeholder="Add an alias" aria-label="Add an alias"
             onChange={(event) => { setNewAlias(event.target.value); setProblem(""); }}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;
@@ -259,7 +268,8 @@ export function EditSingerDialog({ singer, apply, onClose }: {
         </div>
       </fieldset>
     </form>
-    <p className="muted">Only the dashboard shows the chosen name. Announcements still mention the Discord ID, or the username without one.</p>
+    {adding && <p className="muted">This saves the singer in the directory only. Nobody is added to the queue.</p>}
+    <p className="muted">The dashboard and the group cast announcement show the chosen name. Now Playing and Next in Line still mention the Discord ID, or the username without one.</p>
     <div role="status">{problem && <Note tone="error">{problem}</Note>}</div>
   </Dialog>;
 }

@@ -132,9 +132,10 @@ describe("directory list (R-38, R-39)", () => {
 
   test("detects unsaved edits field by field", () => {
     const base = editValues(directory[0] as Singer);
-    expect(base).toEqual({ username: "alpha", discordId: "", nickname: "Ace", aliases: "Alpha#0001" });
+    // The chosen display name is part of the form now. This singer shows the username, so it starts empty.
+    expect(base).toEqual({ username: "alpha", discordId: "", nickname: "Ace", aliases: "Alpha#0001", displayAlias: "" });
     expect(sameValues(base, { ...base })).toBe(true);
-    for (const field of ["username", "discordId", "nickname", "aliases"] as const) {
+    for (const field of ["username", "discordId", "nickname", "aliases", "displayAlias"] as const) {
       expect(sameValues(base, { ...base, [field]: `${base[field]}x` })).toBe(false);
     }
   });

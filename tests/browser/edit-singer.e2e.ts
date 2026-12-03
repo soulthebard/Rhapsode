@@ -38,9 +38,9 @@ test("a singer's username, ID, aliases and dashboard name are edited together, w
   const dialog = await openEditor(page, "tidewright");
   await expect(dialog.getByRole("radio", { name: /^Show the username/ })).toBeChecked();
   await dialog.getByRole("textbox", { name: /Discord ID/ }).fill("323456789012345678");
-  await dialog.getByRole("textbox", { name: "Add a nickname or alias" }).fill("Captain Pancakes");
-  await dialog.getByRole("textbox", { name: "Add a nickname or alias" }).press("Enter");
-  await dialog.getByRole("textbox", { name: "Add a nickname or alias" }).fill("✨ Tide ✨");
+  await dialog.getByRole("textbox", { name: "Add an alias" }).fill("Captain Pancakes");
+  await dialog.getByRole("textbox", { name: "Add an alias" }).press("Enter");
+  await dialog.getByRole("textbox", { name: "Add an alias" }).fill("✨ Tide ✨");
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await dialog.getByRole("radio", { name: "Show Captain Pancakes on the dashboard" }).check();
   await dialog.getByRole("button", { name: "Save" }).click();
@@ -71,7 +71,7 @@ test("a singer's username, ID, aliases and dashboard name are edited together, w
   await expect(page.getByRole("list", { name: "Held singers" })).toContainText("Captain Pancakes");
   await expect(page.getByRole("list", { name: "Held singers" })).toContainText("@tidewright");
   await page.getByRole("button", { name: "Singers", exact: true }).click();
-  await expect(page.getByText("Shown on the dashboard: Captain Pancakes")).toBeVisible();
+  await expect(page.getByText("Preferred name: Captain Pancakes")).toBeVisible();
 });
 
 test("announcements keep mentioning the ID, or the username without one, whatever name is shown", async ({ page }) => {
@@ -83,13 +83,13 @@ test("announcements keep mentioning the ID, or the username without one, whateve
     await page.getByRole("menuitem", { name: "Edit singer…" }).click();
     return page.getByRole("dialog", { name: /^Edit / });
   })();
-  await current.getByRole("textbox", { name: "Add a nickname or alias" }).fill("The Boss");
-  await current.getByRole("textbox", { name: "Add a nickname or alias" }).press("Enter");
+  await current.getByRole("textbox", { name: "Add an alias" }).fill("The Boss");
+  await current.getByRole("textbox", { name: "Add an alias" }).press("Enter");
   await current.getByRole("radio", { name: "Show The Boss on the dashboard" }).check();
   await current.getByRole("button", { name: "Save" }).click();
   const next = await openEditor(page, "tidewright");
-  await next.getByRole("textbox", { name: "Add a nickname or alias" }).fill("Captain Pancakes");
-  await next.getByRole("textbox", { name: "Add a nickname or alias" }).press("Enter");
+  await next.getByRole("textbox", { name: "Add an alias" }).fill("Captain Pancakes");
+  await next.getByRole("textbox", { name: "Add an alias" }).press("Enter");
   await next.getByRole("radio", { name: "Show Captain Pancakes on the dashboard" }).check();
   await next.getByRole("button", { name: "Save" }).click();
   await expect(nowPlaying(page)).toContainText("The Boss");
@@ -99,8 +99,8 @@ test("announcements keep mentioning the ID, or the username without one, whateve
 test("casting finds a singer by an alias and shows the chosen name, with the username beside it", async ({ page }) => {
   await openSeededApp(page);
   const dialog = await openEditor(page, "tidewright");
-  await dialog.getByRole("textbox", { name: "Add a nickname or alias" }).fill("Captain Pancakes");
-  await dialog.getByRole("textbox", { name: "Add a nickname or alias" }).press("Enter");
+  await dialog.getByRole("textbox", { name: "Add an alias" }).fill("Captain Pancakes");
+  await dialog.getByRole("textbox", { name: "Add an alias" }).press("Enter");
   await dialog.getByRole("radio", { name: "Show Captain Pancakes on the dashboard" }).check();
   await dialog.getByRole("button", { name: "Save" }).click();
 
@@ -121,16 +121,16 @@ test("casting finds a singer by an alias and shows the chosen name, with the use
   await expect(chips).toContainText("@tidewright");
   await cast.getByRole("button", { name: "Save and copy cast" }).click();
   await expect(panel.getByLabel("Cast")).toContainText("Captain Pancakes");
-  // The announcement still names the account.
+  // The cast announcement says the chosen name, and mentions nobody.
   const copied = await page.evaluate(() => window.__clipboard.attempts.at(-1)?.text);
-  expect(copied).toBe("# Charybdis\n**Odysseus:** @tidewright");
+  expect(copied).toBe("# Charybdis\n**Odysseus:** Captain Pancakes");
 });
 
 test("going back to the username, renaming and removing aliases, and a username that is taken", async ({ page }) => {
   await openSeededApp(page);
   let dialog = await openEditor(page, "tidewright");
-  await dialog.getByRole("textbox", { name: "Add a nickname or alias" }).fill("Captain Pancakes");
-  await dialog.getByRole("textbox", { name: "Add a nickname or alias" }).press("Enter");
+  await dialog.getByRole("textbox", { name: "Add an alias" }).fill("Captain Pancakes");
+  await dialog.getByRole("textbox", { name: "Add an alias" }).press("Enter");
   await dialog.getByRole("radio", { name: "Show Captain Pancakes on the dashboard" }).check();
   await dialog.getByRole("button", { name: "Save" }).click();
 

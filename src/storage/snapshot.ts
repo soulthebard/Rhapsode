@@ -1,5 +1,6 @@
 import { identityKey, isDiscordUserId, normalizeAlias, normalizeUsername } from "../domain/identity";
 import { isTemplateLists } from "../domain/list-style";
+import { foldLegacyNicknames } from "../domain/legacy-nickname";
 import { catalogProblems, effectiveCatalog, searchKey } from "../domain/catalog";
 import { defaultTheme } from "../domain/model";
 import type {
@@ -287,7 +288,8 @@ export function decodeSnapshot(value: unknown): Snapshot {
     throw new SnapshotError("The selected Discord template is missing.");
   }
 
-  const directory = durable.directory;
+  // A nickname saved by an earlier build joins the singer's aliases here, unless that would be a cross-singer conflict.
+  const directory = foldLegacyNicknames(durable.directory);
   const singerIds = new Set(directory.map(({ id }) => id));
   const discordIds = directory.flatMap(({ discordUserId }) => discordUserId ? [discordUserId] : []);
   const usernames = new Set<string>();
@@ -333,7 +335,7 @@ export function decodeSnapshot(value: unknown): Snapshot {
   return {
     version: 7,
     session: { version: 2, queue: session.queue, performance: settled, performedSongIds: session.performedSongIds },
-    durable: { version: 7, directory, catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
+    durable: { version: 7, directory: directory as readonly Singer[], catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
   };
 }
 

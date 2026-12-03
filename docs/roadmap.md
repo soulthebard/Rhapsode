@@ -69,7 +69,7 @@ Scope:
 - Add session-scoped undo for queue operations.
 - Persist and restore the active session.
 - Confirm before New Session clears session-only state.
-- Add directory autocomplete, aliases, edit, merge, delete, optional nickname and ID, and collision handling.
+- Add directory autocomplete, aliases, edit, merge, delete, optional ID (the separate nickname was later folded into the aliases; see Phase 8A section 14), and collision handling.
 - Add versioned JSON backup and restore, storage recovery, and protection against competing tab writes.
 
 Acceptance criteria:
@@ -288,7 +288,7 @@ Acceptance criteria:
 
 This is the formal release.
 
-**Status (2026-12-02): feature freeze, Phase 8A complete, Phase 8B not begun.** The owner confirmed the Phase 7.1 checkpoint and sent the project directly from Phase 7.1 to Phase 8. The application is frozen for its initial public release: only concrete release-readiness defects within the approved scope may be fixed. Randomized casting is deferred to the post-release backlog, and there is no Phase 7.2. Discord roster import, embedded karaoke playback, celebration effects, artwork-derived palettes and the optional Phase 7 typography and Settings refinements stay unauthorized. The informal singing-session trial the owner ran is preliminary field feedback and not Phase 9.
+**Status (2026-12-02): feature freeze, Phase 8A complete (with six owner-approved pre-release corrections recorded in [phase-8a.md, section 14](phase-8a.md#14-pre-release-corrections-after-the-checkpoint-2026-12-02)), Phase 8B not begun.** The owner confirmed the Phase 7.1 checkpoint and sent the project directly from Phase 7.1 to Phase 8. The application is frozen for its initial public release: only concrete release-readiness defects within the approved scope may be fixed. Randomized casting is deferred to the post-release backlog, and there is no Phase 7.2. Discord roster import, embedded karaoke playback, celebration effects, artwork-derived palettes and the optional Phase 7 typography and Settings refinements stay unauthorized. The informal singing-session trial the owner ran is preliminary field feedback and not Phase 9.
 
 - **8A, release readiness (local, done):** repository and publication audit, deployment architecture, persistence and upgrade check, release documentation, and the organized verification backlog. See the [report](phase-8a.md) and the new [user guide](user-guide.md). No blocker was found. The owner then accepted the audit in principle and decided the points listed in the report's [section 11](phase-8a.md#11-decisions-and-what-remains-open). The final corrections made two usability changes inside the freeze (the default dashboard name and case-preserving nicknames), added a Settings link to the third-party notices, and recorded the rollback and recovery procedure. They are committed locally as `chore: prepare initial public release`. Nothing is pushed or deployed.
 - **8B, deployment and live verification (not begun):** the owner authorizes the push, and the [live checklist](phase-8a.md#10-recommended-live-verification-checklist) is run on the deployed site. The owner exports a full backup from the live app first. A bad deployment is fixed forward and never rolled back to an older build ([phase-8a.md section 6](phase-8a.md#6-persistence-upgrade-safety-and-recovery)). **GiraWheel retirement is not a prerequisite for the initial deployment.** It stays until the live `/wheel/` and a selection link are verified and the owner separately authorizes its retirement.

@@ -13,8 +13,8 @@ async function chooseAlias(page: Page) {
   await page.getByRole("button", { name: "Actions for tidewright" }).click();
   await page.getByRole("menuitem", { name: "Edit singer…" }).click();
   const dialog = page.getByRole("dialog", { name: /^Edit / });
-  await dialog.getByRole("textbox", { name: "Add a nickname or alias" }).fill("Captain Pancakes");
-  await dialog.getByRole("textbox", { name: "Add a nickname or alias" }).press("Enter");
+  await dialog.getByRole("textbox", { name: "Add an alias" }).fill("Captain Pancakes");
+  await dialog.getByRole("textbox", { name: "Add an alias" }).press("Enter");
   await dialog.getByRole("radio", { name: "Show Captain Pancakes on the dashboard" }).check();
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Singer updated.")).toBeVisible();

@@ -142,7 +142,7 @@ export function SettingsScreen({ settings, sections, saveDuration, saveTheme, sa
     <section className="card" id="application-data" aria-labelledby="data-heading">
       <h2 id="data-heading" tabIndex={-1} data-focus="application-data">Application data</h2>
       <p>A backup holds everything saved in this browser: the session, singer directory, templates, and settings.
-        It can contain usernames, Discord IDs, and nicknames. To hand over only the current queue, use Share session instead.</p>
+        It can contain usernames, Discord IDs, and aliases. To hand over only the current queue, use Share session instead.</p>
       <div className="button-row">
         <button type="button" className="button" onClick={exportBackup}>Export saved backup</button>
         <label className="button file-button">Restore JSON backup

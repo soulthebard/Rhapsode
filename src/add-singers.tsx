@@ -221,7 +221,7 @@ export function AddSingersDialog({ snapshot, draft, setDraft, add, onClose, goTo
     if (place?.where === "held") goToHeld(place.entryId);
     else if (place) setProblem(`${suggestion.singer.username} is already in the session: ${describePlace(place)}.`);
     else if (draft.nickname.trim()) {
-      setProblem(`${suggestion.singer.username} is already saved, so the nickname cannot be added here. Clear it, or add it as an alias in Singers.`);
+      setProblem(`${suggestion.singer.username} is already saved, so an alias cannot be added here. Clear it, or add it to this singer in Singers.`);
     } else addOne([toAddSinger({ singerId: suggestion.singer.id }, () => crypto.randomUUID())]);
   }
 
@@ -343,7 +343,7 @@ export function AddSingersDialog({ snapshot, draft, setDraft, add, onClose, goTo
             onClick={() => goToHeld(target.entryId)}>Return from holding</button>}
         </p>}
         <div className="field-pair">
-          <label className="field"><span>Nickname <span className="muted">(optional)</span></span>
+          <label className="field"><span>Alias <span className="muted">(optional, shown by default)</span></span>
             <input value={draft.nickname} autoComplete="off" spellCheck={false} aria-invalid={nicknameProblem ? true : undefined}
               aria-describedby={nicknameProblem ? `${listId}-nickname-problem` : undefined}
               onChange={(event) => { setDraft({ ...draft, nickname: event.target.value }); setProblem(""); setAttempted(false); }} />

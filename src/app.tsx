@@ -462,6 +462,9 @@ export function App() {
     } else if (command.type === "merge") {
       confirm("Merge these singers?", "Merge singers",
         `Merge ${label(command.sourceId)} into ${label(command.targetId)}? One directory record will remain. If both are queued, the earlier active position takes precedence, then the earlier held position. A merge cannot be undone.`);
+    } else if (command.type === "register") {
+      const added = result.snapshot.durable.directory.at(-1);
+      void save({ ...draft, success: `${added?.username ?? "The singer"} is saved in the directory. The queue is unchanged.` });
     } else {
       const previous = directory.find(({ id }) => id === command.id);
       if (previous?.discordUserId && previous.discordUserId !== command.discordUserId.trim() && !command.confirmed) {

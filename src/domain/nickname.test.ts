@@ -112,7 +112,7 @@ describe("a nickname entered with a new singer", () => {
   test("a saved singer cannot be given a nickname here, so nothing is silently dropped or rewritten", () => {
     const snapshot = withSinger("robert_h");
     const row = addOne(snapshot, "robert_h", "bobby.h");
-    expect(row).toMatchObject({ status: "attention", resolution: { kind: "invalid", message: expect.stringContaining("add it as an alias in Singers") } });
+    expect(row).toMatchObject({ status: "attention", resolution: { kind: "invalid", message: expect.stringContaining("add it to this singer in Singers") } });
   });
 
   test("an alias shared with another singer is the same ambiguity the directory already resolves by choice", () => {

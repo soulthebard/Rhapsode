@@ -1,10 +1,18 @@
-import { identityKey, isDiscordUserId, normalizeAlias, normalizeUsername } from "./identity";
+import { identityKey, isDiscordUserId, matchIdentity, normalizeAlias, normalizeUsername } from "./identity";
 import type { Queue, Singer, Snapshot } from "./model";
 import { abandonPerformance, replaceCastSinger } from "./performance";
 import { usernameConflict } from "./queue";
 import type { UndoEntry } from "./queue";
 
 export type DirectoryCommand =
+  /**
+   * Saves a new singer in the directory without adding them to the session. `id` is the new record's internal ID. The
+   * fields are the edit command's, and `displayAlias` follows the same rule: empty shows the username, an alias shows
+   * that alias, and absent shows the first alias when there is one, as for a singer added with a nickname.
+   */
+  | {
+      type: "register"; id: string; username: string; discordUserId: string; aliases: readonly string[]; displayAlias?: string;
+    }
   | {
       type: "edit"; id: string; username: string; discordUserId: string; nickname: string; aliases: readonly string[];
       /** One of the aliases, shown on the dashboard. Empty shows the username, and absent leaves it as it is. */
@@ -78,11 +86,52 @@ function replaceSinger(queue: Queue, sourceId: string, targetId?: string): Queue
   return { active: rewrite(queue.active), held: rewrite(queue.held) };
 }
 
+/**
+ * Registers a singer the same way adding one to the queue would, by the same rules: the username and ID are checked,
+ * a saved singer or an alias that already names this account is a duplicate, and aliases keep the manager's capitalization.
+ * Only the directory changes. The session, queue, timer, performance and undo history are the very same objects.
+ */
+function registerSinger(
+  snapshot: Snapshot, history: readonly UndoEntry[], command: Extract<DirectoryCommand, { type: "register" }>,
+): DirectoryResult {
+  const { directory } = snapshot.durable;
+  const reject = (message: string): DirectoryResult => ({ kind: "rejected", message });
+  const username = normalizeUsername(command.username);
+  if (!username) return reject("Enter a current Discord username. Put historical handles in Aliases.");
+  const discordUserId = command.discordUserId.trim();
+  if (discordUserId && !isDiscordUserId(discordUserId)) return reject("Enter a Discord ID using decimal digits.");
+  const aliases = aliasesFor(command.aliases, username);
+  if (!aliases) return reject("Enter one alias per line: 2–32 characters, without commas, quotes, @, < or >.");
+  if (!command.id.trim() || directory.some(({ id }) => id === command.id)) return reject("Try adding the singer again.");
+
+  const match = matchIdentity(directory, username, discordUserId || undefined);
+  if (match.kind === "match") {
+    return reject(`${singerLabel(match.singer)} is already saved. Edit that record instead of adding it again.`);
+  }
+  if (match.kind === "ambiguous") {
+    const names = directory.filter(({ id }) => match.singerIds.includes(id)).map(singerLabel);
+    return reject(`Identity conflicts with ${names.join("; ")}. Review those records before adding this singer.`);
+  }
+
+  const wanted = command.displayAlias === undefined ? aliases[0] : command.displayAlias.trim();
+  const shown = wanted ? aliasNamed(aliases, wanted) : undefined;
+  if (wanted && shown === undefined) return reject("Choose one of this singer’s aliases to show on the dashboard.");
+  const singer: Singer = {
+    id: command.id, username, ...(discordUserId ? { discordUserId } : {}),
+    ...(aliases.length ? { aliases } : {}), ...(shown !== undefined ? { displayAlias: shown } : {}),
+  };
+  return {
+    kind: "changed", history,
+    snapshot: { ...snapshot, durable: { ...snapshot.durable, directory: [...directory, singer] } },
+  };
+}
+
 export function changeDirectory(
   snapshot: Snapshot,
   history: readonly UndoEntry[],
   command: DirectoryCommand,
 ): DirectoryResult {
+  if (command.type === "register") return registerSinger(snapshot, history, command);
   const { directory } = snapshot.durable;
   const sourceId = command.type === "merge" ? command.sourceId : command.id;
   const source = directory.find((singer) => singer.id === sourceId);

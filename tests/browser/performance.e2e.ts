@@ -67,9 +67,11 @@ test("a group cast is saved, copied in the approved format, kept through Solo an
   const copied = (await clipboardAttempts(page)).map(({ text }) => text);
   expect(copied).toHaveLength(1);
   expect(copied[0]).toBe([
-    "# Full Speed Ahead", "**Odysseus:** <@100000000000000101>", "**Eurylochus:** @tidewright, <@100000000000000102>", "**Polites:** Unassigned",
-    "**Soldiers:** @tidewright, @a_guest", "**Narrator:** @a_guest",
+    // Names, not mentions: a server may limit mentions. Underscores are escaped so Markdown cannot italicize them.
+    "# Full Speed Ahead", "**Odysseus:** marrow.lark", "**Eurylochus:** tidewright, quill\\_ember", "**Polites:** Unassigned",
+    "**Soldiers:** tidewright, a\\_guest", "**Narrator:** a\\_guest",
   ].join("\n"));
+  expect(copied[0]).not.toMatch(/<@|@/);
   // A guest joins the directory, not the queue.
   await expectQueue(page, { current: "marrow.lark", waiting: ["tidewright", "quill_ember", "novaharp", "brinecaller"], held: ["harbor.hymn"] });
 
@@ -183,6 +185,24 @@ test("a custom song from the catalog can be chosen, and a bundled song's roles c
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
+test("searching a character's name lists the song of that name first, and the keyboard and Confirm song still choose explicitly", async ({ page }) => {
+  await openSeededApp(page);
+  const search = panel(page).getByRole("combobox", { name: "Search songs" });
+  await search.fill("Odysseus");
+  const options = panel(page).getByRole("option");
+  // The song titled Odysseus leads. Songs that only have the role follow in the catalog's order.
+  await expect(options.first()).toContainText("Odysseus");
+  await expect(options.first()).toContainText("Ithaca Saga");
+  expect(await options.count()).toBeGreaterThan(3);
+  const first = await options.first().getAttribute("id");
+  await expect(search).toHaveAttribute("aria-activedescendant", first as string);
+  // Enter picks the highlighted song as a candidate only. Nothing is committed until Confirm song.
+  await search.press("Enter");
+  await expect(panel(page).locator('[data-candidate="true"]')).toContainText("Odysseus");
+  await panel(page).getByRole("button", { name: "Confirm song" }).click();
+  await expect(panel(page).getByText("Odysseus", { exact: true })).toBeVisible();
+});
+
 test("browsing, searching, filtering and cancelling change nothing, and confirming a different song clears the cast and starts Solo", async ({ page }) => {
   await openSeededApp(page);
   await chooseSong(page, "full speed", "Full Speed Ahead");
@@ -269,7 +289,7 @@ test("performance-specific roles are renamed and removed in the casting dialog, 
   await expectMode(panel(page), "Group");
   expect((await clipboardAttempts(page)).at(-1)?.text).toBe([
     "# Full Speed Ahead", "**Odysseus:** Unassigned", "**Eurylochus:** Unassigned", "**Polites:** Unassigned", "**Soldiers:** Unassigned",
-    "**Prompter:** @tidewright, <@100000000000000102>",
+    "**Prompter:** tidewright, quill\\_ember",
   ].join("\n"));
 
   // Reopened, the renamed role is the one that was kept, and a name clash is refused.
