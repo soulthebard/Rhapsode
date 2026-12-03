@@ -193,11 +193,16 @@ export function EditSingerDialog({ singer, apply, onClose }: {
   const [added, setAdded] = useState(0);
   const [newAlias, setNewAlias] = useState("");
   const [problem, setProblem] = useState("");
+  const [choseUsername, setChoseUsername] = useState(false);
   const form = `edit-${singer.id}`;
   const replacingId = singer.discordUserId !== undefined && discordId.trim() !== singer.discordUserId;
+  // The first nickname a singer gets is shown by default. That is only offered where there was nothing to choose from, so
+  // a saved preference for the username is never overridden, and choosing the username here keeps it.
+  const firstNicknameShows = (singer.aliases ?? []).length === 0 && !choseUsername && shown === "";
 
   const addRow = (text: string) => {
     setRows((previous) => [...previous, { key: `n${added}`, text }]);
+    if (firstNicknameShows && rows.length === 0) setShown(`n${added}`);
     setAdded(added + 1);
     setNewAlias("");
     setProblem("");
@@ -205,7 +210,7 @@ export function EditSingerDialog({ singer, apply, onClose }: {
 
   function submit() {
     const pending = newAlias.trim() ? [...rows, { key: `n${added}`, text: newAlias }] : rows;
-    const chosen = pending.find(({ key }) => key === shown);
+    const chosen = pending.find(({ key }) => key === shown) ?? (firstNicknameShows ? pending[0] : undefined);
     const refused = apply({
       type: "edit", id: singer.id, username, discordUserId: discordId, nickname: singer.nickname ?? "",
       aliases: pending.map(({ text }) => text), displayAlias: chosen?.text ?? "", confirmed: true,
@@ -230,7 +235,7 @@ export function EditSingerDialog({ singer, apply, onClose }: {
       <fieldset className="alias-editor">
         <legend>Dashboard name, nicknames and aliases</legend>
         <label className="alias-row alias-row--username">
-          <input type="radio" name={`${form}-shown`} checked={shown === ""} onChange={() => setShown("")} />
+          <input type="radio" name={`${form}-shown`} checked={shown === ""} onChange={() => { setShown(""); setChoseUsername(true); }} />
           <span>Show the username <span className="muted">@{username.trim().replace(/^@/, "") || singer.username}</span></span>
         </label>
         {rows.map((row, index) => <div key={row.key} className="alias-row">

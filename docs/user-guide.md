@@ -1,0 +1,107 @@
+# Rhapsode user guide
+
+A short guide for singing-queue managers. For how the project is built and verified, start with the [README](../README.md).
+
+Rhapsode is an independent tool. It is not an official product of EPIC, ILIUM or Discord, and it is not affiliated with or endorsed by them or by the owners of any music or characters it names. It does not connect to Discord.
+
+## What Rhapsode does
+
+Rhapsode is a dashboard for one person running a singing queue in a Discord voice channel. It keeps the queue, tells you who is up and who is next, writes the queue announcement you paste into Discord, helps you pick a song and cast a group performance, and has a song wheel for choosing a song. Participants keep using Discord as usual. Nothing happens in Discord unless you paste it there yourself.
+
+## Open it
+
+Use <https://soulthebard.github.io/Rhapsode/> in a current desktop browser. There is nothing to install and no account. The song wheel also has its own public page, <https://soulthebard.github.io/Rhapsode/wheel/>, which anyone can open.
+
+Rhapsode saves in your browser as you work. See [where your data lives](#where-your-data-lives) before you rely on it.
+
+## Manage a queue
+
+- **Add singer** adds one singer, or **Several** at once from a pasted list.
+- The singer at the top is **Now playing**, and **Next in line** is shown beside them.
+- **Advance** moves to the next singer. **Skip** moves the current singer to the bottom or to Holding. **Hold** puts them in Holding, a list for singers who are away, and **Return** brings them back. **Boot** removes a singer from the session. **Remove after turn** removes them once their turn ends.
+- Drag a singer to reorder, or use the menu on a row for the same change from the keyboard.
+- **Undo** reverses the last queue change. It lasts until the page is reloaded or closed.
+- The **readiness timer** counts down to a deadline you can start for Now playing. When it runs out it only tells you. It never removes anyone.
+- **Session options** has **Clear queue…** and **New session…**, each with a confirmation.
+
+## Add and recognize singers
+
+Discord usernames are the main way a singer is shown. A singer can also have a saved Discord ID, a nickname and aliases, which help Rhapsode recognize the same person again. Rhapsode keeps a **Directory** of singers across sessions. When you type a name it suggests matches, and it asks before it treats two names as one person. A Discord ID is the one thing it treats as certain, so add it when you have it. It is optional, and the app works without it.
+
+**Nicknames.** The Add singer form has an optional **Nickname**. When you give a new singer one, the queue shows it as their name, with their `@username` in small type beside it. With no nickname, the queue shows the Discord username. To show the username instead, open the singer's **⋯** menu, choose **Edit singer…**, and pick **Show the username**. In the same dialog you can add more nicknames and aliases and choose which one the queue shows. Singers saved before this change keep showing what they showed. The announcement is not affected: it always uses a Discord ID mention or the Discord username, never a nickname.
+
+A nickname keeps the capitalization you type, so `Soul the Bard` stays that way in the queue, in the Directory, in a backup and when you restore it. Searching and matching ignore capitalization. Typing `soul the bard` finds the same singer, and a nickname that repeats another only by capitalization counts as a repeat, so it cannot create a second record. You can change a nickname's capitalization alone, for example `athena` to `Athena`. Discord usernames are always lower case, as Discord stores them. Nicknames saved earlier in lower case stay as they were, because Rhapsode does not guess at what was typed.
+
+## Copy the Discord announcement
+
+The preview shows the exact text before you copy it. **Copy** copies it. **Advance & Copy** moves to the next singer and copies the new announcement in one step. If the copy fails, **Retry copy** uses the same announcement. **Edit template** changes the wording.
+
+Now playing and Next in line mention the singer by Discord ID when one is saved, and by `@username` when not. Nobody else is mentioned. Whether a pasted mention notifies the person depends on the Discord client. Rhapsode cannot tell you that. If you already post a queue announcement, **Import Discord announcement…** under Session options can turn it into a template.
+
+## Choose a song and cast a group
+
+The Song panel holds the bundled song catalog. Choose a song for Now playing, then mark the performance **Solo** or **Group**. For a group, **Cast** opens a dialog where you assign singers to the song's roles, and the cast can be copied into the announcement. Songs, sections and roles can be edited in **Songs**. The catalog is a working baseline and has not been checked against an authoritative source.
+
+## The song wheel: Spin and Pick 3
+
+Open **Song wheel** from the Song panel.
+
+- **Spin** picks one song. Every spin lasts three seconds.
+- **Pick 3** draws three different songs, shown as three darts landing on the wheel and as a numbered list. Settings has a speed (Deliberate by default) and a motion choice (Follow system by default). Reduced motion and No animation show the result without the throwing.
+- **Filters** choose which songs are on the wheel. **Link to this selection** gives a link to the public wheel with those songs.
+- The wheel's sound has a few tick styles and a mute button. Both are saved on this device.
+
+The public wheel is a separate page. It never reads or shows your queue.
+
+## Share a session
+
+**Share session** in the header makes a link or a file of the current session, so another manager can take over. **Copy session link** copies the link, and **Export session file** saves the file. The other manager reviews the session before it replaces theirs, and **Session options** then **Import session file…** opens a file.
+
+A link holds the session in its address, so anyone who has the link can read the usernames and Discord IDs in it. The link opens at the address it was made on. It carries the session only, not your directory, templates or settings. For those, use a backup.
+
+## Back up and restore
+
+In **Settings**, under Application data, **Export saved backup** writes a JSON file of everything Rhapsode has saved: the session, directory, templates, songs and settings. **Restore JSON backup** reads one back. It replaces what is saved at that address, after a confirmation. A backup contains Discord usernames and IDs, so keep the file private.
+
+Device preferences, such as the wheel's tick sound and Pick 3 speed, belong to the device and are not in a backup.
+
+## Where your data lives
+
+Rhapsode has no server and no account. Everything is saved in your browser, on your computer, for one browser profile and one web address.
+
+- A different browser, a private window, another computer or a cleared browser profile starts empty.
+- The hosted address and a local copy run with `npm run dev` are different addresses, so each has its own data.
+- Clearing site data or browsing data for the site deletes it, with no copy elsewhere.
+- Anyone using your browser profile can open it.
+- Other pages published under `soulthebard.github.io` share this browser storage. Rhapsode keeps its own named data there, but do not publish other projects at that address if that matters to you.
+- Export a backup before you clear data, switch browsers, or try anything you are unsure about.
+
+### Moving data you saved locally to the hosted app
+
+1. At the address where the data is, open **Settings** and choose **Export saved backup**.
+2. Open <https://soulthebard.github.io/Rhapsode/>, then **Settings**, then choose **Restore JSON backup** and pick that file.
+3. Check the confirmation, then choose **Replace saved data**. It replaces everything saved at the hosted address.
+4. Keep the original data and the file until the hosted copy looks right.
+
+Updates to the hosted app keep what you saved there. The app reads saved data from earlier versions.
+
+### If an update ever misbehaves
+
+- **Export a backup first**, from **Settings**, whenever the app opens. Keep the file somewhere safe. This is the copy that matters.
+- **Do not clear the site's data or your browser profile as a fix.** That deletes the only copy of what you saved. A misbehaving update does not remove saved data, and it stays in the browser until you remove it.
+- **A newer version saves its data in a newer format, and an older copy of the app cannot open it.** An older copy then shows **Recover saved data** instead of the dashboard. Your data is still there, unchanged, and opens again when a current version is served. This is why the fix for a bad update is a corrected newer version, and not a return to an older one. **On that screen, do not choose Reset unreadable data, and do not restore a backup,** because each replaces what is saved. **Export raw recovery data** is safe if you want a copy. Wait for the correction, then reload the app.
+- **To move to a corrected version or another address,** use **Restore JSON backup** in the corrected app. It reads backups made by earlier versions.
+- If the app will not open at all and you have no backup, ask for help before you change anything.
+
+## Browser support and known limits
+
+- **Tested:** current Chromium (the engine of Chrome and Edge) on Windows. That is the only engine the project has run.
+- **Not tested:** Firefox, Safari, phones, tablets, other operating systems, and screen readers. They may work, and they have not been checked. Copying needs a secure (HTTPS) address, which the hosted address is.
+- The layout is designed for a desktop window about half a screen wide. It is usable on narrow windows, but it is a desktop tool.
+- No claim is made that Rhapsode meets any accessibility standard. Keyboard use and text scaling were checked in Chromium, and a screen-reader walkthrough has not been done.
+- How a copied announcement and its mentions behave in Discord has been tried by the owner on a limited basis and is not verified across Discord clients.
+- Sound and the browser's own fullscreen behavior are checked in Chromium only.
+
+## Report a problem
+
+Open an issue at <https://github.com/soulthebard/Rhapsode/issues>. Say what you did, what you expected, what happened, and your browser and device. **Do not attach a backup, a session file or a session link, or post real usernames or Discord IDs.** Describe the problem with invented names instead.

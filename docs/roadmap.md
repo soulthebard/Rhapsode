@@ -12,11 +12,11 @@ This is the canonical development roadmap, adopted by the project owner on 2026-
 | 4 | Dashboard implementation | Complete |
 | 4.1 | Discord template and queue importer | Complete |
 | 4.5 | Optional early preview deployment | Complete. Live at [soulthebard.github.io/Rhapsode](https://soulthebard.github.io/Rhapsode/) |
-| 5 | Song catalog and character casting | Planned |
-| 6 | Embedded and standalone song wheels | Planned. Major feature completion |
+| 5 | Song catalog and character casting | Complete. In the live early preview ([record](phase-5.md)) |
+| 6 | Embedded and standalone song wheels | Complete and approved (with Phase 6.1, Clear Queue), closed at a local checkpoint. Not yet on the live site ([record](phase-6.md)) |
 | 7 | Visual identity and adaptive themes | Complete and finally approved (2026-12-02): technical acceptance and the Design Lab's final visual approval ([Handoff 02](handoff-02.md), [02.1](handoff-02.1.md)). Local checkpoint only, not pushed or deployed |
-| 7.1 | Wheel presentation enhancements | Approved and queued, not started: it begins only after the owner confirms the Phase 7 checkpoint. See [the specification](phase-7.1.md) |
-| 8 | Release verification and official deployment | Planned. Formal release |
+| 7.1 | Wheel presentation enhancements | Complete and finally approved (2026-12-02), closed at the local checkpoint `167e4e2`. Phase 7.2 is **not** planned: randomized casting moved to the post-release backlog. See [the record](phase-7.1.md) |
+| 8 | Release verification and official deployment | **In progress. Feature freeze since 2026-12-02.** Phase 8A (release readiness, local) is done, with its final corrections, at the local checkpoint `chore: prepare initial public release` ([phase-8a.md](phase-8a.md)). Phase 8B (deploy and verify live) needs the owner's explicit authorization. Formal release |
 | 9 | Real-world testing and refinement | Planned |
 
 ## Design handoffs
@@ -287,6 +287,11 @@ Acceptance criteria:
 ## Phase 8 — Release verification and official deployment
 
 This is the formal release.
+
+**Status (2026-12-02): feature freeze, Phase 8A complete, Phase 8B not begun.** The owner confirmed the Phase 7.1 checkpoint and sent the project directly from Phase 7.1 to Phase 8. The application is frozen for its initial public release: only concrete release-readiness defects within the approved scope may be fixed. Randomized casting is deferred to the post-release backlog, and there is no Phase 7.2. Discord roster import, embedded karaoke playback, celebration effects, artwork-derived palettes and the optional Phase 7 typography and Settings refinements stay unauthorized. The informal singing-session trial the owner ran is preliminary field feedback and not Phase 9.
+
+- **8A, release readiness (local, done):** repository and publication audit, deployment architecture, persistence and upgrade check, release documentation, and the organized verification backlog. See the [report](phase-8a.md) and the new [user guide](user-guide.md). No blocker was found. The owner then accepted the audit in principle and decided the points listed in the report's [section 11](phase-8a.md#11-decisions-and-what-remains-open). The final corrections made two usability changes inside the freeze (the default dashboard name and case-preserving nicknames), added a Settings link to the third-party notices, and recorded the rollback and recovery procedure. They are committed locally as `chore: prepare initial public release`. Nothing is pushed or deployed.
+- **8B, deployment and live verification (not begun):** the owner authorizes the push, and the [live checklist](phase-8a.md#10-recommended-live-verification-checklist) is run on the deployed site. The owner exports a full backup from the live app first. A bad deployment is fixed forward and never rolled back to an older build ([phase-8a.md section 6](phase-8a.md#6-persistence-upgrade-safety-and-recovery)). **GiraWheel retirement is not a prerequisite for the initial deployment.** It stays until the live `/wheel/` and a selection link are verified and the owner separately authorizes its retirement.
 
 Scope:
 

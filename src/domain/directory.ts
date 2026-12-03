@@ -34,20 +34,32 @@ export function singerLabel(singer: Singer) {
     .filter(Boolean).join(" · ");
 }
 
+/**
+ * The aliases to save, each as the manager wrote it. A name that repeats another in different capitalization is one
+ * name, and the first is kept. An alias identical to the username adds nothing and is left out, but one that differs
+ * only by capitalization is kept, because it is how the manager wants the name shown.
+ */
 function aliasesFor(aliases: readonly string[], username: string) {
-  const seen = new Set([username]);
+  const seen = new Set<string>();
   const result: string[] = [];
   for (const input of aliases) {
     if (!input.trim()) continue;
     const alias = normalizeAlias(input);
     if (!alias) return undefined;
-    const key = alias.toLowerCase();
+    if (alias === username) continue;
+    const key = identityKey(alias) as string;
     if (!seen.has(key)) {
       result.push(alias);
       seen.add(key);
     }
   }
   return result;
+}
+
+/** The saved alias that is the same name as `text`, ignoring capitalization. */
+function aliasNamed(aliases: readonly string[], text: string | undefined) {
+  const key = text === undefined ? undefined : identityKey(text);
+  return key === undefined ? undefined : aliases.find((alias) => identityKey(alias) === key);
 }
 
 // Retain the earlier active entry, or the earlier held entry when both are held. A removal mark on either entry
@@ -96,16 +108,17 @@ export function changeDirectory(
     if (nickname.length > 32 || /\p{C}/u.test(nickname)) return reject("Use up to 32 printable characters for the nickname.");
     const aliases = aliasesFor(command.aliases, username);
     if (!aliases) return reject("Enter one alias per line: 2–32 characters, without commas, quotes, @, < or >.");
-    // The alias chosen for the dashboard must be one of the aliases that remain.
+    // The alias chosen for the dashboard must be one of the aliases that remain. It follows its alias through a change
+    // of capitalization, and is saved in the capitalization of that alias.
     const wanted = command.displayAlias === undefined ? source.displayAlias : command.displayAlias.trim();
-    const shown = wanted ? normalizeAlias(wanted) : undefined;
-    if (wanted && (shown === undefined || !aliases.includes(shown))) {
-      if (command.displayAlias !== undefined) return reject("Choose one of this singer’s aliases to show on the dashboard.");
+    const shown = wanted ? aliasNamed(aliases, wanted) : undefined;
+    if (wanted && shown === undefined && command.displayAlias !== undefined) {
+      return reject("Choose one of this singer’s aliases to show on the dashboard.");
     }
     const edited: Singer = {
       id: sourceId, username, aliases,
       ...(discordUserId ? { discordUserId } : {}), ...(nickname ? { nickname } : {}),
-      ...(shown !== undefined && aliases.includes(shown) ? { displayAlias: shown } : {}),
+      ...(shown !== undefined ? { displayAlias: shown } : {}),
     };
     if (username !== source.username || discordUserId !== (source.discordUserId ?? "")) {
       const exact = discordUserId && directory.find((record) =>

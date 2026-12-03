@@ -163,7 +163,8 @@ export function SettingsScreen({ settings, sections, saveDuration, saveTheme, sa
         transfers the included information to its recipient.</p>
       <p className="muted">Fonts: Marcellus and IBM Plex Sans, under the SIL Open Font License 1.1.{" "}
         <a href="licenses/Marcellus-OFL.txt" target="_blank" rel="noreferrer">Marcellus license</a>{" · "}
-        <a href="licenses/IBM-Plex-Sans-OFL.txt" target="_blank" rel="noreferrer">IBM Plex Sans license</a></p>
+        <a href="licenses/IBM-Plex-Sans-OFL.txt" target="_blank" rel="noreferrer">IBM Plex Sans license</a>{" · "}
+        <a href="licenses/THIRD-PARTY-NOTICES.txt" target="_blank" rel="noreferrer">Third-party notices</a></p>
     </section>
   </div>;
 }

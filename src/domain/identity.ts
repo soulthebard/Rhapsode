@@ -28,13 +28,15 @@ function displayName(alias: string): string | undefined {
 }
 
 /**
- * What an alias is saved as. A Discord username and a legacy Name#1234 handle are read exactly as they always were,
- * so every alias saved earlier is still valid and unchanged. Anything else that is a sensible display name is
- * accepted as free-form text.
+ * What an alias is saved as. A name shaped like a Discord username and a legacy Name#1234 handle are valid as they
+ * always were, so every alias saved earlier is still valid and unchanged. Anything else that is a sensible display name
+ * is accepted as free-form text. The capitalization the manager typed is kept in every case. Comparing is separate:
+ * identityKey folds the case, so "Athena" and "athena" are the same name to a search, a duplicate check and a conflict
+ * check, but each is shown as it was written. (An alias saved before this keeps the lower case it was saved in.)
  */
 export function normalizeAlias(input: string): string | undefined {
   const alias = input.trim().replace(/^@/, "");
-  return normalizeUsername(input) ??
+  return normalizeUsername(input) !== undefined ? alias :
     (/^[^@#\p{C}]{2,32}#[0-9]{4}$/u.test(alias) ? alias : displayName(alias));
 }
 

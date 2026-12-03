@@ -85,7 +85,7 @@ describe("clearing the queue", () => {
     ]));
     const after = step(clear(added)).snapshot;
     expect(after.durable.directory).toEqual(added.snapshot.durable.directory);
-    expect(after.durable.directory[0]?.aliases).toEqual(["lark"]);
+    expect(after.durable.directory[0]?.aliases).toEqual(["Lark"]);
     // They can be added again, matching the same record, once the queue is clear.
     const again = step(addToSession(after, [], [{ entryId: "e2", newSingerId: "s2", username: "marrow.lark" }]));
     expect(again.snapshot.durable.directory).toHaveLength(1);

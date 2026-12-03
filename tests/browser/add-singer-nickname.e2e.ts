@@ -111,7 +111,8 @@ test("nicknames with spaces, accents and emoji are accepted, and work in autocom
   await dialog.getByRole("combobox", { name: "Username (the @)" }).fill("");
   await dialog.getByRole("button", { name: "Close" }).click();
   for (const name of ["soul_the_bard", "athena_fan", "real_od"]) {
-    await page.getByRole("button", { name: `Actions for ${name}` }).click();
+    // A new singer's nickname is the name shown, so the menu is named for it, with the username in parentheses.
+    await page.getByRole("button", { name: new RegExp(`^Actions for .+ \\(@${name}\\)$`) }).click();
     await page.getByRole("menuitem", { name: "Boot from session" }).click();
   }
   const again = await openAdd(page);
@@ -146,4 +147,77 @@ test("nicknames with spaces, accents and emoji are accepted, and work in autocom
   await cast.getByRole("button", { name: "Cancel" }).click();
   const after = (await savedRecord(page)).snapshot as unknown as { durable: { directory: unknown[] } };
   expect(after.durable.directory.length).toBe(saved.durable.directory.length);
+});
+
+test("a new singer's nickname is the name shown by default, the username is the fallback, and the announcement does not change", async ({ page }) => {
+  await openSeededApp(page);
+  const announcement = async () => {
+    await page.getByRole("button", { name: "Expand preview" }).click();
+    const preview = page.getByRole("dialog", { name: "Announcement preview" });
+    const text = await preview.getByRole("textbox", { name: "Complete announcement text", includeHidden: true }).inputValue();
+    await preview.getByRole("button", { name: "Close" }).click();
+    return text;
+  };
+  const before = await announcement();
+  const dialog = await openAdd(page);
+  await dialog.getByRole("combobox", { name: "Username (the @)" }).fill("robert_hale");
+  await dialog.getByRole("textbox", { name: /Nickname/ }).fill("Bobby H");
+  await dialog.getByRole("button", { name: "Add singer" }).click();
+  await dialog.getByRole("combobox", { name: "Username (the @)" }).fill("plain_person");
+  await dialog.getByRole("button", { name: "Add singer" }).click();
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  const waiting = page.getByRole("list", { name: "Waiting singers" });
+  const nicknamed = waiting.getByRole("listitem").filter({ hasText: "@robert_hale" });
+  await expect(nicknamed).toContainText("Bobby H");
+  await expect(waiting.getByRole("listitem").filter({ hasText: "plain_person" })).not.toContainText("@plain_person");
+  const saved = (await savedRecord(page)).snapshot as unknown as { durable: { directory: { username: string; aliases?: string[]; displayAlias?: string }[] } };
+  expect(saved.durable.directory.find(({ username }) => username === "robert_hale")).toMatchObject({ aliases: ["Bobby H"], displayAlias: "Bobby H" });
+  expect(saved.durable.directory.find(({ username }) => username === "plain_person")).not.toHaveProperty("displayAlias");
+  // The announcement is built from the Discord username or ID, never the nickname, and adding singers behind the
+  // current Next in Line does not change it. The domain tests cover a nicknamed singer who is Now Playing or Next.
+  const after = await announcement();
+  expect(after).not.toContain("Bobby H");
+  expect(after.split("\n")[0]).toBe(before.split("\n")[0]);
+
+  // The option to prefer the actual username is still there, and is kept.
+  await page.getByRole("button", { name: /^Actions for Bobby H/ }).click();
+  await page.getByRole("menuitem", { name: "Edit singer…" }).click();
+  const edit = page.getByRole("dialog", { name: /^Edit Bobby H/ });
+  await expect(edit.getByRole("radio", { name: "Show Bobby H on the dashboard" })).toBeChecked();
+  await edit.getByRole("radio", { name: /Show the username/ }).check();
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Singer updated.")).toBeVisible();
+  await expect(waiting.getByRole("listitem").filter({ hasText: "robert_hale" })).not.toContainText("Bobby H");
+  expect((await savedRecord(page)).snapshot.durable.directory.find(({ username }) => username === "robert_hale")).not.toHaveProperty("displayAlias");
+});
+
+test("nicknames keep the capitalization typed, and a capitalization-only edit is allowed", async ({ page }) => {
+  await openSeededApp(page);
+  const dialog = await openAdd(page);
+  await dialog.getByRole("combobox", { name: "Username (the @)" }).fill("athena_fan");
+  await dialog.getByRole("textbox", { name: /Nickname/ }).fill("Athena");
+  await dialog.getByRole("button", { name: "Add singer" }).click();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  const directory = async () => ((await savedRecord(page)).snapshot as unknown as { durable: { directory: { username: string; aliases?: string[]; displayAlias?: string }[] } })
+    .durable.directory.find(({ username }) => username === "athena_fan");
+  expect(await directory()).toMatchObject({ aliases: ["Athena"], displayAlias: "Athena" });
+  await expect(page.getByRole("list", { name: "Waiting singers" })).toContainText("Athena");
+
+  // Typing it in other capitalizations finds the same singer in autocomplete, so there is never a second record.
+  await page.getByRole("button", { name: "Add singer" }).click();
+  const add = page.getByRole("dialog", { name: "Add singers" });
+  await add.getByRole("combobox", { name: "Username (the @)" }).fill("ATHENA");
+  await expect(add.getByRole("option", { name: /athena_fan/ })).toBeVisible();
+  await expect(add.getByRole("option")).toHaveCount(1);
+  await add.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: /^Actions for Athena/ }).click();
+  await page.getByRole("menuitem", { name: "Edit singer…" }).click();
+  const edit = page.getByRole("dialog", { name: /^Edit Athena/ });
+  await edit.getByRole("textbox", { name: "Alias 1" }).fill("ATHENA");
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Singer updated.")).toBeVisible();
+  expect(await directory()).toMatchObject({ aliases: ["ATHENA"], displayAlias: "ATHENA" });
+  await expect(page.getByRole("list", { name: "Waiting singers" })).toContainText("ATHENA");
 });

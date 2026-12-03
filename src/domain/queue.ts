@@ -110,13 +110,15 @@ function prepareAdd(
       if (directory.some((record) => record.id === input.newSingerId)) {
         return { code: "duplicate-singer-id" };
       }
-      // The same rule as aliases in the directory. An alias that only repeats the username adds nothing.
+      // The same rule as aliases in the directory: kept as written, and one identical to the username adds nothing.
+      // One that differs from the username only by capitalization is kept. A new singer's nickname is the name the
+      // dashboard shows by default, and the username is shown beside it. The manager can choose the username later.
       const aliasInput = input.alias?.trim();
       const alias = aliasInput ? normalizeAlias(aliasInput) : undefined;
       if (aliasInput && alias === undefined) return { code: "invalid-alias" };
       newSinger = {
         id: input.newSingerId, username, ...(discordUserId ? { discordUserId } : {}),
-        ...(alias !== undefined && identityKey(alias) !== username ? { aliases: [alias] } : {}),
+        ...(alias !== undefined && alias !== username ? { aliases: [alias], displayAlias: alias } : {}),
       };
       singer = newSinger;
     }

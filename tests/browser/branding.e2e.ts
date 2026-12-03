@@ -105,3 +105,19 @@ test("the mark stays the same lyre across light and dark, and the icon links do 
   expect(await page.evaluate(() => document.documentElement.dataset.appearance)).toBe("light");
   expect({ d: await lyre.getAttribute("d"), links: await iconLinks(page) }).toEqual(before);
 });
+
+test("Settings links the font licenses and the third-party notices, and every linked file is served", async ({ page }) => {
+  await openApp(page);
+  await goToSettings(page);
+  const about = page.getByRole("region", { name: "About" });
+  const links = await about.getByRole("link").evaluateAll((all) => all.map((a) => ({ text: a.textContent, href: (a as HTMLAnchorElement).href })));
+  expect(links.map(({ text }) => text)).toEqual(["Marcellus license", "IBM Plex Sans license", "Third-party notices"]);
+  for (const { href } of links) {
+    const response = await page.request.get(href);
+    expect(response.status(), href).toBe(200);
+    expect(await response.text(), href).toMatch(/SIL OPEN FONT LICENSE|Open Font License|MIT License/i);
+  }
+  const notices = await (await page.request.get(links[2]!.href)).text();
+  for (const name of ["react 19", "react-dom 19", "scheduler 0", "IBM Plex Sans", "Marcellus"]) expect(notices).toContain(name);
+  expect(notices).toMatch(/not\s+affiliated/);
+});

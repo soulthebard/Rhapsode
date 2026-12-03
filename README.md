@@ -4,26 +4,27 @@ Rhapsode is a lightweight, local-first dashboard for singing VC queue managers i
 
 Participants continue to interact through Discord. Rhapsode is a manager-facing utility and does not automate a normal Discord user account.
 
+## What it is
+
+**To use Rhapsode, read the [user guide](docs/user-guide.md).** It covers the queue, singers, Discord announcements, song selection and casting, the song wheel, session sharing, backup and restore, where your data lives, browser support and how to report a problem.
+
+- **Hosted application:** <https://soulthebard.github.io/Rhapsode/>
+- **Public song wheel:** <https://soulthebard.github.io/Rhapsode/wheel/>
+- **Public repository and issues:** <https://github.com/soulthebard/Rhapsode>
+
 ## Project status
 
-Phases 0–4.1 are approved. Phase 4.1 is the Discord announcement importer, described below. Phase 4, the dashboard from [design Handoff 01](docs/ui-ux.md) with the [Handoff 01.1 refinements](docs/handoff-01.1.md), received [formal visual approval](docs/phase-4.md#formal-approval) on 2026-12-01. That approval is not a WCAG conformance claim or a statement of release readiness. An [early preview](#early-preview) is live, and it is not version 1.0. [Outstanding checks](docs/backlog.md) remain. The current build includes the queue dashboard, single and bulk singer entry, singer directory, local persistence, JSON backup and restore, Discord Markdown export, readiness timer, and session handoffs. Saved data belongs to the current browser profile and site address. Export a backup before switching browsers or site addresses.
+The application is feature-complete for its first public release and is under a feature freeze (Phase 8, release verification and deployment). Phases 0 to 7.1 are approved and closed, and the roadmap's next step is [Phase 8](docs/roadmap.md#phase-8--release-verification-and-official-deployment). The current build has the queue dashboard, singer entry and directory, Discord announcement export and import, the readiness timer, session handoffs, the song catalog with solo and group casting, the song wheel (Spin and Pick 3) and a public wheel page, themes and palettes, and backup and restore. Approval of a design is not a WCAG conformance claim or a statement that every release check is done. [Outstanding checks](docs/backlog.md) and the [Phase 8A readiness report](docs/phase-8a.md) say what is verified and what is not.
 
-To hand a session to another manager, use **Share session** in the header, then **Copy session link** or **Export session file**. The recipient reviews the snapshot before it replaces their session. **Session options**, beside Share session, imports a session file. Anyone with the link or file can read the shared usernames and Discord IDs. A link opens at the sender's app address, so send a file if the other manager cannot use that address.
+The hosted application is an early preview until the formal release. The version deployed there can be older than the main branch, and the [Phase 8A report](docs/phase-8a.md#1-repository-and-remote-status) records which commit is live. It is not version 1.0.
 
-To bring over an announcement you already post in Discord, use **Import Discord announcement…** in Session options, **Import Existing Design** in the template editor, or **Import an existing Discord queue** in an empty queue. Review the mapping and the preview first. Nothing is saved until you apply it, and replacing a session asks for confirmation. See the [Phase 4.1 record](docs/phase-4.1.md), which was formally approved on 2026-12-01.
+Saved data belongs to one browser profile and one site address, so the hosted address starts empty and data from `localhost` does not appear there. To move it, use **Settings**, then **Export saved backup**, at the old address, and **Restore JSON backup** at the new one. The [user guide](docs/user-guide.md#where-your-data-lives) has the steps. Backups contain Discord usernames and IDs, so keep them private.
+
+Rhapsode is an independent tool. It is not an official EPIC, ILIUM or Discord product, and it does not connect to Discord.
+
+**Deployment.** Pushing to `main` runs [a workflow](.github/workflows/pages.yml) that lints, type-checks, tests, builds with the `/Rhapsode/` base path, and publishes to GitHub Pages. It can also be run by hand from the Actions tab. Pages must be enabled with GitHub Actions as its source. Local development and `npm run build` keep the root path. See the [Phase 4.5 record](docs/phase-4.5.md) and the [Phase 8A report](docs/phase-8a.md) for what was verified and what was not.
 
 Start with the [development handoff](docs/handoff.md).
-
-## Early preview
-
-- **Live application:** <https://soulthebard.github.io/Rhapsode/>
-- **Public repository:** <https://github.com/soulthebard/Rhapsode>
-
-This is an early preview for trying the app and giving feedback. It is **not version 1.0**, and it is not the official release. It has the queue dashboard, singer entry and directory, Discord announcement export and import, the readiness timer, session handoffs, and backup and restore. The song catalog, casting, Holding return positions and scheduled removal are in the preview, and song wheels are not built yet. Nothing has been tested in Discord itself, so how a copied announcement behaves in the Discord composer is not verified.
-
-Everything stays in your browser. Saved data belongs to one browser profile and one site address, so the live address starts empty, and data from `localhost` does not appear there. To move it, use **Settings**, then **Export saved backup**, at the old address, and **Restore JSON backup** at the new one. The [Phase 4.5 record](docs/phase-4.5.md#moving-data-from-localhost) has the steps and cautions. Backups contain Discord usernames and IDs, so keep them private.
-
-**Deployment.** Pushing to `main` runs [a workflow](.github/workflows/pages.yml) that lints, type-checks, tests, builds with the `/Rhapsode/` base path, and publishes to GitHub Pages. It can also be run by hand from the Actions tab. Pages must be enabled with GitHub Actions as its source. Local development and `npm run build` keep the root path. See the [Phase 4.5 record](docs/phase-4.5.md) for what was verified on the live site and what was not.
 
 ## Local development
 
@@ -50,10 +51,11 @@ npx playwright install --only-shell chromium
 npm run test:browser
 ```
 
-The production build is written to `dist/`. Use `npm run preview` to serve it locally. The Vitest suite has 810 tests across 32 files (one more is a size report that only runs under `npm run bench:links`), and 87 browser tests run separately. `npm run bench:links` reproduces the [session link size measurements](docs/session-link-research.md). Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
+The production build is written to `dist/`. Use `npm run preview` to serve it locally. To build as the hosted site does, run `npm run build -- --base=/Rhapsode/`. The Vitest suite has 1,199 tests across 45 files (one more is a size report that only runs under `npm run bench:links`), and 192 browser tests run separately. Two real-time tests are load-sensitive and can fail on a busy machine; the [Phase 8A report](docs/phase-8a.md#5-production-build) records them. `npm run bench:links` reproduces the [session link size measurements](docs/session-link-research.md). Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
 
 ## Project documents
 
+- [User guide](docs/user-guide.md)
 - [Approved requirements](docs/requirements.md)
 - [Technical plan and stack evaluation](docs/technical-plan.md)
 - [Phase 1 implementation decisions](docs/phase-1.md)
@@ -69,6 +71,10 @@ The production build is written to `dist/`. Use `npm run preview` to serve it lo
 - [Discord announcement import design](docs/discord-announcement-import-design.md)
 - [Phase 4.1 importer decisions and verification](docs/phase-4.1.md)
 - [Phase 4.5 early preview deployment](docs/phase-4.5.md)
+- [Phase 5 song catalog and casting](docs/phase-5.md)
+- [Phase 6 song wheel](docs/phase-6.md) and [Phase 6.1 Clear Queue](docs/phase-6.1.md)
+- [Phase 7.1 Pick 3 darts](docs/phase-7.1.md)
+- [Phase 8A release readiness](docs/phase-8a.md)
 - [Branding supplement: the full lyre](docs/branding-supplement.md)
 - [Discord identity and mention feasibility](docs/discord-feasibility.md)
 - [Incremental roadmap and acceptance criteria](docs/roadmap.md)
@@ -86,7 +92,9 @@ The license covers only the original work in this repository. It does not grant 
 Third-party components keep their own licenses and notices, and 0BSD does not replace them:
 
 - The IBM Plex Sans and Marcellus fonts are bundled locally under the SIL Open Font License 1.1. Their copyright notices and license text are in [public/licenses](public/licenses), are published with the app, and are linked from its Settings screen. Keep them with any copy of the font files.
-- Runtime and development dependencies, listed in [package.json](package.json), keep the licenses they were published under.
+- React, React DOM and Scheduler are bundled in the application under the MIT License. Their notice is in [public/licenses/THIRD-PARTY-NOTICES.txt](public/licenses/THIRD-PARTY-NOTICES.txt), which is published with the app and linked from its Settings screen, beside the two font licenses.
+- Every sound is synthesized in the browser by Rhapsode's own code. The tracked repository and the application contain no recorded audio from a third party. The few WAV files in `docs/` are renders of that synthesis.
+- Other runtime and development dependencies, listed in [package.json](package.json), keep the licenses they were published under.
 
 ## Guiding principles
 

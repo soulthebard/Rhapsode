@@ -44,7 +44,10 @@ describe("a nickname entered with a new singer", () => {
 
   test("accepts a username, a legacy handle, or a free-form name, and a repeat of the username adds nothing", () => {
     expect(withSinger("robert_h", "Old Name#1234").durable.directory[0]?.aliases).toEqual(["Old Name#1234"]);
-    expect(withSinger("robert_h", "@Robert_H").durable.directory[0]).not.toHaveProperty("aliases");
+    expect(withSinger("robert_h", "@robert_h").durable.directory[0]).not.toHaveProperty("aliases");
+    expect(withSinger("robert_h", "robert_h").durable.directory[0]).not.toHaveProperty("aliases");
+    // A nickname that differs from the username only by capitalization is a nickname: it is kept as written.
+    expect(withSinger("robert_h", "@Robert_H").durable.directory[0]?.aliases).toEqual(["Robert_H"]);
     const names = ["Soul the Bard", "Captain Pancakes", "✨ Athena ✨", "José", "The Real Odysseus", "Σωκράτης", "山田 太郎", "Bob  the   Builder", "👨‍👩‍👧 Family"];
     for (const nickname of names) {
       expect(withSinger("robert_h", nickname).durable.directory[0]?.aliases).toEqual([nickname.normalize("NFC").replace(SPACES, " ")]);
