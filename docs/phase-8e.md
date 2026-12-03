@@ -1,6 +1,6 @@
 # Phase 8E: Public presentation and documentation (plan)
 
-**Status (2026-12-03): accepted by the owner, pushed to `main` (`680556e`) and deployed to GitHub Pages, with the repository description, website and topics applied. No tag or release exists, and the social preview image is still to be uploaded by the owner ([§18](#18-publication-and-hosted-verification-2026-12-03)).** The plan in §0 to §13 is kept as it was reviewed. [§14](#14-implementation-record-2026-12-03) records what was built, [§15](#15-remote-repository-metadata-checklist) is the remote metadata checklist for separate authorization, [§16](#16-verification-report) is the verification report, and [§17](#17-final-acceptance-and-contact-information-2026-12-03) records the owner's final decisions and the About & support addition, and [§18](#18-publication-and-hosted-verification-2026-12-03) records the publication and what was seen on the public site. The release notes are drafted in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) and are not published.
+**Status (2026-12-03): accepted by the owner, pushed to `main` (`680556e`) and deployed to GitHub Pages, with the repository description, website and topics applied. No tag or release exists, and the social preview image is still to be uploaded by the owner ([§18](#18-publication-and-hosted-verification-2026-12-03)).** The plan in §0 to §13 is kept as it was reviewed. [§14](#14-implementation-record-2026-12-03) records what was built, [§15](#15-remote-repository-metadata-checklist) is the remote metadata checklist for separate authorization, [§16](#16-verification-report) is the verification report, and [§17](#17-final-acceptance-and-contact-information-2026-12-03) records the owner's final decisions and the About & support addition, [§18](#18-publication-and-hosted-verification-2026-12-03) records the publication and what was seen on the public site, and [§19](#19-v010-release-procedure-proposed-not-run) is the proposed release procedure. The release notes are drafted in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) and are not published.
 
 Evidence labels follow [AGENTS.md](../AGENTS.md#evidence): **Executed**, **Inspected**, **Reported**, **Assumed**.
 
@@ -452,3 +452,55 @@ The served metadata is complete and the images resolve. **No Discord client was 
 3. The tag and release, when authorized. The draft notes in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) are ready and unpublished.
 4. Wording for the optional origin section, which is not a release prerequisite.
 5. The Phase 9 items stay deferred.
+
+## 19. v0.1.0 release procedure (proposed, not run)
+
+Phase 8E is closed. This section is the procedure for tagging and publishing **Rhapsode v0.1.0, Public Preview**. **Nothing in it has been run.** No tag or release exists, and `487731e` (the local record of §18) is unpushed. The owner authorizes the final procedure before any step that pushes, tags or publishes.
+
+### Review of the draft
+
+| Question | Finding |
+| --- | --- |
+| Designation and version | **Inspected.** `package.json` and `package-lock.json` both say `0.1.0`, `"private": true` stays, the application shows no version string, and the manifest has none. The notes, README and docs all say 0.1.0 (Public Preview). Recommended: tag `v0.1.0`, title **Rhapsode v0.1.0 — Public Preview** as the owner wrote it, and mark the GitHub release **pre-release** (not "latest"), which matches "a public preview, not 1.0". The draft's title uses a comma because the repository's prose avoids the em dash, so the em dash belongs in the title field only. |
+| Accuracy of the notes | **One correction made.** The draft said "Tested in current Chromium (Chrome and Edge) on Windows", which reads as though Chrome and Edge were each tested. It now matches the README and user guide: the Chromium engine, on Windows, the only engine it has run in, with other operating systems added to the untested list. The other claims were checked against the user guide's Browser support section, §14 and the backlog and are unchanged. |
+| Limitations and recovery | **Inspected.** All kept: the phone wheel label observation, no accessibility audit or conformance claim, unverified Discord rendering, the unchecked song list, the hosted app being newer than the notes, and the fix-forward recovery policy with the warning not to clear site data (linked to the user guide's steps). The Discord option is in Reporting a problem. |
+| Deployed commit and the record commit | **Inspected.** `git diff --name-only 680556e HEAD` lists only `docs/handoff.md` and `docs/phase-8e.md`. Nothing that Vite builds changed, so the application served now (built from `680556e`) and the application built from `487731e` or anything after it that touches only documentation are the same files. |
+| Workflow | **Inspected.** `pages.yml` runs on a push to a branch named `main` and by hand. **A tag push does not run it**, and neither does publishing a release. Each push to `main` runs it, even for documentation only, so the sequence below pushes once. |
+
+### Tag target
+
+The tag should point to the **tip of `main` after the release-documentation commit** (called R below), not to `680556e` or `487731e`. The application is the same in all three. R is the commit whose README links to the release and whose notes file is final, so anyone who downloads the tag's source reads text that matches the release, and `main` and the tag agree. Use an **annotated** tag, so the tagger and message are recorded under the configured identity (`soulthebard`, with no AI attribution).
+
+### What changes in R
+
+All documentation, with no functional change.
+
+1. **README.md, status.** Replace "The first tagged release, 0.1.0 (Public Preview), has not been published yet." with a link to the release:
+   ```markdown
+   Rhapsode is a public preview. [Version 0.1.0 (Public Preview)](https://github.com/soulthebard/Rhapsode/releases/tag/v0.1.0) is the first tagged release. The hosted app is rebuilt whenever `main` changes, so it can be newer than that release and than the last recorded verification pass. What was verified and what was not is in the [documentation](docs/README.md) and the [backlog](docs/backlog.md).
+   ```
+2. **README.md, link row.** Add **Releases** between the user guide and Issues: Open Rhapsode · Song wheel · User guide · Releases · Issues, linking `https://github.com/soulthebard/Rhapsode/releases`.
+3. **docs/release-notes-v0.1.0.md.** Replace the "Draft, not published" paragraph with a note that this is the text of the v0.1.0 release page. Pin its links into the repository (`blob/main/` to `blob/v0.1.0/`) so the release describes the documents as they were released, and keep the links to the live application as they are.
+4. **docs/README.md.** "Draft v0.1.0 release notes: not published" becomes "v0.1.0 release notes".
+5. **docs/phase-8e.md, docs/handoff.md.** Record that v0.1.0 was published, replacing "Nothing is tagged or released" and moving the checklist's Releases item to done.
+6. **Not changed:** the workflow's display name, "Deploy early preview", which also labels the README badge. Renaming it is optional, is not a release prerequisite and is separate. The origin section is not included.
+
+### Sequence
+
+Before step 1, run the link checker over the README and docs. Lint, type-check and the tests need no rerun, because nothing they cover changes.
+
+1. **Commit R locally**, on top of `487731e`, as one documentation commit. Read its full message.
+2. **Extract the release body** to a scratch file: the notes file from "Rhapsode is a local-first singing queue manager" to the end, without the draft header and the `## Rhapsode 0.1.0, Public Preview` line, since the release title replaces them. Read it once as the release page will show it.
+3. **Create the annotated tag locally**, `v0.1.0`, on R.
+4. **Push `main` and the tag together:** `git push --atomic origin main v0.1.0`. One normal fast-forward carries `487731e` and R and runs the Pages workflow once, for an application identical to what is live. The tag push runs nothing.
+5. **Publish the release at once**, so the README's link has a target within seconds: `gh release create v0.1.0 --verify-tag --prerelease --title "Rhapsode v0.1.0 — Public Preview" --notes-file <body>`. It attaches no files, since GitHub generates the source archives and the application is the hosted site.
+6. **Verify:** the Pages run succeeds for R, and the live bundle is still `main-C0aCzzo7.js`; the tag and `main` point to the same commit; the release page is marked pre-release and renders; the README on github.com shows the Releases link and the new status, and both links resolve; the notes' links open the pinned documents.
+7. **Record the result** in this file and the handoff, **locally**, and push that only with the next real change. Pushing it alone would run the workflow again for nothing.
+
+An alternative is to create the release as a draft after step 4 and publish it after looking at GitHub's rendering. The cost is that the README names a release that does not yet exist for as long as the draft waits, which is the thing this order avoids.
+
+### If something is wrong afterwards
+
+- **A mistake in the notes:** edit the release in place. A release page can be edited at any time.
+- **A mistake in the tag or the commit:** do not move or reuse a published tag. Delete the release and tag (`gh release delete v0.1.0 --cleanup-tag`) only if the owner decides to, and otherwise fix forward with a corrected commit and `v0.1.1`.
+- **A mistake in the application:** fix forward, as the recovery policy says. Nothing in this procedure changes saved data or the schema.

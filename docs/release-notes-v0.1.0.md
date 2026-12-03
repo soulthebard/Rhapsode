@@ -28,7 +28,7 @@ This is its first public preview. It was built for the EPIC/ILIUM singing commun
 ### Before you rely on it
 
 - **Your data is stored in your browser.** It belongs to one browser profile at one address and does not follow you to another browser or device. Export a backup from **Settings** and keep it somewhere safe. Backups contain Discord usernames and IDs, so keep them private.
-- **Tested in current Chromium** (Chrome and Edge) on Windows. Firefox, Safari, phones, tablets and screen readers have not been tested.
+- **Tested in current Chromium** (the engine of Chrome and Edge) on Windows, which is the only engine it has run in. Firefox, Safari, phones, tablets, other operating systems and screen readers have not been tested.
 - **The hosted app is rebuilt whenever `main` changes**, so it can be newer than these notes.
 - **If an update misbehaves, do not clear your browser's site data.** That removes the only copy of what you saved. Fixes arrive as a corrected newer version, and an older copy of the app cannot open data saved by a newer one. The [user guide](https://github.com/soulthebard/Rhapsode/blob/main/docs/user-guide.md#if-an-update-ever-misbehaves) has the steps.
 
