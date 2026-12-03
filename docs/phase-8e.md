@@ -455,7 +455,7 @@ The served metadata is complete and the images resolve. **No Discord client was 
 
 ## 19. v0.1.0 release procedure
 
-Phase 8E is closed. This section is the procedure for tagging and publishing **Rhapsode v0.1.0, Public Preview**. The owner approved it on 2026-12-03 and authorized direct publication, with two additions: the workflow's display name is now "Deploy Rhapsode" (item 6 below), and the Phase 9 design direction was added to the [backlog](backlog.md#phase-9-design-direction-recorded-2026-12-03-not-implemented). Release 0.1.0 is a GitHub pre-release.
+Phase 8E is closed. This section is the procedure for tagging and publishing **Rhapsode v0.1.0, Public Preview**. The owner approved it on 2026-12-03 and authorized direct publication, with two additions: the workflow's display name is now "Deploy Rhapsode" (item 6 below), and the Phase 9 design direction was added to the [backlog](backlog.md#phase-9-design-direction-recorded-2026-12-03-not-implemented). Release 0.1.0 is a GitHub pre-release. The record of what was run is the last subsection of this section.
 
 ### Review of the draft
 
@@ -504,3 +504,26 @@ An alternative is to create the release as a draft after step 4 and publish it a
 - **A mistake in the notes:** edit the release in place. A release page can be edited at any time.
 - **A mistake in the tag or the commit:** do not move or reuse a published tag. Delete the release and tag (`gh release delete v0.1.0 --cleanup-tag`) only if the owner decides to, and otherwise fix forward with a corrected commit and `v0.1.1`.
 - **A mistake in the application:** fix forward, as the recovery policy says. Nothing in this procedure changes saved data or the schema.
+
+### Publication record (2026-12-03)
+
+Run as authorized. Evidence labels as in [AGENTS.md](../AGENTS.md#evidence).
+
+| Step | Result |
+| --- | --- |
+| Release commit | **Executed.** `70af0f8` (`docs: prepare the v0.1.0 (Public Preview) release`), on top of `7b1bedd` and `487731e`. Its diff against `680556e` is documentation, the workflow's display name and a comment: no `src`, package or schema change. The working tree was clean and `main` was 3 ahead and 0 behind `origin/main`. The V2 prototype's SHA-256 (`76ac2492…`) is unchanged and it is still ignored. No commit or tag message carries AI attribution. |
+| Workflow name | **Executed.** The display name is now "Deploy Rhapsode". The file name, triggers, permissions, steps and deployment are unchanged. The README badge reads "Deploy Rhapsode passing" (read from the badge image). |
+| Tag | **Executed.** Annotated `v0.1.0`, tagger `soulthebard`. `git ls-remote` shows the tag object `dff9b4b` peeling to `70af0f8`, the same commit as `main`. |
+| Push | **Executed.** `git push --atomic origin main v0.1.0`: `680556e..70af0f8` (a normal fast-forward) and the new tag, in one operation. No force. |
+| Release | **Executed.** [v0.1.0](https://github.com/soulthebard/Rhapsode/releases/tag/v0.1.0), "Rhapsode v0.1.0 — Public Preview", created with `--verify-tag --prerelease`, published at 18:08 UTC, not a draft, no uploaded assets (GitHub's source archives only; the tag's `.tar.gz` answers 200). The release page shows the Pre-release label and no Latest label, tag `v0.1.0` and commit `70af0f8`. |
+| Workflow | **Executed.** [Run 47170416071](https://github.com/soulthebard/Rhapsode/actions/runs/47170416071), "Deploy Rhapsode", push, head `70af0f8`, success, with its lint, type-check, unit-test, build and deploy steps passing. It was the only run: the tag push and the release started none. |
+| Live application unchanged | **Executed.** The hosted page still loads `main-C0aCzzo7.js`, and the wheel page `wheel-Dtw7lG_0.js` among its assets, the file names of my local `--base=/Rhapsode/` builds. Both social images still match the committed files by SHA-256. A fresh isolated browser context with invented usernames added singers, opened Settings, found About & support with the same six links and addresses, fetched the three license files (200), and spun the wheel to a result with a Copy button. It made 9 requests, none to another origin, and logged no console error or warning. |
+| Release page | **Executed on github.com.** The six sections render. Its links go to the live application and, for repository documents, to `blob/v0.1.0/` (the user guide, its recovery section, the documentation index and the backlog, each answering 200), plus the issue tracker and `soulbrother_a`'s Discord profile address. |
+| README on github.com | **Executed.** The link row is Open Rhapsode · Song wheel · User guide · Releases · Issues, with Releases going to `/releases`. The status paragraph links `releases/tag/v0.1.0`. Both badges and every image loaded, with the light banner selected. The dark appearance was checked on the previous commit, and this change touched no picture. |
+| Not verified | Discord's link previews and whether the Discord profile address opens for a visitor. Mobile, Firefox, Safari and screen readers, which the release notes already say are untested. The repository social preview image, which only the owner can upload. |
+
+### Phase 8 closed
+
+Phase 8 (release verification and official deployment) is closed with this publication. The remaining items are the owner's own checks and Phase 9. Their records stay in the [backlog](backlog.md), including the [Phase 9 design direction](backlog.md#phase-9-design-direction-recorded-2026-12-03-not-implemented).
+
+This record is committed locally and is not pushed. Pushing it alone would run the workflow again for an identical application, so it goes out with the next change.
