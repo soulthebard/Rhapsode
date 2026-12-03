@@ -1,7 +1,7 @@
-# Verifies, builds, and deploys the early preview to GitHub Pages on every push to main.
+# Verifies, builds, and deploys Rhapsode to GitHub Pages on every push to main.
 # The site is served from the repository subpath, so only this build sets the base path.
 # Local development and `npm run build` keep the root path.
-name: Deploy early preview
+name: Deploy Rhapsode
 
 on:
   push:

@@ -1,6 +1,6 @@
 # Phase 8E: Public presentation and documentation (plan)
 
-**Status (2026-12-03): accepted by the owner, pushed to `main` (`680556e`) and deployed to GitHub Pages, with the repository description, website and topics applied. No tag or release exists, and the social preview image is still to be uploaded by the owner ([§18](#18-publication-and-hosted-verification-2026-12-03)).** The plan in §0 to §13 is kept as it was reviewed. [§14](#14-implementation-record-2026-12-03) records what was built, [§15](#15-remote-repository-metadata-checklist) is the remote metadata checklist for separate authorization, [§16](#16-verification-report) is the verification report, and [§17](#17-final-acceptance-and-contact-information-2026-12-03) records the owner's final decisions and the About & support addition, [§18](#18-publication-and-hosted-verification-2026-12-03) records the publication and what was seen on the public site, and [§19](#19-v010-release-procedure-proposed-not-run) is the proposed release procedure. The release notes are drafted in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) and are not published.
+**Status (2026-12-03): accepted by the owner, pushed to `main` (`680556e`) and deployed to GitHub Pages, with the repository description, website and topics applied. Phase 8E is closed, and version 0.1.0 (Public Preview) is tagged and published as a pre-release from the release-documentation commit ([§19](#19-v010-release-procedure)). The social preview image is still to be uploaded by the owner ([§18](#18-publication-and-hosted-verification-2026-12-03)).** The plan in §0 to §13 is kept as it was reviewed. [§14](#14-implementation-record-2026-12-03) records what was built, [§15](#15-remote-repository-metadata-checklist) is the remote metadata checklist for separate authorization, [§16](#16-verification-report) is the verification report, and [§17](#17-final-acceptance-and-contact-information-2026-12-03) records the owner's final decisions and the About & support addition, [§18](#18-publication-and-hosted-verification-2026-12-03) records the publication and what was seen on the public site, and [§19](#19-v010-release-procedure) is the release procedure the owner approved. The release notes are drafted in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) and are not published.
 
 Evidence labels follow [AGENTS.md](../AGENTS.md#evidence): **Executed**, **Inspected**, **Reported**, **Assumed**.
 
@@ -317,7 +317,7 @@ README pictures total 1.62 MB, and with the cards 1.9 MB, against the 3 MB budge
 - The wheel captures use a 1280 × 800 window and are cropped to the content. A shorter window gives a disc under about 443 px wide, which hides song titles (the Phase 9 observation). The standalone wheel is not captured at a phone width.
 - The themes strip crops the left 640 px of each capture, so the Now Playing card is cut at the right edge. Its caption says what changes.
 - The announcement keeps the existing default wording, including "every song in Epic" and "PINGING BY DEFAULT". No template wording was changed.
-- The two badges are the Pages workflow status and a static 0BSD badge from shields.io, an external image service. The workflow's display name is still "Deploy early preview", and renaming it is outside this phase.
+- The two badges are the Pages workflow status and a static 0BSD badge from shields.io, an external image service. The workflow's display name was "Deploy early preview" when this was written, and it was renamed to "Deploy Rhapsode" at the v0.1.0 release ([§19](#19-v010-release-procedure)).
 - Pick 3's draw depends on the seed in the script (`SEED = 7`). Another seed shows other songs.
 
 ## 15. Remote repository metadata checklist
@@ -328,7 +328,7 @@ Each item needed the owner's separate authorization. The owner authorized the de
 - [ ] **Website:** `https://soulthebard.github.io/Rhapsode/`
 - [ ] **Topics:** `singing`, `karaoke`, `discord`, `queue-management`, `song-wheel`, `local-first`, `react`, `typescript`
 - [ ] **Social preview:** upload `public/social/rhapsode-manager.png` under Settings, General, Social preview.
-- [ ] **Releases link** in the README's link row, after a release exists.
+- [x] **Releases link** in the README's link row, added in the v0.1.0 release commit ([§19](#19-v010-release-procedure)).
 - [ ] **After deployment:** open both pages' addresses and confirm the production `<head>` and the two images at `/Rhapsode/social/`; post the two addresses in a private Discord channel and look at the cards before saying anything about link previews. They are cached by the service.
 
 ## 16. Verification report
@@ -453,9 +453,9 @@ The served metadata is complete and the images resolve. **No Discord client was 
 4. Wording for the optional origin section, which is not a release prerequisite.
 5. The Phase 9 items stay deferred.
 
-## 19. v0.1.0 release procedure (proposed, not run)
+## 19. v0.1.0 release procedure
 
-Phase 8E is closed. This section is the procedure for tagging and publishing **Rhapsode v0.1.0, Public Preview**. **Nothing in it has been run.** No tag or release exists, and `487731e` (the local record of §18) is unpushed. The owner authorizes the final procedure before any step that pushes, tags or publishes.
+Phase 8E is closed. This section is the procedure for tagging and publishing **Rhapsode v0.1.0, Public Preview**. The owner approved it on 2026-12-03 and authorized direct publication, with two additions: the workflow's display name is now "Deploy Rhapsode" (item 6 below), and the Phase 9 design direction was added to the [backlog](backlog.md#phase-9-design-direction-recorded-2026-12-03-not-implemented). Release 0.1.0 is a GitHub pre-release.
 
 ### Review of the draft
 
@@ -483,7 +483,7 @@ All documentation, with no functional change.
 3. **docs/release-notes-v0.1.0.md.** Replace the "Draft, not published" paragraph with a note that this is the text of the v0.1.0 release page. Pin its links into the repository (`blob/main/` to `blob/v0.1.0/`) so the release describes the documents as they were released, and keep the links to the live application as they are.
 4. **docs/README.md.** "Draft v0.1.0 release notes: not published" becomes "v0.1.0 release notes".
 5. **docs/phase-8e.md, docs/handoff.md.** Record that v0.1.0 was published, replacing "Nothing is tagged or released" and moving the checklist's Releases item to done.
-6. **Not changed:** the workflow's display name, "Deploy early preview", which also labels the README badge. Renaming it is optional, is not a release prerequisite and is separate. The origin section is not included.
+6. **Workflow name (added by the owner at authorization):** the workflow's display name changes from "Deploy early preview" to "Deploy Rhapsode", which also relabels the README badge. Its file name, triggers, permissions, verification steps and deployment behavior are unchanged. Historical records keep the old name. The origin section is not included.
 
 ### Sequence
 

@@ -1,6 +1,6 @@
-# Draft release notes: v0.1.0, Public Preview
+# Release notes: v0.1.0, Public Preview
 
-**Draft, not published.** No tag or release exists. This file is the text for the GitHub release page when the owner authorizes one, and it is checked line by line against the verification records first. Links are absolute so they work on the release page.
+This is the text of the [v0.1.0 release page](https://github.com/soulthebard/Rhapsode/releases/tag/v0.1.0). Its links to repository documents are pinned to the `v0.1.0` tag, so they show the documents as released, and its links to the application are live.
 
 ---
 
@@ -14,7 +14,7 @@ This is its first public preview. It was built for the EPIC/ILIUM singing commun
 
 - [Open Rhapsode](https://soulthebard.github.io/Rhapsode/)
 - [Open the song wheel](https://soulthebard.github.io/Rhapsode/wheel/)
-- [User guide](https://github.com/soulthebard/Rhapsode/blob/main/docs/user-guide.md)
+- [User guide](https://github.com/soulthebard/Rhapsode/blob/v0.1.0/docs/user-guide.md)
 
 ### What you can do
 
@@ -30,7 +30,7 @@ This is its first public preview. It was built for the EPIC/ILIUM singing commun
 - **Your data is stored in your browser.** It belongs to one browser profile at one address and does not follow you to another browser or device. Export a backup from **Settings** and keep it somewhere safe. Backups contain Discord usernames and IDs, so keep them private.
 - **Tested in current Chromium** (the engine of Chrome and Edge) on Windows, which is the only engine it has run in. Firefox, Safari, phones, tablets, other operating systems and screen readers have not been tested.
 - **The hosted app is rebuilt whenever `main` changes**, so it can be newer than these notes.
-- **If an update misbehaves, do not clear your browser's site data.** That removes the only copy of what you saved. Fixes arrive as a corrected newer version, and an older copy of the app cannot open data saved by a newer one. The [user guide](https://github.com/soulthebard/Rhapsode/blob/main/docs/user-guide.md#if-an-update-ever-misbehaves) has the steps.
+- **If an update misbehaves, do not clear your browser's site data.** That removes the only copy of what you saved. Fixes arrive as a corrected newer version, and an older copy of the app cannot open data saved by a newer one. The [user guide](https://github.com/soulthebard/Rhapsode/blob/v0.1.0/docs/user-guide.md#if-an-update-ever-misbehaves) has the steps.
 
 ### Known limitations
 
@@ -39,7 +39,7 @@ This is its first public preview. It was built for the EPIC/ILIUM singing commun
 - **Discord rendering.** How a copied announcement and its mentions look in Discord has been tried on a limited basis and is not verified across Discord clients.
 - **The bundled song list** is a working baseline and has not been checked against an authoritative source. You can edit it.
 
-Test results, the intermittent timing tests and the saved-data format are recorded in the [documentation](https://github.com/soulthebard/Rhapsode/blob/main/docs/README.md) and the [backlog](https://github.com/soulthebard/Rhapsode/blob/main/docs/backlog.md).
+Test results, the intermittent timing tests and the saved-data format are recorded in the [documentation](https://github.com/soulthebard/Rhapsode/blob/v0.1.0/docs/README.md) and the [backlog](https://github.com/soulthebard/Rhapsode/blob/v0.1.0/docs/backlog.md).
 
 ### Reporting a problem
 

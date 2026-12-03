@@ -114,6 +114,15 @@ None of these is implemented, and none is authorized for Phase 7 or Phase 7.1. E
   - **Artwork-derived palette generation:** deferred. Palettes stay hand-authored or manually made ([palette library](phase-7.md#11-batch-d-component-integration)).
   - **Pick 3 darts:** Phase 7.1, finally approved and closed at a local checkpoint ([record](phase-7.1.md#final-approval-and-the-local-checkpoint-2026-12-02)). Its remaining checks are release verification: other browsers, a screen reader, a physical device and the browser's native fullscreen Escape handling.
 
+## Phase 9 design direction (recorded 2026-12-03, not implemented)
+
+Recorded with the v0.1.0 release authorization. None of this is built, and it needs its own authorization, interaction design and review before work starts. It builds on the multiple-musicals work that is not yet supported.
+
+- [ ] **The dashboard wheel follows the musical chosen in the Song workspace.** Once more than one musical is supported, the wheel opened from the dashboard should start from the musical selected in the Song workspace and not from a separate choice.
+- [ ] **Simplify the Song workspace dropdown to choose a musical.** Consider making it a musical selector only, instead of one control that combines musicals and sections. Section-level filtering stays where it is, inside the wheel.
+- [ ] **Keep section-level filtering in the wheel.** Choosing a musical sets the starting pool. The wheel's filters still include and exclude sections, characters and songs already performed.
+- [ ] **Musical-specific standalone wheel links.** Investigate whether the existing selection-link infrastructure ([Phase 6](phase-6.md)) can carry a musical, so that a link opens the public wheel for that musical. Check how it affects link size, the default selection, and what a link made before musicals existed opens.
+
 ## Phase 6 wheel checks
 
 Phase 6 is approved and closed at its local checkpoint (2026-12-02; see [its record](phase-6.md#open-items) and the [final report](phase-6-refinement/final/README.md#approval-and-checkpoint)). These deferred checks do not block the checkpoint, and each stays open until done:
