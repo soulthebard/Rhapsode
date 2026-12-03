@@ -28,7 +28,10 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      # At most four workers: with the default count, a load-sensitive wheel test (src/domain/wheel.test.ts) timed out
+      # reproducibly on a 12-thread machine, and the full suite passed with four. This bounds parallelism only. No test,
+      # assertion, timeout or retry changed, and the underlying intermittent timeout is not resolved (docs/phase-8a.md).
+      - run: npm test -- --maxWorkers=4
       - run: npm run build -- --base=/Rhapsode/
       - uses: actions/upload-pages-artifact@v5
         with:
