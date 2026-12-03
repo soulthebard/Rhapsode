@@ -228,6 +228,27 @@ describe("header and navigation", () => {
     expect(text).toContain("A session export");
     expect(text).toContain("Share session");
   });
+
+  test("About & support links the repository, the issue tracker and the Discord profile, beside the license links", () => {
+    const { html } = render(<SettingsScreen settings={emptySnapshot().durable.settings} sections={[]} saveDuration={nothing}
+      saveTheme={nothing} saveHoldReturn={nothing} exportBackup={nothing} restoreBackup={nothing} />);
+    const about = html.match(/<section[^>]*aria-labelledby="about-heading">(.*?)<\/section>/)?.[1] ?? "";
+    const links = [...about.matchAll(/<a href="([^"]+)"([^>]*)>([^<]*)<\/a>/g)]
+      .map(([, href, attributes, text]) => ({ href, attributes, text }));
+    expect(links.map(({ text, href }) => [text, href])).toEqual([
+      ["GitHub repository", "https://github.com/soulthebard/Rhapsode"],
+      ["Report an issue", "https://github.com/soulthebard/Rhapsode/issues"],
+      ["soulbrother_a", "https://discord.com/users/281928630643326987"],
+      ["Marcellus license", "licenses/Marcellus-OFL.txt"],
+      ["IBM Plex Sans license", "licenses/IBM-Plex-Sans-OFL.txt"],
+      ["Third-party notices", "licenses/THIRD-PARTY-NOTICES.txt"],
+    ]);
+    for (const { attributes } of links) {
+      expect(attributes).toContain('target="_blank"');
+      expect(attributes).toContain('rel="noreferrer"');
+    }
+    expect(about).toContain("About &amp; support");
+  });
 });
 
 describe("session sharing and import", () => {

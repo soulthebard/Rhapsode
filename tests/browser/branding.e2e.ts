@@ -109,8 +109,9 @@ test("the mark stays the same lyre across light and dark, and the icon links do 
 test("Settings links the font licenses and the third-party notices, and every linked file is served", async ({ page }) => {
   await openApp(page);
   await goToSettings(page);
-  const about = page.getByRole("region", { name: "About" });
-  const links = await about.getByRole("link").evaluateAll((all) => all.map((a) => ({ text: a.textContent, href: (a as HTMLAnchorElement).href })));
+  const about = page.getByRole("region", { name: "About & support" });
+  const all = await about.getByRole("link").evaluateAll((all) => all.map((a) => ({ text: a.textContent, href: (a as HTMLAnchorElement).href })));
+  const links = all.filter(({ href }) => new URL(href).origin === new URL(page.url()).origin);
   expect(links.map(({ text }) => text)).toEqual(["Marcellus license", "IBM Plex Sans license", "Third-party notices"]);
   for (const { href } of links) {
     const response = await page.request.get(href);
@@ -121,3 +122,64 @@ test("Settings links the font licenses and the third-party notices, and every li
   for (const name of ["react 19", "react-dom 19", "scheduler 0", "IBM Plex Sans", "Marcellus"]) expect(notices).toContain(name);
   expect(notices).toMatch(/not\s+affiliated/);
 });
+
+test("Settings offers About & support: the repository, the issue tracker and the Discord contact, as ordinary links that fetch nothing", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await openApp(page);
+  await goToSettings(page);
+  requests.length = 0;
+  const about = page.getByRole("region", { name: "About & support" });
+  await expect(about.getByRole("heading", { name: "About & support" })).toBeVisible();
+  const expected: [string, string][] = [
+    ["GitHub repository", "https://github.com/soulthebard/Rhapsode"],
+    ["Report an issue", "https://github.com/soulthebard/Rhapsode/issues"],
+    ["soulbrother_a", "https://discord.com/users/281928630643326987"],
+  ];
+  for (const [name, href] of expected) {
+    const link = about.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", href);
+    await expect(link).toHaveAttribute("target", "_blank");
+    expect(await link.getAttribute("rel")).toMatch(/noreferrer/);
+  }
+  // Keyboard: the support links come before the license links in tab order and each takes focus.
+  await about.getByRole("link", { name: "GitHub repository" }).focus();
+  const focusOrder: string[] = [];
+  for (let step = 0; step < 6; step += 1) {
+    focusOrder.push(await page.evaluate(() => document.activeElement?.textContent ?? ""));
+    await page.keyboard.press("Tab");
+  }
+  expect(focusOrder).toEqual(["GitHub repository", "Report an issue", "soulbrother_a", "Marcellus license", "IBM Plex Sans license", "Third-party notices"]);
+  // Merely showing the section made no request, to GitHub, Discord or anywhere else.
+  expect(requests.filter((url) => !url.startsWith(new URL(page.url()).origin))).toEqual([]);
+});
+
+for (const appearance of ["Light", "Dark"] as const) {
+  for (const width of [1280, 360]) {
+    test(`About & support reads in ${appearance.toLowerCase()} at ${width} px wide: links are distinguishable and nothing overflows`, async ({ page }) => {
+      await openApp(page);
+      await goToSettings(page);
+      await page.setViewportSize({ width, height: 800 });
+      await page.getByRole("group", { name: "Light or dark" }).getByRole("radio", { name: appearance }).click();
+      const about = page.getByRole("region", { name: "About & support" });
+      await about.scrollIntoViewIfNeeded();
+      const report = await about.evaluate((section) => {
+        const box = section.getBoundingClientRect();
+        const links = [...section.querySelectorAll("a")].map((a) => {
+          const style = getComputedStyle(a);
+          const around = getComputedStyle(a.parentElement!);
+          return { underlined: style.textDecorationLine.includes("underline"), colored: style.color !== around.color };
+        });
+        return {
+          fits: box.right <= document.documentElement.clientWidth && section.scrollWidth <= section.clientWidth,
+          pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+          links,
+        };
+      });
+      expect(report.fits).toBe(true);
+      expect(report.pageFits).toBe(true);
+      expect(report.links).toHaveLength(6);
+      for (const link of report.links) expect(link.underlined || link.colored).toBe(true);
+    });
+  }
+}

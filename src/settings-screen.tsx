@@ -3,6 +3,9 @@ import { CORE_PALETTE_IDS, PALETTES } from "./domain/theme";
 import type { CorePaletteId } from "./domain/theme";
 import { isKnownPalette, withMode } from "./domain/theme-settings";
 import { PaletteLibraryPanel, PaletteOptions } from "./palette-library-panel";
+import {
+  PROJECT_DISCORD_PROFILE_URL, PROJECT_DISCORD_USERNAME, PROJECT_ISSUES_URL, PROJECT_REPOSITORY_URL,
+} from "./project-links";
 import type { SectionInfo } from "./palette-library-panel";
 import { Icon } from "./ui/icons";
 import type { IconName } from "./ui/icons";
@@ -161,10 +164,15 @@ export function SettingsScreen({ settings, sections, saveDuration, saveTheme, sa
     </section>
 
     <section className="card" aria-labelledby="about-heading">
-      <h2 id="about-heading">About</h2>
+      <h2 id="about-heading">About &amp; support</h2>
       <p>Rhapsode stores your session and application data locally in this browser, for this address. It does not
         automatically upload your saved session data or post announcements to Discord. Sharing a session link or file
         transfers the included information to its recipient.</p>
+      <p>Found a problem or have a suggestion? Use GitHub or Discord, whichever you prefer. Please do not send a backup,
+        a session file or real usernames and IDs.{" "}
+        <a href={PROJECT_REPOSITORY_URL} target="_blank" rel="noreferrer">GitHub repository</a>{" · "}
+        <a href={PROJECT_ISSUES_URL} target="_blank" rel="noreferrer">Report an issue</a>{" · "}
+        Discord: <a href={PROJECT_DISCORD_PROFILE_URL} target="_blank" rel="noreferrer">{PROJECT_DISCORD_USERNAME}</a></p>
       <p className="muted">Fonts: Marcellus and IBM Plex Sans, under the SIL Open Font License 1.1.{" "}
         <a href="licenses/Marcellus-OFL.txt" target="_blank" rel="noreferrer">Marcellus license</a>{" · "}
         <a href="licenses/IBM-Plex-Sans-OFL.txt" target="_blank" rel="noreferrer">IBM Plex Sans license</a>{" · "}
