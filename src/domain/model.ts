@@ -144,7 +144,10 @@ export interface Settings {
   /** Absent means the end of the queue, which is how every installation began. */
   readonly holdReturn?: HoldReturn;
   readonly wheelSound: boolean;
+  /** A custom song wheel address. Absent, with `wheelLinkOmitted` also absent, means the bundled Rhapsode wheel. */
   readonly externalWheelUrl?: string;
+  /** The manager chose to leave the wheel link out. Never present together with `externalWheelUrl`. */
+  readonly wheelLinkOmitted?: true;
   readonly theme: ThemeSettings;
 }
 
@@ -220,14 +223,14 @@ export interface SettingsV3 extends Settings {
  * The current schema. Version 4 added the optional list styles on templates. Version 5 removed the
  * mention format, which no longer has a purpose. Version 6 added held-singer return positions, the song
  * performance and its cast, completed-song history, and the catalog the manager has added to. Version 7
- * widened the theme setting (appearance, intensities, base, section palettes and custom palettes). Versions 1
- * to 6 migrate to it without losing anything.
+ * widened the theme setting (appearance, intensities, base, section palettes and custom palettes). Version 8 added the
+ * choice to leave the wheel link out. Versions 1 to 7 migrate to it without losing anything.
  */
 export interface Snapshot {
-  readonly version: 7;
+  readonly version: 8;
   readonly session: Session;
   readonly durable: {
-    readonly version: 7;
+    readonly version: 8;
     readonly directory: readonly Singer[];
     readonly catalog: CatalogData;
     readonly templates: readonly ExportTemplate[];
@@ -245,10 +248,10 @@ export function emptySession(): Session {
 
 export function emptySnapshot(): Snapshot {
   return {
-    version: 7,
+    version: 8,
     session: emptySession(),
     durable: {
-      version: 7, directory: [], catalog: emptyCatalog(), templates: [],
+      version: 8, directory: [], catalog: emptyCatalog(), templates: [],
       settings: {
         readinessDurationMs: 120_000, wheelSound: false, theme: defaultTheme(),
         discordExport: {},

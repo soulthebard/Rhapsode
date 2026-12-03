@@ -33,11 +33,15 @@ describe("wheel link advisory (R-04, R-24)", () => {
     expect(notes).toEqual({ wheelLinkOmitted: true, warnings: ["The saved wheel URL is invalid. The link is omitted."] });
   });
 
-  test("never withholds the announcement: the link line is the only thing left out", () => {
+  test("is no longer raised: with nothing saved the link is the Rhapsode wheel, and a saved address that cannot be a link still warns", () => {
     const message = renderDiscordExport(session());
-    expect(message.warnings).toContain(WHEEL_URL_MISSING);
+    expect(message.warnings).toEqual([]);
     expect(message.text).toContain("# Now Playing: @alpha");
-    expect(message.text).not.toContain("randomized wheel");
+    expect(message.text).toContain("](<https://soulthebard.github.io/Rhapsode/wheel/>)");
+    const base = session();
+    const broken = renderDiscordExport({ ...base, durable: { ...base.durable, settings: { ...base.durable.settings, externalWheelUrl: "ftp://x" } } });
+    expect(broken.warnings).toEqual(["The saved wheel URL is invalid. The link is omitted."]);
+    expect(broken.text).not.toContain("randomized wheel");
   });
 });
 

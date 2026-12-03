@@ -22,3 +22,7 @@ export function withMigratedTheme(snapshot: Snapshot): Snapshot {
   return { ...snapshot, durable: { ...snapshot.durable, settings: { ...snapshot.durable.settings,
     theme: migratedTheme(theme.mode, theme.mode === "fixed" ? theme.themeId : "") } } };
 }
+
+/** The GiraWheel address the owner saved as the wheel link, exactly as supplied. Kept apart from the code that matches it. */
+export const LEGACY_GIRAWHEEL_URL =
+  "https://girawheel.com/#w=zeJw1kk1v2zAMhv8KwUsvvuyaWz6WpJvTBHUGYxh2UCLaFiqTBiWlM4b994Fed5NE8uFLvvqND1x9qpBw9QOvA8FRNBE49pAHgmfuHGes8EtJGRycHGOF-xIjNBORh_VAzmOF54kY1jomrLB1qkEUpFsYp8CWcZE4TwONxVKaoo_wIKzwlUYab6RwHWjECk8zHET8bbZgk0XtsS73N3gtnOBcTM1Xogm-S1HYayD2CbZR0oIreYiUElOyPpcyTZSJ1GRJiZ6fshVCHd4sfSdMsBcLXwdSgrUSnPNACq2bjWA7-cae9F002hwvArVwT2ocEyyc8tKgKV1HGrg3cLAzcYYNuWSam_sco7OCkgPPC7oYGDZWsxBq6om9U4vWIedI0ErsTDw9xQgbgn1gE17LgyAwXJw6H5bRD-Lh4EYy1S-SoRHVGTpRqOURuP_Qu3PWTBYbtoPT-eaDnQ-UDWiOte5joPALjoW9kocm67-V2UK2g4uRuLf7UaJfzIOdvNvvOPs5JVr4z7B1tvEjxQk2JUMrNvF_MxYn9i5GeGYTSdCGPMCJYN27wPizwowr_DyFO7QDUcQKJ1zh5FKmiH_-Ai515DI";

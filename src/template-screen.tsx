@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { AnnouncementDialog, AnnouncementView, PREVIEW_MODES } from "./announcement-preview";
 import type { PreviewMode } from "./announcement-preview";
-import { DEFAULT_TEMPLATE, EXPORT_TOKENS, renderDraftExport, selectedTemplate, splitExportNotes } from "./domain/discord-export";
+import { DEFAULT_TEMPLATE, EXPORT_TOKENS, renderDraftExport, safeWheelUrl, selectedTemplate, splitExportNotes } from "./domain/discord-export";
 import type { ExportCommand } from "./domain/discord-export";
 import { applyStyleEdit } from "./domain/list-style";
-import type { Snapshot, TemplateLists } from "./domain/model";
+import type { Settings, Snapshot, TemplateLists } from "./domain/model";
+import { DEFAULT_WHEEL_URL, effectiveWheelUrl } from "./domain/wheel-url";
 import { HOLDING_EMPTY_HINT, RowStyleFields } from "./row-style";
 import { Dialog } from "./ui/dialog";
 import { Note, Segmented } from "./ui/feedback";
@@ -18,7 +19,7 @@ export const FIELD_HELP: Record<(typeof EXPORT_TOKENS)[number], string> = {
   held: "Everyone on hold, listed in a code block. When nobody is on hold, the whole section is left out: this field, its code block, its heading line just above, and a blank line.",
   cast: "The committed group cast, written as the cast announcement: the song as a heading, then one line per role, each singer by their chosen display name or Discord username. Nobody is mentioned. Inserts nothing unless the song is cast as a Group, and a line holding only this field is then left out.",
   cast_mentions: "The same cast announcement, with each singer written as a Discord mention by ID when they have one, and as @username when not. Use this only on a server where mentions are welcome. Left out like the cast field.",
-  wheel_link: "The saved external song wheel URL as a link line. Inserts nothing when no valid URL is saved.",
+  wheel_link: "The song wheel link line: Rhapsode's own wheel unless another address is saved. Inserts nothing when the link is left out or the saved address is not a valid web link.",
 };
 
 /** What a styled list field inserts, in place of the default description. */
@@ -26,6 +27,66 @@ const STYLED_HELP: Partial<Record<(typeof EXPORT_TOKENS)[number], string>> = {
   queue: "The waiting singers, written in this template’s row format below.",
   held: "Everyone on hold, written in this template’s row format below. No code block is added. When nobody is on hold, the whole section is left out, unless the row format says what an empty list reads.",
 };
+
+type WheelLink = "default" | "custom" | "omitted";
+
+/**
+ * The three states of the {{wheel_link}} field, each named: Rhapsode's own wheel (nothing saved), a custom address the
+ * manager typed, and no link at all. Saving applies the chosen one. A custom address is checked before anything changes.
+ */
+function WheelLinkForm({ settings, field, run, reject }: {
+  settings: Settings;
+  field: React.RefObject<HTMLInputElement | null>;
+  /** Applies the command, and returns why it was refused, if it was. */
+  run: (command: ExportCommand) => string | undefined;
+  reject: (message: string) => void;
+}) {
+  const saved: WheelLink = settings.wheelLinkOmitted ? "omitted" : settings.externalWheelUrl ? "custom" : "default";
+  const [choice, setChoice] = useState<WheelLink>(saved);
+  const choose = (next: WheelLink) => {
+    setChoice(next);
+    if (next === "custom") requestAnimationFrame(() => field.current?.focus());
+  };
+  return <form className="wheel-link" onSubmit={(event) => {
+    event.preventDefault();
+    if (choice === "default") run({ type: "wheel-link", choice: "default" });
+    else if (choice === "omitted") run({ type: "wheel-link", choice: "omitted" });
+    else {
+      const url = String(new FormData(event.currentTarget).get("url") ?? "").trim();
+      if (!url) reject("Enter the song wheel address, or choose the Rhapsode wheel.");
+      else if (!run({ type: "wheel-url", url }) && safeWheelUrl(url) === safeWheelUrl(DEFAULT_WHEEL_URL)) {
+        // Saving the default address stores nothing, so the form shows the choice that is now saved: the Rhapsode wheel.
+        setChoice("default");
+        if (field.current) field.current.value = "";
+      }
+    }
+  }}>
+    <fieldset className="choices">
+      <legend>Song wheel link</legend>
+      <label>
+        <input type="radio" name="wheel-link" checked={choice === "default"} onChange={() => choose("default")} />
+        <span>Rhapsode wheel<small>The default: {DEFAULT_WHEEL_URL}</small></span>
+      </label>
+      <label>
+        <input type="radio" name="wheel-link" checked={choice === "custom"} onChange={() => choose("custom")} />
+        <span>Custom address<small>Another wheel, such as an external one. It is used exactly as saved.</small></span>
+      </label>
+      <label>
+        <input type="radio" name="wheel-link" checked={choice === "omitted"} onChange={() => choose("omitted")} />
+        <span>No wheel link<small>The link line is left out of the announcement.</small></span>
+      </label>
+    </fieldset>
+    <div className="inline-form">
+      <label className="field">External song wheel URL
+        <input ref={field} name="url" type="url" data-focus="wheel-url" disabled={choice !== "custom"}
+          defaultValue={settings.externalWheelUrl ?? ""} placeholder={effectiveWheelUrl(undefined)} />
+      </label>
+      <button type="submit" className="button">Save wheel link</button>
+    </div>
+    <p className="muted">Where the <code>{"{{wheel_link}}"}</code> field sits, the announcement links to the choice saved here.
+      It makes no difference to a template without that field.</p>
+  </form>;
+}
 
 type Draft = {
   readonly id: string;
@@ -82,6 +143,11 @@ export function TemplateScreen({
   /** A list without a row format of its own returns to the default rows. */
   const editLists = (next: TemplateLists) => edit({ lists: next.queue || next.held ? next : undefined });
   const run = (command: ExportCommand) => setProblem(apply(command) ?? "");
+  const runWheel = (command: ExportCommand) => {
+    const refused = apply(command);
+    setProblem(refused ?? "");
+    return refused;
+  };
   const help = (token: (typeof EXPORT_TOKENS)[number]) =>
     (token === "queue" && lists?.queue) || (token === "held" && lists?.held) ? STYLED_HELP[token] as string : FIELD_HELP[token];
 
@@ -119,15 +185,8 @@ export function TemplateScreen({
       </label>
       <p className="muted">Now Playing and Next in line are written as Discord mentions when the singer has a saved
         Discord ID, and as @username when they do not. Everyone else is listed by name, without a mention.</p>
-      <form key={settings.externalWheelUrl ?? ""} className="inline-form" onSubmit={(event) => {
-        event.preventDefault();
-        run({ type: "wheel-url", url: String(new FormData(event.currentTarget).get("url") ?? "") });
-      }}>
-        <label className="field">External song wheel URL
-          <input ref={wheelField} name="url" type="url" data-focus="wheel-url" defaultValue={settings.externalWheelUrl} />
-        </label>
-        <button type="submit" className="button">Save wheel URL</button>
-      </form>
+      <WheelLinkForm key={settings.wheelLinkOmitted ? "omitted" : settings.externalWheelUrl ?? ""} settings={settings}
+        field={wheelField} run={runWheel} reject={setProblem} />
     </section>
 
     <section className="card" aria-labelledby="editor-heading">

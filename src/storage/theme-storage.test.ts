@@ -35,8 +35,8 @@ describe("migrating a version 6 theme", () => {
     [{ mode: "fixed", themeId: "obsidian" }, migratedTheme("fixed", "obsidian")],
   ])("%j keeps its mode, shows the dark appearance it always had, and takes every other default", (saved, expected) => {
     const migrated = decodeSnapshot(version6(saved));
-    expect(migrated.version).toBe(7);
-    expect(migrated.durable.version).toBe(7);
+    expect(migrated.version).toBe(8);
+    expect(migrated.durable.version).toBe(8);
     expect(migrated.durable.settings.theme).toEqual(expected);
     expect(migrated.durable.settings.theme.appearance).toBe("dark");
   });

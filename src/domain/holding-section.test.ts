@@ -6,6 +6,7 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_TEMPLATE, renderDiscordExport, withoutHoldingSection } from "./discord-export";
 import { emptySnapshot } from "./model";
+import { DEFAULT_WHEEL_URL } from "./wheel-url";
 import type { ListStyle, Snapshot, TemplateLists } from "./model";
 
 const NAMES = ["alpha", "beta", "gamma", "delta"];
@@ -39,18 +40,20 @@ const rows: ListStyle = { prefix: "↳ ", suffix: "", separator: "\n" };
 describe("the default template", () => {
   const instructions = DEFAULT_TEMPLATE.markdown.split("\n").slice(DEFAULT_TEMPLATE.markdown.split("\n").indexOf("# HOW TO QUEUE"))
     .filter((line) => !line.includes("{{")).join("\n");
+  // With no address saved, the link is to the Rhapsode wheel, on the template's last line.
+  const link = `-# [Click here to access a randomized wheel containing every song in Epic for your convenience.](<${DEFAULT_WHEEL_URL}>)`;
 
   test("has no Holding section at all while nobody is held, and the queue instructions are unchanged", () => {
     const empty = text(undefined, 0);
     expect(empty).not.toMatch(/hold:|```|\(none\)\n```/);
     // The heading, the code fences, the placeholder, and the blank line of spacing are all gone.
-    expect(afterNext(empty)).toBe(`- gamma\n${instructions}`);
-    expect(empty).toContain("### React with :clown: to be put on hold!");
+    expect(afterNext(empty)).toBe(`- gamma\n${instructions}\n${link}`);
+    expect(empty).toContain("### React with ⏸️ to be put on hold!");
   });
 
   test("brings the section back, with its heading, fences, and spacing, when a singer is held", () => {
     const filled = text(undefined, 1);
-    expect(afterNext(filled)).toBe(`- gamma\n\nhold:\n\`\`\`\n- holda\n\`\`\`\n${instructions}`);
+    expect(afterNext(filled)).toBe(`- gamma\n\nhold:\n\`\`\`\n- holda\n\`\`\`\n${instructions}\n${link}`);
     expect(text(undefined, 2)).toContain("```\n- holda\n- holdb\n```");
   });
 
@@ -63,7 +66,7 @@ describe("the default template", () => {
   test("leaves a trimmed message and the same warnings as before", () => {
     const { text: empty, warnings } = renderDiscordExport(snapshotWith(undefined, 0));
     expect(empty.endsWith("\n")).toBe(false);
-    expect(warnings).toEqual(["Add the external song wheel URL to include the link."]);
+    expect(warnings).toEqual([]);
   });
 });
 

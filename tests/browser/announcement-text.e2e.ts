@@ -85,8 +85,8 @@ test("saved data from before this rule restores and migrates without the mention
   const { snapshot, revision } = await savedRecord(page);
   expect(revision).toEqual(expect.any(String));
   const saved = snapshot as unknown as { version: number; durable: { version: number; settings: { discordExport: object } } };
-  expect(saved.version).toBe(7);
-  expect(saved.durable.version).toBe(7);
+  expect(saved.version).toBe(8);
+  expect(saved.durable.version).toBe(8);
   // The saved format is dropped, and the template in use is kept.
   expect(saved.durable.settings.discordExport).toEqual({ templateId: "template-house" });
 
@@ -108,8 +108,8 @@ test("the Holding section appears only while someone is held, in every view and 
     expect(exact).not.toContain("(none)");
     expect(rendered).not.toMatch(/hold:/);
     // The queue instructions are untouched, and follow the waiting list directly.
-    expect(exact).toContain("- delta\n# HOW TO QUEUE\n### React with any emoji to join queue!");
-    expect(exact).toContain("### React with :clown: to be put on hold!");
+    expect(exact).toContain("- delta\n# HOW TO QUEUE\n### React with 🎤 to join queue!");
+    expect(exact).toContain("### React with ⏸️ to be put on hold!");
     expect(await copied(page)).toBe(exact);
   });
 

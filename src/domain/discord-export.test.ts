@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { changeExport, renderDiscordExport, renderDraftExport, safeWheelUrl } from "./discord-export";
 import type { ExportCommand } from "./discord-export";
 import { emptySnapshot } from "./model";
+import { DEFAULT_WHEEL_URL } from "./wheel-url";
 import type { Singer, Snapshot } from "./model";
 
 const ID = "11111111111111111";
@@ -37,13 +38,37 @@ test("default uses the original queue layout, with Now Playing mentioned by ID a
     "# Now Playing: <@" + ID + ">", "## Next in line: @beta", "- gamma\\_queue", "",
     "hold:", "```", "- hold_name", "```", "# HOW TO QUEUE",
   ]);
-  expect(text).toContain(":broken_heart:");
-  expect(text).toContain(":clown:");
-  expect(text).toContain(":nail_care:");
   expect(text).toContain("](<https://example.test/wheel?q=a&song=b>)");
   expect(text).not.toContain("ignored");
   // A singer without an ID is expected, so it raises no warning.
   expect(warnings).toEqual([]);
+});
+
+test("the default's HOW TO QUEUE section uses literal Unicode reactions, with no shortcodes, around the unchanged structure", () => {
+  const { text } = renderDiscordExport(setup());
+  const lines = text.split("\n");
+  const start = lines.indexOf("# HOW TO QUEUE");
+  expect(lines.slice(start, start + 5)).toEqual([
+    "# HOW TO QUEUE",
+    "### React with 🎤 to join queue! You will see your name the next time the queue is posted. *(PINGING BY DEFAULT)*",
+    "### React with 🚪 to be removed!",
+    "### React with ⏸️ to be put on hold!",
+    "### React with ▶️ to be taken off hold!",
+  ]);
+  expect(text).not.toMatch(/:[a-z_]+:/);
+  expect(text).not.toContain("any emoji");
+  // The headings, the Holding section and the wheel link around it are as before, and the link is the Rhapsode wheel.
+  expect(lines.slice(0, 2)).toEqual(["# Now Playing: <@" + ID + ">", "## Next in line: @beta"]);
+  expect(lines).toContain("hold:");
+  expect(lines[lines.length - 1]).toBe(`-# [Click here to access a randomized wheel containing every song in Epic for your convenience.](<${DEFAULT_WHEEL_URL}>)`);
+});
+
+test("a saved template keeps its own reaction wording, because the default is never copied into saved data", () => {
+  const custom = "Up: {{current}}\nReact with a heart to join!\n{{wheel_link}}";
+  const snapshot = changed(setup(), { type: "save-template", create: true, template: { id: "t", name: "Mine", markdown: custom } });
+  const { text } = renderDiscordExport(snapshot);
+  expect(text).toContain("React with a heart to join!");
+  expect(text).not.toContain("🎤");
 });
 
 test("Now Playing and Next in Line are always mentioned by ID when a valid ID is saved, and nobody else is", () => {
@@ -121,11 +146,12 @@ test("the export settings hold only the template in use, and mentions have no se
   expect(Object.keys(changed(setup(), { type: "select", id: "" }).durable.settings.discordExport)).toEqual([]);
 });
 
-test("empty and missing singers are explicit and a missing link leaves no placeholder", () => {
+test("empty and missing singers are explicit, and a link no one saved is the Rhapsode wheel with no placeholder left", () => {
   const empty = renderDiscordExport(emptySnapshot());
   expect(empty.text).toContain("# Now Playing: (none)\n## Next in line: (none)");
   expect(empty.text).not.toContain("{{wheel_link}}");
-  expect(empty.warnings).toContain("Add the external song wheel URL to include the link.");
+  expect(empty.text).toContain(`](<${DEFAULT_WHEEL_URL}>)`);
+  expect(empty.warnings).toEqual([]);
   const snapshot = setup();
   const broken = renderDiscordExport({ ...snapshot, durable: { ...snapshot.durable, directory: [] } });
   expect(broken.text).toContain("# Now Playing: (Unknown singer)");

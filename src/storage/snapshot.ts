@@ -1,6 +1,7 @@
 import { identityKey, isDiscordUserId, normalizeAlias, normalizeUsername } from "../domain/identity";
 import { isTemplateLists } from "../domain/list-style";
 import { foldLegacyNicknames } from "../domain/legacy-nickname";
+import { isRetiredDefaultWheelUrl } from "../domain/wheel-url";
 import { catalogProblems, effectiveCatalog, searchKey } from "../domain/catalog";
 import { defaultTheme } from "../domain/model";
 import type {
@@ -9,7 +10,7 @@ import type {
 } from "../domain/model";
 import { CUSTOM_PREFIX, THEME_LIMITS } from "../domain/theme-settings";
 
-type Version = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+type Version = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 export const BACKUP_LIMIT = 5 * 1024 * 1024;
 const FORMAT = "rhapsode-backup";
@@ -189,8 +190,10 @@ function theme(value: unknown, version: Version): ThemeSettings | undefined {
 }
 
 function settings(value: unknown, version: Version): SettingsV3 | undefined {
-  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : []), ...(version >= 6 ? ["holdReturn"] : [])])) return undefined;
-  const { readinessDurationMs, wheelSound, externalWheelUrl, holdReturn } = value;
+  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : []), ...(version >= 6 ? ["holdReturn"] : []), ...(version >= 8 ? ["wheelLinkOmitted"] : [])])) return undefined;
+  const { readinessDurationMs, wheelSound, externalWheelUrl, holdReturn, wheelLinkOmitted } = value;
+  // Leaving the link out is a choice of its own, so it cannot also name an address.
+  if (wheelLinkOmitted !== undefined && (wheelLinkOmitted !== true || externalWheelUrl !== undefined)) return undefined;
   if (holdReturn !== undefined && holdReturn !== "end" && holdReturn !== "previous" && holdReturn !== "next") return undefined;
   if (typeof readinessDurationMs !== "number" || !Number.isSafeInteger(readinessDurationMs) ||
       readinessDurationMs <= 0 || typeof wheelSound !== "boolean" ||
@@ -208,8 +211,10 @@ function settings(value: unknown, version: Version): SettingsV3 | undefined {
       (exported.templateId !== undefined && !text(exported.templateId))) return undefined;
   return {
     readinessDurationMs, wheelSound, theme: decodedTheme,
-    ...(externalWheelUrl ? { externalWheelUrl } : {}),
+    // An address an earlier build supplied as the default is not a choice the manager made, so it follows the default again.
+    ...(externalWheelUrl && !isRetiredDefaultWheelUrl(externalWheelUrl) ? { externalWheelUrl } : {}),
     ...(holdReturn ? { holdReturn } : {}),
+    ...(wheelLinkOmitted ? { wheelLinkOmitted } : {}),
     discordExport: exported.templateId ? { templateId: exported.templateId } : {},
   };
 }
@@ -266,7 +271,7 @@ function legacyPerformance(value: unknown, singerIds: ReadonlySet<string>): Perf
 export function decodeSnapshot(value: unknown): Snapshot {
   if (!isRecord(value) || !("version" in value)) throw new SnapshotError("The saved snapshot has an invalid structure.");
   const { version, session, durable } = value;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
   if (!isRecord(value, ["version", "session", "durable"])) throw new SnapshotError("The saved snapshot has an invalid structure.");
   if (!isRecord(session, ["version", "queue", "performance", "performedSongIds"]) ||
       !isRecord(durable, ["version", "directory", "catalog", "templates", "settings"])) {
@@ -333,9 +338,9 @@ export function decodeSnapshot(value: unknown): Snapshot {
   }
   if (!unique(durable.templates, (item) => item.id)) throw new SnapshotError("The templates contain duplicate IDs.");
   return {
-    version: 7,
+    version: 8,
     session: { version: 2, queue: session.queue, performance: settled, performedSongIds: session.performedSongIds },
-    durable: { version: 7, directory: directory as readonly Singer[], catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
+    durable: { version: 8, directory: directory as readonly Singer[], catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
   };
 }
 

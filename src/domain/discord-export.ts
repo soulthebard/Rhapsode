@@ -3,6 +3,7 @@ import { formatRow, insideCode, isTemplateLists } from "./list-style";
 import { effectiveCatalog, rolesOf } from "./catalog";
 import type { Catalog } from "./catalog";
 import { displayName } from "./directory";
+import { DEFAULT_WHEEL_URL, effectiveWheelUrl } from "./wheel-url";
 import type { ExportTemplate, ListStyle, Performance, Singer, Snapshot, TemplateLists } from "./model";
 
 const DEFAULT_MARKDOWN = [
@@ -13,10 +14,10 @@ const DEFAULT_MARKDOWN = [
   "hold:",
   "{{held}}",
   "# HOW TO QUEUE",
-  "### React with any emoji to join queue! You will see your name the next time the queue is posted. *(CURRENT AND NEXT MARKED FOR MENTION)*",
-  "### React with :broken_heart: to be removed!",
-  "### React with :clown: to be put on hold!",
-  "### React with :nail_care: to be taken off hold!",
+  "### React with 🎤 to join queue! You will see your name the next time the queue is posted. *(PINGING BY DEFAULT)*",
+  "### React with 🚪 to be removed!",
+  "### React with ⏸️ to be put on hold!",
+  "### React with ▶️ to be taken off hold!",
   "{{wheel_link}}",
 ].join("\n");
 
@@ -24,7 +25,10 @@ export const DEFAULT_TEMPLATE = { name: "Default queue format", markdown: DEFAUL
 export const EXPORT_TOKENS = ["current", "next", "queue", "held", "cast", "cast_mentions", "wheel_link"] as const;
 const TOKEN = /\{\{([^{}\r\n]+)\}\}/g;
 export const STANDARD_LIMIT = 2000;
-/** An optional link that was never set up. The announcement is complete without it and copies normally. */
+/**
+ * The note for a wheel link that was never set up. No saved address now means the default wheel, so the export no longer
+ * raises it. The advisory that shows it stays for a message that carries it.
+ */
 export const WHEEL_URL_MISSING = "Add the external song wheel URL to include the link.";
 
 /** Separates the optional wheel-link advisory from warnings that need attention. */
@@ -218,7 +222,10 @@ export function renderDiscordExport(snapshot: Snapshot) {
   // Without a group cast, a line that holds only a cast field leaves no gap.
   const markdown = castText ? withHolding : withHolding.replace(/^[ \t]*\{\{\s*cast(?:_mentions)?\s*\}\}[ \t]*(?:\n|$)/gm, "");
   if (tokens.length) warnings.push("Unknown template fields will be copied verbatim.");
-  const wheelUrl = settings.externalWheelUrl ? safeWheelUrl(settings.externalWheelUrl) : undefined;
+  // Three states: Rhapsode's own wheel when nothing is saved, a saved address used as it is, and no link when the manager chose
+  // that. A saved address is left out, with a warning, only if it cannot be a link.
+  const linkOmitted = settings.wheelLinkOmitted === true;
+  const wheelUrl = linkOmitted ? "" : safeWheelUrl(effectiveWheelUrl(settings.externalWheelUrl));
   const used = new Set<string>();
 
   function username(singerId: string) {
@@ -280,8 +287,8 @@ export function renderDiscordExport(snapshot: Snapshot) {
     }
   }).trimEnd();
 
-  if (used.has("wheel_link") && !wheelUrl) {
-    warnings.push(settings.externalWheelUrl ? "The saved wheel URL is invalid. The link is omitted." : WHEEL_URL_MISSING);
+  if (used.has("wheel_link") && !wheelUrl && !linkOmitted) {
+    warnings.push("The saved wheel URL is invalid. The link is omitted.");
   }
   if (!text.trim()) warnings.push("The selected template produces an empty message.");
   if (text.length > STANDARD_LIMIT) warnings.push("This exceeds Discord’s standard 2,000-character message limit. You may need to split the message.");
@@ -291,6 +298,8 @@ export function renderDiscordExport(snapshot: Snapshot) {
 export type ExportCommand =
   | { type: "select"; id: string }
   | { type: "wheel-url"; url: string }
+  /** Back to Rhapsode's own wheel, or leave the link out. A custom address is saved with `wheel-url`. */
+  | { type: "wheel-link"; choice: "default" | "omitted" }
   | { type: "save-template"; template: ExportTemplate; create: boolean }
   | { type: "delete-template"; id: string };
 
@@ -313,8 +322,13 @@ export function changeExport(snapshot: Snapshot, command: ExportCommand): Export
     case "wheel-url": {
       const url = safeWheelUrl(command.url);
       if (!url && command.url.trim()) return reject("Enter a valid HTTP or HTTPS song wheel URL.");
-      const { externalWheelUrl: _previous, ...other } = settings;
-      return changed(url ? { ...other, externalWheelUrl: url } : other);
+      const { externalWheelUrl: _previous, wheelLinkOmitted: _omitted, ...other } = settings;
+      // Empty, or the default itself, saves nothing: the wheel link then follows the default. Either way a link is wanted again.
+      return changed(url && url !== safeWheelUrl(DEFAULT_WHEEL_URL) ? { ...other, externalWheelUrl: url } : other);
+    }
+    case "wheel-link": {
+      const { externalWheelUrl: _previous, wheelLinkOmitted: _omitted, ...other } = settings;
+      return changed(command.choice === "omitted" ? { ...other, wheelLinkOmitted: true } : other);
     }
     case "save-template": {
       const { id, markdown, lists } = command.template;
