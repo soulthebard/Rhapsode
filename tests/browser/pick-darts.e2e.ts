@@ -623,12 +623,25 @@ test.describe("lifecycle", () => {
 });
 
 interface Started { readonly kind: string; readonly at: number }
-interface Recording { readonly starts: Started[]; /** Sounds the page ended on the spot, which is how it cuts one off. A stop at a planned time is not recorded. */ readonly cutOffs: Started[]; clicked: number }
+interface Recording {
+  readonly starts: Started[];
+  /** Sounds the page ended on the spot, which is how it cuts one off. A stop at a planned time is not recorded. */
+  readonly cutOffs: Started[];
+  clicked: number;
+  /** Set by `muteAtFirstImpact`: how many sounds had started, and been cut off, at the instant the page was muted. */
+  mutedAt?: { readonly starts: number; readonly cutOffsBefore: number };
+}
+
+interface RecordOptions {
+  /** Mutes the wheel from inside the page, the moment the first impact starts, so the test never races its own polling. */
+  readonly muteAtFirstImpact?: boolean;
+}
 
 /** Records every sound the page starts, and the moment of the last click, from before the page's scripts run. */
-async function recordSounds(page: Page) {
-  await page.addInitScript(() => {
-    const recording: { starts: { kind: string; at: number }[]; cutOffs: { kind: string; at: number }[]; clicked: number } = { starts: [], cutOffs: [], clicked: 0 };
+async function recordSounds(page: Page, options: RecordOptions = {}) {
+  await page.addInitScript(({ muteAtFirstImpact }) => {
+    const recording: { starts: { kind: string; at: number }[]; cutOffs: { kind: string; at: number }[]; clicked: number;
+      mutedAt?: { starts: number; cutOffsBefore: number } } = { starts: [], cutOffs: [], clicked: 0 };
     Object.assign(window, { __recording: recording });
     document.addEventListener("click", () => { recording.clicked = performance.now(); }, true);
     const stopTone = OscillatorNode.prototype.stop;
@@ -646,7 +659,18 @@ async function recordSounds(page: Page) {
     OscillatorNode.prototype.start = function (this: OscillatorNode, when?: number) {
       const now = this.context.currentTime;
       recording.starts.push({ kind: this.type, at: performance.now() + ((when ?? now) - now) * 1000 });
-      return startTone.call(this, when);
+      const started = startTone.call(this, when);
+      // The first impact has just started. Muting in the next microtask lets the rest of that impact's sounds (its crack)
+      // start first, as they do for a real click, and is before the page's next timer, so it is between two landings.
+      if (muteAtFirstImpact && this.type === "triangle" && !recording.mutedAt) {
+        recording.mutedAt = { starts: -1, cutOffsBefore: -1 };
+        queueMicrotask(() => {
+          const mute = [...document.querySelectorAll("button")].find((button) => (button.getAttribute("aria-label") ?? "").startsWith("Wheel sounds are on"));
+          recording.mutedAt = { starts: recording.starts.length, cutOffsBefore: recording.cutOffs.length };
+          mute?.click();
+        });
+      }
+      return started;
     };
     const startNoise = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, when?: number, offset?: number) {
@@ -654,7 +678,7 @@ async function recordSounds(page: Page) {
       recording.starts.push({ kind: "noise", at: performance.now() + ((when ?? now) - now) * 1000 });
       return startNoise.call(this, when, offset);
     };
-  });
+  }, { muteAtFirstImpact: options.muteAtFirstImpact === true });
 }
 
 const recording = (page: Page) => page.evaluate(() => (window as unknown as { __recording: Recording }).__recording);
@@ -752,16 +776,27 @@ test.describe("sound, in real time", () => {
   });
 
   test("muting between two landings cuts off the impact that is queued or ringing, and the two that follow never start", async ({ page }) => {
-    await recordSounds(page);
+    // The page mutes itself the instant the first impact starts, so the test does not poll for a moment that lasts under
+    // half a second, which a slow sample can miss.
+    await recordSounds(page, { muteAtFirstImpact: true });
     await page.goto("/wheel/");
     await expect(wheelImage(page)).toBeVisible();
     await pickButton(page).click();
-    await expect.poll(async () => (await recording(page)).starts.filter(({ kind }) => kind === "triangle").length, { timeout: 5000 }).toBe(1);
-    await page.getByRole("button", { name: /^Wheel sounds are on/ }).click();
-    const atMute = (await recording(page)).starts.length;
-    expect((await recording(page)).cutOffs.length).toBeGreaterThan(0);
+    await expect(page.getByRole("button", { name: /^Wheel sounds are muted/ })).toBeVisible({ timeout: 5000 });
+    const { mutedAt, starts, cutOffs } = await recording(page);
+    // It was muted with exactly one impact started (and its crack), before the second landing.
+    expect(mutedAt?.starts).toBeGreaterThan(0);
+    expect(starts.slice(0, mutedAt?.starts).filter(({ kind }) => kind === "triangle")).toHaveLength(1);
+    // The impact that was ringing or queued was ended on the spot.
+    expect(cutOffs.length).toBeGreaterThan(mutedAt?.cutOffsBefore ?? Infinity);
+    // The sequence runs to its end, and nothing more starts: not the two impacts that follow, and not the result cue.
     await expect(pickButton(page)).toBeEnabled({ timeout: 5000 });
-    expect((await recording(page)).starts.length).toBe(atMute);
+    await expect(results(page)).toHaveCount(3);
+    await page.waitForTimeout(600);
+    const after = await recording(page);
+    expect(after.starts.length).toBe(mutedAt?.starts);
+    expect(after.starts.filter(({ kind }) => kind === "triangle")).toHaveLength(1);
+    expect(after.starts.filter(({ kind }) => kind === "sine")).toHaveLength(0);
   });
 
   test("closing the dashboard wheel mid-sequence cancels the sounds still waiting", async ({ page }) => {
