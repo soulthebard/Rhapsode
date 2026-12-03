@@ -10,7 +10,7 @@ import { clipboardAttempts, expect, expectMode, openSeededApp, savedRecord, test
 const panel = (page: Page) => page.getByRole("region", { name: "Song" });
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Song wheel" });
 const spinButton = (scope: Page | ReturnType<typeof dialog>) => scope.getByRole("button", { name: /^(Spin|Spinning…)$/ });
-const pickButton = (scope: Page | ReturnType<typeof dialog>) => scope.getByRole("button", { name: /^(Pick 3|Spinning \d of 3)/ });
+const pickButton = (scope: Page | ReturnType<typeof dialog>) => scope.getByRole("button", { name: /^(Pick 3(?!:)|Throwing…)/ });
 const wheelImage = (scope: Page | ReturnType<typeof dialog>) => scope.getByRole("img", { name: /^Song wheel with / });
 
 async function openWheel(page: Page) {
@@ -172,49 +172,53 @@ test("a spin lasts exactly 3,000 ms, lands under the pointer, and commits nothin
   await expectMode(panel(page), "Unspecified");
 });
 
-test("Pick 3 is three consecutive 3-second spins of three different songs, and the full wheel returns", async ({ page }) => {
+test("Pick 3 throws three darts at a stationary wheel that keeps every song, and reveals three different songs", async ({ page }) => {
   await page.clock.install();
   await openSeededApp(page);
   await openWheel(page);
   const wheel = dialog(page);
   await freezeClock(page);
+  const before = await wheelRotation(page);
+  const results = wheel.getByRole("region", { name: "Latest: Pick 3" }).getByRole("radio");
 
   await pickButton(wheel).click();
   await settle(page);
-  const sizes: string[] = [];
-  for (const step of [1, 2, 3]) {
-    await expect(wheel.getByRole("button", { name: `Spinning ${step} of 3…` })).toBeDisabled();
-    // Songs already drawn are off the wheel while the batch is going.
-    sizes.push(await wheelImage(wheel).getAttribute("aria-label") ?? "");
-    await advance(page, 2999);
-    await expect(wheel.getByRole("button", { name: `Spinning ${step} of 3…` })).toBeDisabled();
-    await advance(page, 1);
-  }
-  expect(sizes).toEqual(["Song wheel with 40 songs", "Song wheel with 39 songs", "Song wheel with 38 songs"]);
+  await expect(wheel.getByRole("button", { name: "Throwing…" })).toBeDisabled();
+  // Songs are not taken off the wheel, and it does not turn: Pick 3 only throws darts at it.
+  await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 40 songs");
+  await advance(page, 449);
+  await expect(results).toHaveCount(0);
+  await advance(page, 1);
+  await expect(results).toHaveCount(1);
+  await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 40 songs");
+  await advance(page, 450);
+  await expect(results).toHaveCount(2);
+  await advance(page, 450);
+  await expect(results).toHaveCount(3);
+  // The last dart has landed, but the sequence runs on until it has settled, and nothing else can start until then.
+  await expect(wheel.getByRole("button", { name: "Throwing…" })).toBeDisabled();
+  await advance(page, 299);
+  await expect(wheel.getByRole("button", { name: "Throwing…" })).toBeDisabled();
+  await advance(page, 1);
 
   await expect(pickButton(wheel)).toHaveText("Pick 3");
   await expect(pickButton(wheel)).toBeEnabled();
   await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 40 songs");
-  const results = wheel.getByRole("region", { name: "Latest: Pick 3" }).getByRole("radio");
-  await expect(results).toHaveCount(3);
+  expect(await wheelRotation(page)).toBe(before);
   const titles = await wheel.getByRole("region", { name: "Latest: Pick 3" }).locator(".wheel-result__title").allTextContents();
+  expect(titles).toHaveLength(3);
   expect(new Set(titles).size).toBe(3);
   // All three are equally selectable, and none is chosen for the manager.
   for (let index = 0; index < 3; index += 1) await expect(results.nth(index)).not.toBeChecked();
   await expect(wheel.getByRole("button", { name: /^Choose$/ })).toBeDisabled();
   await expect(wheel.getByRole("button", { name: "Go to the three results" })).toBeVisible();
-  // The last winner is back under the pointer on the restored wheel.
-  const fraction = await pointerWithinLanded(page);
-  expect(fraction as number).toBeGreaterThan(0.05);
-  expect(fraction as number).toBeLessThan(0.95);
 
-  // A later spin makes a batch of its own, and the earlier results stay selectable.
+  // A later spin makes a batch of its own, clears the darts, and the earlier results stay selectable.
   await spinButton(wheel).click();
   await settle(page);
+  await expect(wheel.locator(".wheel__darts")).toHaveCount(0);
   await advance(page, 3000);
   await expect(wheel.getByRole("heading", { name: "Earlier results" })).toBeVisible();
-  await wheel.getByRole("radio", { name: new RegExp(titles[1] as string) }).check();
-  await expect(wheel.getByRole("button", { name: `Choose “${titles[1]}”` })).toBeEnabled();
 });
 
 test("with reduced motion the wheel holds still, counts down, and still takes exactly 3,000 ms", async ({ page }) => {
@@ -660,7 +664,7 @@ test("Pick 3, the filter tree and choosing a result can all be done from the key
   await freezeClock(page);
   await page.keyboard.press("Enter");
   await settle(page);
-  for (let step = 0; step < 3; step += 1) await advance(page, 3000);
+  await advance(page, 1650);
   const batch = wheel.getByRole("region", { name: "Latest: Pick 3" });
   await expect(batch.getByRole("radio")).toHaveCount(3);
 

@@ -282,7 +282,7 @@ Acceptance criteria:
 
 ## Phase 7.1 — Wheel presentation enhancements
 
-**Status (2026-12-02): approved and queued, not started.** Pick 3 becomes three physical darts thrown at a stationary wheel, replacing the three consecutive spins of Phase 6 (the nine-second presentation contract is superseded; the selection semantics are not). It adds independent Pick 3 speed profiles (Deliberate by default) and motion preferences (Follow system by default), numbered landing markers with collision-aware geometry, and a wood or cork impact sound, all on the existing SVG wheel and audio. Standard Spin is unchanged. **Implementation begins only after the owner confirms the Phase 7 local checkpoint.** The approved `rhapsode-pick3-lab-v2.html` prototype is the visual, motion and sound reference, kept locally and excluded from Git because its embedded WAV's redistribution terms are unresolved. See the [specification](phase-7.1.md) and [Handoff 02 section 10](handoff-02.md#10-phase-71--approved-not-implemented). Nothing is pushed or deployed, and the GiraWheel fallback stays.
+**Status (2026-12-02): complete and finally approved (visual, motion and owner-auditioned audio), closed at a local checkpoint; not pushed or deployed** ([record](phase-7.1.md#final-approval-and-the-local-checkpoint-2026-12-02)). Pick 3 is three physical darts thrown at a stationary wheel, replacing the three consecutive spins of Phase 6 (the nine-second presentation contract is superseded; the selection semantics are not). It adds independent Pick 3 speed profiles (Deliberate by default) and motion preferences (Follow system by default), numbered landing markers with collision-aware geometry, and a wood or cork impact sound, all on the existing SVG wheel and audio. Standard Spin is unchanged. The implementation was authorized after the Phase 7 local checkpoint. The approved `rhapsode-pick3-lab-v2.html` prototype is the visual, motion and sound reference, kept locally and excluded from Git because its embedded WAV's redistribution terms are unresolved. See the [specification](phase-7.1.md) and [Handoff 02 section 10](handoff-02.md#10-phase-71--approved-not-implemented). Nothing is pushed or deployed, and the GiraWheel fallback stays.
 
 ## Phase 8 — Release verification and official deployment
 
@@ -313,6 +313,7 @@ Acceptance criteria:
 
 This phase follows the official deployment in Phase 8.
 
+- An informal community trial is already reported (2026-12-02): the owner used Rhapsode in an actual singing session and participants and other queue managers responded positively. It is encouraging and not formal verification; it recorded no method or issues ([record](phase-7.1.md#final-approval-and-the-local-checkpoint-2026-12-02)).
 - Run representative singing VC sessions with managers using the deployed app. Include live queue changes, manager handoffs, Discord announcements, and timer use.
 - Record reproducible issues with browser, device, and workflow context. Prioritize regressions, data integrity, and friction in time-sensitive actions.
 - Review deferred items in [the backlog](backlog.md) against what managers encounter. Verify agreed refinements with targeted tests and repeat the affected live workflows.

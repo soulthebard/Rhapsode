@@ -7,7 +7,7 @@
 - **A reference, not production code.** Phase 7.1 integrates the approved presentation into the existing SVG wheel, audio and settings architecture. It does not copy the laboratory implementation.
 - **Not modified.** The file is exactly as supplied. If the Design Lab issues a revision, add it beside this one rather than editing it.
 - **Outside the production build.** Vite builds only `index.html` and `wheel/index.html`, and nothing imports this folder, so the prototype is not in `dist`. A browser test or a build check should fail if that ever changes.
-- **Not an implementation.** Phase 7.1 has not started, and it starts only after Phase 7 is approved and committed locally.
+- **Not an implementation.** Phase 7.1 has since been implemented, from this reference and not from this file's code, and is finally approved and closed at a local checkpoint. Its [implementation record](../../phase-7.1.md#implementation-record-2026-12-02) lists the departures from this prototype.
 - Its dart-length target (about 50 CSS px minimum) and enlarged silhouette are starting references, not rigid dimensions ([Phase 7.1, section 2](../../phase-7.1.md#2-visual-presentation)).
 
 ## Integrity

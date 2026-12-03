@@ -46,6 +46,8 @@ The timer's [background-tab run and speaker check](#outstanding-verification-and
 
 - [x] **Clear Queue restarts the wheel with the turn (decided 2026-12-02).** The wheel's temporary pool, order and results reset, as when the last singer is removed. No special case, and the turn lifecycle is unchanged.
 - [ ] **One unexplained intermittent failure** in the first parallel run of `clear-queue.e2e.ts` (a `toBeVisible` that found no element), not reproduced in 250 later runs. Investigate if it recurs.
+- [ ] **One unexplained failure of `palettes.e2e.ts`** "the header's appearance toggle › switches to the opposite appearance at once, saves it as an explicit choice, and survives a reload" (6.1 s), in the first full parallel run of Phase 7.1 (2026-12-02; the same run also failed `branding.e2e.ts` for a real reason, a 700 font weight in the new marker, since fixed). It passed run alone and in the next three full runs. **The failure output was not retained:** only the reporter's line naming the test was kept, and the later runs overwrote `test-results/`, so there is no error message, trace or screenshot. The test reads the appearance right after a click and a reload without waiting, which is a plausible race, but that is a guess, not a finding. Nothing in the theme system was changed. Capture the output with `npm run test:browser -- palettes` repeated, or keep `test-results/` from a failing full run, if it recurs.
+- [ ] **A real-time Pick 3 sound timing assertion failed once under load** (`pick-darts.e2e.ts`, "thocks once at each landing": the first impact 537 ms from its planned 450 ms, against a 250 ms tolerance) when seven real-time sound tests ran at once alongside the rest of the suite. It passed alone in three runs, and in the full run after the sound tests were made serial within their file. Watch it, like the tick tests, when the machine is busy.
 - [ ] **One timeout of `wheel.test.ts` "the pointer ends in the middle of the winning segment…"** (5042 ms against the 5 s limit; about 1.3 s normally) in one full-gate run, not reproduced in 5 later runs. The file is unchanged by Phase 6.1. Consider whether that test's cost or timeout needs attention if it recurs.
 - [ ] Walk the Clear queue item and its confirmation with a screen reader and the keyboard. Only role-based browser tests cover them, on the existing menu and dialog components.
 - [x] Undo stays in memory for Clear Queue as for every queue change (decided 2026-12-02). The confirmation says it is available until the page is reloaded or closed.
@@ -95,7 +97,7 @@ None of these is implemented, and none is authorized for Phase 7 or Phase 7.1. E
   - **Embedded karaoke playback:** deferred indefinitely.
   - **Celebration effects:** excluded.
   - **Artwork-derived palette generation:** deferred. Palettes stay hand-authored or manually made ([palette library](phase-7.md#11-batch-d-component-integration)).
-  - **Pick 3 darts:** Phase 7.1, after Phase 7 is approved and committed locally ([record](phase-7.1.md)).
+  - **Pick 3 darts:** Phase 7.1, finally approved and closed at a local checkpoint ([record](phase-7.1.md#final-approval-and-the-local-checkpoint-2026-12-02)). Its remaining checks are release verification: other browsers, a screen reader, a physical device and the browser's native fullscreen Escape handling.
 
 ## Phase 6 wheel checks
 

@@ -3,6 +3,9 @@
  * result lands. They are synthesized with the Web Audio API, so the app ships no sound files; the final recordings are
  * still to be reviewed. A sound that cannot play never affects the draw: failures are reported and ignored.
  *
+ * A third sound belongs to Pick 3: a short wood or cork thock as each dart lands. It is built from the same layers and plays
+ * through the same limiter as a tick, and there is no sound while a dart is in the air.
+ *
  * Which tick sounds is a choice of three: Knock, the default, Ratchet, and Classic, the original single tone. The choice
  * is remembered in this browser beside the mute setting, so the public wheel, which has no session, has it too.
  */
@@ -83,6 +86,15 @@ export interface WheelSound {
   /** Ends an audition that is still sounding. */
   readonly stopAudition: () => void;
   readonly cue: () => void;
+  /** Ends a cue that is still sounding, or still waiting for the engine to wake. It never touches ticks or impacts. */
+  readonly stopCue: () => void;
+  /**
+   * Sounds one dart landing. `variant` varies the pitch and texture, the same way every time for the same number. Nothing
+   * sounds while the engine is not running.
+   */
+  readonly impact: (variant: number) => void;
+  /** Ends any impact still sounding. Nothing more is queued. */
+  readonly stopImpacts: () => void;
   readonly dispose: () => void;
 }
 
@@ -179,6 +191,20 @@ export const CUE: readonly WheelNote[] = [
   { type: "sine", frequency: 659.25, offset: 0, length: 0.22, peak: 0.12 },
   { type: "sine", frequency: 987.77, offset: 0.09, length: 0.3, peak: 0.1 },
 ];
+
+/**
+ * The thock of a dart striking wood or cork: a short falling triangle tone for the body and a burst of band-passed noise
+ * for the crack. It is the approved audition, synthesized here, and it is played once per landing with a small change of
+ * pitch and texture each time.
+ */
+export const IMPACT_LAYERS: readonly WheelLayer[] = [
+  { type: "triangle", frequency: 160, endFrequency: 82, offset: 0, length: 0.095, peak: 0.075 },
+  { noise: "bandpass", frequency: 680, q: 0.8, offset: 0, length: 0.038, peak: 0.08 },
+];
+/** How far, as a share, one landing's pitch may differ from another's. */
+export const IMPACT_JITTER = 0.06;
+/** An impact is queued this far ahead of the audio clock, so that it starts cleanly. */
+const IMPACT_LEAD = 0.006;
 
 /** How a set of layers is played: where it goes, how hard, and which of a run of ticks it is. */
 export interface PlayOptions {
@@ -382,6 +408,45 @@ export function createWheelSound(failed: () => void): WheelSound {
 
   const running = (): AudioContext | null => (context?.state === "running" ? context : null);
 
+  // Landings share one limiter, so three of them close together cannot clip. It is let go when they are ended.
+  let impactBus: TickBus | null = null;
+  const impacts = new Set<Voice>();
+
+  function impact(variant: number) {
+    const audio = running();
+    if (!audio) return;
+    try {
+      impactBus ??= createTickBus(audio);
+      for (const old of impacts) if (old.end <= audio.currentTime) impacts.delete(old);
+      impacts.add(playNotes(audio, IMPACT_LAYERS, audio.currentTime + IMPACT_LEAD, { destination: impactBus.input, variant, jitter: IMPACT_JITTER }));
+    } catch {
+      failed();
+    }
+  }
+
+  function stopImpacts() {
+    impacts.forEach((voice) => voice.stop());
+    impacts.clear();
+    try { impactBus?.close(); } catch { /* the context was already closed */ }
+    impactBus = null;
+  }
+
+  // The result cue is remembered while it sounds, so a dismissal or a mute can end it, and a cue still waiting for the
+  // engine can be called off. Nothing else is held, and a cue that has finished leaves no trace.
+  const cues = new Set<Voice>();
+  let cueEpoch = 0;
+
+  function rememberCue(voice: Voice) {
+    for (const old of cues) if (old.end <= (context?.currentTime ?? 0)) cues.delete(old);
+    cues.add(voice);
+  }
+
+  function stopCue() {
+    cueEpoch += 1;
+    cues.forEach((voice) => voice.stop());
+    cues.clear();
+  }
+
   function unlock(): boolean {
     try {
       context ??= new AudioContext();
@@ -454,16 +519,32 @@ export function createWheelSound(failed: () => void): WheelSound {
     playSpin,
     audition,
     stopAudition: () => stopAudition(),
+    impact,
+    stopImpacts,
     cue() {
       try {
         const audio = running();
-        if (audio) playNotes(audio, CUE, audio.currentTime);
+        if (audio) {
+          rememberCue(playNotes(audio, CUE, audio.currentTime));
+          return;
+        }
+        // A cue that comes the moment a draw is made, as with No animation, may find the engine still waking.
+        const waking = context;
+        if (!waking || waking.state === "closed") return;
+        const asked = cueEpoch;
+        void waking.resume().then(() => {
+          // Stopped, or the sound let go, while the engine was waking: nothing is played.
+          if (asked === cueEpoch && context === waking && waking.state === "running") rememberCue(playNotes(waking, CUE, waking.currentTime));
+        }).catch(() => undefined);
       } catch {
         failed();
       }
     },
+    stopCue,
     dispose() {
       [...cancels].forEach((cancel) => cancel());
+      stopImpacts();
+      stopCue();
       const audio = context;
       context = null;
       if (audio) void audio.close().catch(() => undefined);

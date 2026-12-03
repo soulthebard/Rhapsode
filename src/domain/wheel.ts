@@ -168,10 +168,6 @@ export function drawDistinct(entries: readonly Song[], count: number, random: Ra
   return drawn;
 }
 
-/** The entries still in play during a Pick 3 batch, which hides the songs already drawn from it. */
-export const withoutDrawn = (entries: readonly Song[], drawn: readonly string[]): readonly Song[] =>
-  entries.filter(({ id }) => !drawn.includes(id));
-
 /* --------------------------------------------------------------------- geometry */
 
 /**

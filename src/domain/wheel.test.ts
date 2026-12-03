@@ -5,7 +5,7 @@ import type { RandomInt } from "./wheel";
 import {
   addResult, checkState, clearAll, DEFAULT_POOL, drawDistinct, drawIndex, eligibleSongs, EMPTY_HISTORY,
   entryAtPointer, isCustomized, isOpenBatch, openBatch, planSpin, platformRandom, restingRotation, restoreOrder, rotationAt, selectAll,
-  setScope, setSkipPerformed, setSongs, shuffle, SPIN_DURATION_MS, songsIn, spinProgress, withoutDrawn,
+  setScope, setSkipPerformed, setSongs, shuffle, SPIN_DURATION_MS, songsIn, spinProgress,
 } from "./wheel";
 
 const catalog = effectiveCatalog();
@@ -218,11 +218,11 @@ describe("drawing", () => {
     for (const place of tally) for (const { id } of entries) expect(Math.abs((place.get(id) ?? 0) / batches - 1 / 5)).toBeLessThan(0.012);
   });
 
-  test("songs already drawn leave the wheel for the rest of a batch, and the pool itself is untouched", () => {
+  test("a Pick 3 draw leaves the eligible songs exactly as they were, so the wheel keeps its full pool", () => {
     const entries = eligibleSongs(catalog, DEFAULT_POOL);
-    const drawn = [entries[2]!.id, entries[9]!.id];
-    expect(withoutDrawn(entries, drawn)).toHaveLength(38);
-    expect(ids(withoutDrawn(entries, drawn))).not.toContain(drawn[0]);
+    const before = ids(entries);
+    drawDistinct(entries, 3, seeded(3));
+    expect(ids(entries)).toEqual(before);
     expect(entries).toHaveLength(40);
   });
 });

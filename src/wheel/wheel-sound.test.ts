@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { SpinTick } from "../domain/wheel-ticks";
 import {
-  AUDITION_MS, AUDITION_TICKS, createTickPump, createWheelSound, DEFAULT_TICK, LOOKAHEAD_MS, MAX_VOICES, parseTick, playNotes, readTick, rememberTick,
+  AUDITION_MS, AUDITION_TICKS, CUE, createTickPump, createWheelSound, DEFAULT_TICK, IMPACT_JITTER, IMPACT_LAYERS, LOOKAHEAD_MS, MAX_VOICES, parseTick, playNotes, readTick, rememberTick,
   TICK_VOICES, WHEEL_TICK_KEY, WHEEL_TICKS,
 } from "./wheel-sound";
 import type { WheelLayer } from "./wheel-sound";
@@ -106,7 +106,7 @@ class FakeContext {
   state = "running";
   sampleRate = 44100;
   destination = { name: "destination" };
-  sources: { start: number; stopped: boolean; ended: boolean }[] = [];
+  sources: { start: number; stopped: boolean; ended: boolean; cutOff: boolean }[] = [];
   closed = false;
   private node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
   private param = () => ({ value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), cancelScheduledValues: vi.fn() });
@@ -117,12 +117,12 @@ class FakeContext {
   createBiquadFilter = () => ({ ...this.node(), type: "", frequency: this.param(), Q: this.param() });
   createBuffer = (_channels: number, length: number) => ({ getChannelData: () => new Float32Array(length) });
   private source = <T extends object>(extra: T) => {
-    const record = { start: 0, stopped: false, ended: false };
+    const record = { start: 0, stopped: false, ended: false, cutOff: false };
     this.sources.push(record);
     return {
       ...this.node(), ...extra, onended: null as (() => void) | null,
       start: (when: number) => { record.start = when; },
-      stop: () => { record.stopped = true; },
+      stop: (when?: number) => { record.stopped = true; if (when === undefined) record.cutOff = true; },
     };
   };
   createOscillator = () => this.source({ type: "sine", frequency: this.param() });
@@ -385,5 +385,172 @@ describe("the tick choice", () => {
       expect(() => createWheelSound(failed).audition("knock")).not.toThrow();
       expect(failed).toHaveBeenCalled();
     });
+  });
+});
+
+describe("the Pick 3 sounds", () => {
+  let audio: FakeContext;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    audio = new FakeContext();
+    vi.stubGlobal("AudioContext", function () { return audio; });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  test("the thock is one short falling wood tone and one burst of noise, with no tail and no flight sound", () => {
+    expect(IMPACT_LAYERS).toHaveLength(2);
+    const [body, crack] = IMPACT_LAYERS as readonly [WheelLayer, WheelLayer];
+    expect(body).toMatchObject({ type: "triangle", offset: 0 });
+    expect((body as { endFrequency: number }).endFrequency).toBeLessThan((body as { frequency: number }).frequency);
+    expect(crack).toMatchObject({ noise: "bandpass", offset: 0 });
+    // Nothing starts later than the impact itself, and all of it is over in about a tenth of a second.
+    expect(Math.max(...IMPACT_LAYERS.map(({ offset, length }) => offset + length))).toBeLessThan(0.15);
+    expect(IMPACT_JITTER).toBeGreaterThan(0);
+    expect(IMPACT_JITTER).toBeLessThan(0.1);
+  });
+
+  test("each landing starts the body and the crack together, a hair ahead of the audio clock, and landings vary a little", () => {
+    const sound = createWheelSound(vi.fn());
+    sound.unlock();
+    for (const variant of [3, 4, 5]) sound.impact(variant);
+    expect(audio.sources).toHaveLength(6);
+    audio.sources.forEach(({ start }) => expect(start).toBeCloseTo(10.006, 6));
+
+    const frequency = (variant: number) => {
+      const recorded: number[] = [];
+      const context = new FakeContext();
+      context.createOscillator = () => ({
+        connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), stop: vi.fn(), onended: null, type: "triangle",
+        frequency: { set value(value: number) { recorded.push(value); }, setValueAtTime: (value: number) => { recorded.push(value); }, exponentialRampToValueAtTime: vi.fn() },
+      }) as never;
+      playNotes(context as never, IMPACT_LAYERS, 0, { variant, jitter: IMPACT_JITTER });
+      return recorded[0] as number;
+    };
+    const values = Array.from({ length: 12 }, (_, variant) => frequency(variant));
+    expect(new Set(values).size).toBeGreaterThan(3);
+    values.forEach((value) => { expect(value).toBeGreaterThanOrEqual(160 * (1 - IMPACT_JITTER) - 0.001); expect(value).toBeLessThanOrEqual(160 * (1 + IMPACT_JITTER) + 0.001); });
+  });
+
+  test("a landing is silent while the audio engine is not running, and never throws", () => {
+    const failed = vi.fn();
+    const sound = createWheelSound(failed);
+    sound.impact(0);
+    sound.unlock();
+    audio.state = "suspended";
+    sound.impact(1);
+    expect(audio.sources).toHaveLength(0);
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  test("stopping the impacts cuts off any that are still sounding and releases the shared limiter", () => {
+    const sound = createWheelSound(vi.fn());
+    sound.unlock();
+    sound.impact(0);
+    sound.impact(1);
+    expect(audio.sources.some(({ cutOff }) => cutOff)).toBe(false);
+    sound.stopImpacts();
+    expect(audio.sources.every(({ cutOff }) => cutOff)).toBe(true);
+    // Stopping again, or with nothing sounding, is harmless, and a later landing starts afresh.
+    expect(() => { sound.stopImpacts(); sound.stopImpacts(); }).not.toThrow();
+    sound.impact(2);
+    expect(audio.sources).toHaveLength(6);
+    expect(audio.sources.slice(4).some(({ cutOff }) => cutOff)).toBe(false);
+  });
+
+  test("disposing the sound ends the impacts too, and a failing engine is reported rather than thrown", () => {
+    const sound = createWheelSound(vi.fn());
+    sound.unlock();
+    sound.impact(0);
+    sound.dispose();
+    expect(audio.sources.every(({ cutOff }) => cutOff)).toBe(true);
+    expect(audio.closed).toBe(true);
+
+    const failed = vi.fn();
+    const broken = new FakeContext();
+    broken.createGain = () => { throw new Error("no gain"); };
+    vi.stubGlobal("AudioContext", function () { return broken; });
+    const fragile = createWheelSound(failed);
+    fragile.unlock();
+    expect(() => fragile.impact(0)).not.toThrow();
+    expect(failed).toHaveBeenCalled();
+  });
+
+  test("the result cue is the established two notes, and one asked for while the engine is still waking plays once it is running", async () => {
+    const sound = createWheelSound(vi.fn());
+    sound.unlock();
+    sound.cue();
+    expect(audio.sources).toHaveLength(CUE.length);
+
+    const waking = new FakeContext();
+    waking.state = "suspended";
+    waking.resume = () => { waking.state = "running"; return Promise.resolve(); };
+    vi.stubGlobal("AudioContext", function () { return waking; });
+    const later = createWheelSound(vi.fn());
+    later.unlock();
+    waking.state = "suspended";
+    later.cue();
+    expect(waking.sources).toHaveLength(0);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(waking.sources).toHaveLength(CUE.length);
+
+    // A cue asked for after the sound was disposed finds nothing to play on.
+    later.dispose();
+    const count = waking.sources.length;
+    later.cue();
+    await Promise.resolve();
+    expect(waking.sources).toHaveLength(count);
+  });
+
+  test("ending the impacts cuts off both one that is already sounding and one still waiting to start", () => {
+    const sound = createWheelSound(vi.fn());
+    sound.unlock();
+    sound.impact(0);
+    // The first thock began and is ringing; the second is queued a moment ahead of the clock.
+    audio.currentTime = 10.05;
+    sound.impact(1);
+    const [sounding, waiting] = [audio.sources.slice(0, 2), audio.sources.slice(2)];
+    sounding.forEach(({ start }) => expect(start).toBeLessThan(audio.currentTime));
+    waiting.forEach(({ start }) => expect(start).toBeGreaterThan(audio.currentTime));
+    expect(audio.sources.some(({ cutOff }) => cutOff)).toBe(false);
+    sound.stopImpacts();
+    expect(audio.sources.every(({ cutOff }) => cutOff)).toBe(true);
+  });
+
+  test("ending the cue cuts off one that is sounding and calls off one that is still waiting for the engine, and touches nothing else", async () => {
+    const sound = createWheelSound(vi.fn());
+    sound.unlock();
+    sound.impact(0);
+    sound.cue();
+    const impacts = audio.sources.slice(0, 2);
+    const cue = audio.sources.slice(2);
+    expect(cue).toHaveLength(CUE.length);
+    sound.stopCue();
+    expect(cue.every(({ cutOff }) => cutOff)).toBe(true);
+    expect(impacts.some(({ cutOff }) => cutOff)).toBe(false);
+
+    // A cue asked for while the engine wakes and called off before it is running never plays.
+    const waking = new FakeContext();
+    waking.state = "suspended";
+    waking.resume = () => { waking.state = "running"; return Promise.resolve(); };
+    vi.stubGlobal("AudioContext", function () { return waking; });
+    const later = createWheelSound(vi.fn());
+    later.unlock();
+    waking.state = "suspended";
+    later.cue();
+    later.stopCue();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(waking.sources).toHaveLength(0);
+    // A later cue plays as usual.
+    waking.state = "running";
+    later.cue();
+    expect(waking.sources).toHaveLength(CUE.length);
+    later.dispose();
+    expect(waking.sources.every(({ cutOff }) => cutOff)).toBe(true);
   });
 });

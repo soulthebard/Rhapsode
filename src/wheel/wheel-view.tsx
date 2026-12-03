@@ -12,6 +12,7 @@ import { Note } from "../ui/feedback";
 import type { Wheel } from "./use-wheel";
 import { eligibilitySummary, WheelFilters } from "./wheel-filters";
 import { WheelDisc } from "./wheel-disc";
+import { PickMenu } from "./pick-choice";
 import { TickMenu } from "./tick-choice";
 import { resultsSummary, WheelResults } from "./wheel-results";
 import type { ChooseAction, ResultPick } from "./wheel-results";
@@ -72,9 +73,9 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
 
   return <div className="wheel" data-busy={busy ? "true" : undefined}>
     <div className="wheel__main">
-      <WheelDisc catalog={catalog} songs={wheel.shown} attachDisc={wheel.attachDisc} landedId={wheel.landedId}
+      <WheelDisc catalog={catalog} songs={entries} attachDisc={wheel.attachDisc} landedIds={wheel.landedIds} darts={wheel.darts}
         canSpin={wheel.canSpin} onSpin={wheel.spin}
-        label={`Song wheel with ${wheel.shown.length} ${wheel.shown.length === 1 ? "song" : "songs"}`} />
+        label={`Song wheel with ${entries.length} ${entries.length === 1 ? "song" : "songs"}`} />
       <div className="wheel__controls">
         <div className="wheel__primary">
           <button type="button" className="button button--primary button--large" disabled={!wheel.canSpin} onClick={wheel.spin}
@@ -82,7 +83,7 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
             <Icon name="wheel" />{busy && wheel.progress?.kind === "spin" ? "Spinning…" : "Spin"}
           </button>
           <button type="button" className="button button--large" disabled={!wheel.canPick} onClick={wheel.pick}>
-            {busy && wheel.progress?.kind === "pick" ? `Spinning ${wheel.progress.index} of ${wheel.progress.of}…` : `Pick ${PICK_COUNT}`}
+            {busy && wheel.progress?.kind === "pick" ? "Throwing…" : `Pick ${PICK_COUNT}`}
           </button>
         </div>
         <div className="wheel__secondary">
@@ -98,10 +99,11 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
             <Icon name={wheel.muted ? "sound-off" : "sound"} />{wheel.muted ? "Muted" : "Sound"}
           </button>
           <TickMenu tick={wheel.tick} choose={wheel.setTick} hear={wheel.audition} muted={wheel.muted} busy={busy} />
+          <PickMenu speed={wheel.pickSpeed} motion={wheel.pickMotion} chooseSpeed={wheel.setPickSpeed} chooseMotion={wheel.setPickMotion} />
           {onReset && <button type="button" className="button button--compact" onClick={onReset}>Reset wheel</button>}
         </div>
         <p className="wheel__count" aria-hidden={busy ? "true" : undefined}>
-          {busy ? (wheel.secondsLeft !== null ? `Choosing. The result appears in ${wheel.secondsLeft} s.` : "Spinning…") :
+          {busy ? (wheel.progress?.kind === "pick" ? "Throwing darts…" : wheel.secondsLeft !== null ? `Choosing. The result appears in ${wheel.secondsLeft} s.` : "Spinning…") :
             `${entries.length} ${entries.length === 1 ? "song" : "songs"} on the wheel${wheel.pool.order ? ", shuffled" : ""}`}
         </p>
         {reason && <p className="muted wheel__reason">{reason}</p>}
@@ -129,7 +131,7 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
         <RegionHeading id={ids.results} bodyId={ids.resultsBody} name="Results" open={open === "results"}
           summary={resultsSummary(catalog, history)} toggle={() => setOpen(open === "results" ? "filters" : "results")} />
         <div id={ids.resultsBody} className="wheel-region__body" hidden={open !== "results"}>
-          <WheelResults catalog={catalog} history={history} selected={selected} select={setSelected} action={action} busy={busy}
+          <WheelResults catalog={catalog} history={history} selected={selected} select={setSelected} action={action} busy={busy} numbered={wheel.darts !== null}
             latestHeading={(element) => { newest.current = element; }} />
         </div>
       </section>

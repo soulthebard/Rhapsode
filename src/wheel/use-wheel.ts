@@ -1,7 +1,11 @@
 /**
- * One wheel: its pool, its history, and the spin that is playing. The dashboard's wheel and the public wheel are both
+ * One wheel: its pool, its history, and the draw that is playing. The dashboard's wheel and the public wheel are both
  * this hook, with their own state. All drawing happens in the handlers below, before any animation starts, and the
  * animation only plays out the decided result; nothing that redraws, resizes, or enters fullscreen can draw again.
+ *
+ * A Spin turns the disc for exactly three seconds. Pick 3 leaves the disc where it is, with every eligible song still on it,
+ * and throws three darts at the segments of the three songs drawn. Both are kept apart here: the draw is made once, the
+ * landing geometry comes from `wheel-darts`, and the timeline below only reveals what was decided.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Catalog } from "../domain/catalog";
@@ -9,44 +13,59 @@ import type { Song } from "../domain/model";
 import type { RandomInt, SpinPlan, WheelHistory, WheelPool } from "../domain/wheel";
 import {
   addResult, DEFAULT_POOL, drawDistinct, drawIndex, eligibleSongs, EMPTY_HISTORY, openBatch, PICK_COUNT,
-  planSpin, platformRandom, restingRotation, restoreOrder, rotationAt, shuffle, withoutDrawn,
+  planSpin, platformRandom, restoreOrder, rotationAt, shuffle,
 } from "../domain/wheel";
+import type { Landing, PickMotion, PickMotionChoice, PickProfile, PickSpeed } from "../domain/wheel-darts";
+import { pickProfile, planLandings, resolvePickMotion } from "../domain/wheel-darts";
 import { scheduleTicks } from "../domain/wheel-ticks";
+import { pickMotionChoice, pickSpeedChoice } from "./pick-prefs";
 import { useTick } from "./use-tick";
 import { createWheelSound, readMuted, rememberMuted } from "./wheel-sound";
-import type { WheelTick } from "./wheel-sound";
-import type { WheelSound } from "./wheel-sound";
+import type { WheelSound, WheelTick } from "./wheel-sound";
 
-/** One spin of a draw that is playing now. */
+/** The Spin that is playing now. */
 interface Run {
   readonly key: number;
-  readonly kind: "spin" | "pick";
-  /** The entries when the draw began. */
+  /** The entries when the spin began. */
   readonly all: readonly Song[];
-  /** The songs this draw will produce, decided before the first spin starts. */
-  readonly winners: readonly Song[];
-  readonly step: number;
-  /** What is on the wheel for this spin: during Pick 3, the songs already drawn have left it. */
-  readonly shown: readonly Song[];
+  /** The song this spin will produce, decided before it starts. */
+  readonly winner: Song;
   readonly plan: SpinPlan;
   readonly reduced: boolean;
+}
+
+/**
+ * The darts of the latest Pick 3: what was drawn, where each lands, and how far the sequence has got. It stays after the
+ * sequence ends, so the darts and markers stay on the wheel until something makes them stale.
+ */
+export interface DartScene {
+  readonly key: number;
+  readonly winners: readonly Song[];
+  readonly landings: readonly Landing[];
+  readonly profile: PickProfile;
+  readonly motion: PickMotion;
+  /** `performance.now()` when the draw was made. Every moment of the sequence is counted from it. */
+  readonly startedAt: number;
+  readonly playing: boolean;
+  /** How many darts have landed, and so how many results and numbered markers are shown. */
+  readonly landed: number;
 }
 
 const prefersReducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export interface Wheel {
   readonly pool: WheelPool;
-  /** Every eligible song, in the wheel's order. */
+  /** Every eligible song, in the wheel's order. The disc always shows all of them. */
   readonly entries: readonly Song[];
-  /** The songs on the disc right now. */
-  readonly shown: readonly Song[];
   readonly history: WheelHistory;
   readonly busy: boolean;
-  /** Which spin of a Pick 3 is playing, from 1, and how many there are. */
-  readonly progress: { readonly kind: "spin" | "pick"; readonly index: number; readonly of: number } | null;
-  /** The song the pointer rests on after the last draw, until the next one begins. */
-  readonly landedId: string | undefined;
-  /** Counts completed spins, so a view can react to each one. */
+  /** Which draw is playing, and for Pick 3 how many darts have landed. */
+  readonly progress: { readonly kind: "spin" | "pick"; readonly landed: number; readonly of: number } | null;
+  /** The songs whose segments are outlined: the last spin's winner, or the darts that have landed. */
+  readonly landedIds: readonly string[];
+  /** The darts of the latest Pick 3, while they are on the wheel. */
+  readonly darts: DartScene | null;
+  /** Counts landings, so a view can react to each one. */
   readonly landings: number;
   readonly status: string;
   /** Whole seconds left in a reduced-motion spin, which shows no rotation. */
@@ -66,9 +85,14 @@ export interface Wheel {
   /** Which tick sounds, and how to change it. A change applies from the next spin. */
   readonly tick: WheelTick;
   readonly setTick: (tick: WheelTick) => void;
+  /** How fast and how far Pick 3 moves, and how to change it. A change applies from the next Pick 3. */
+  readonly pickSpeed: PickSpeed;
+  readonly setPickSpeed: (speed: PickSpeed) => void;
+  readonly pickMotion: PickMotionChoice;
+  readonly setPickMotion: (motion: PickMotionChoice) => void;
   /** Plays a short run of the given tick. It does nothing while a spin is playing or the wheel is muted. */
   readonly audition: (tick: WheelTick) => void;
-  /** Back to the default songs, the original order, and no results. The sound setting stays. */
+  /** Back to the default songs, the original order, and no results. The sound and presentation settings stay. */
   readonly reset: () => void;
   /** Ends any draw and forgets the results. The pool and the order stay. */
   readonly close: () => void;
@@ -85,7 +109,8 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
   const [pool, setPool] = useState<WheelPool>(initialPool);
   const [history, setHistory] = useState<WheelHistory>(EMPTY_HISTORY);
   const [run, setRun] = useState<Run | null>(null);
-  const [landedId, setLandedId] = useState<string | undefined>(undefined);
+  const [scene, setScene] = useState<DartScene | null>(null);
+  const [spinLandedId, setSpinLandedId] = useState<string | undefined>(undefined);
   const [landings, setLandings] = useState(0);
   const [status, setStatus] = useState("");
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
@@ -101,10 +126,17 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
   const { tick, choose } = useTick();
   const tickNow = useRef(tick);
   tickNow.current = tick;
+  const speed = pickSpeedChoice.use();
+  const motion = pickMotionChoice.use();
+  const speedNow = useRef(speed.value);
+  speedNow.current = speed.value;
+  const motionNow = useRef(motion.value);
+  motionNow.current = motion.value;
   const finishRef = useRef<(finished: Run) => void>(() => undefined);
 
   const entries = useMemo(() => eligibleSongs(catalog, pool, performed), [catalog, pool, performed]);
-  const shown = run ? run.shown : entries;
+  const playing = scene?.playing === true;
+  const busy = run !== null || playing;
 
   const apply = useCallback((degrees: number) => {
     rotation.current = degrees;
@@ -116,54 +148,66 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
     element?.setAttribute("transform", `rotate(${rotation.current})`);
   }, []);
 
-  const makeRun = (kind: Run["kind"], all: readonly Song[], winners: readonly Song[], step: number, from: number): Run => {
-    const shownNow = withoutDrawn(all, winners.slice(0, step).map(({ id }) => id));
-    const winnerId = (winners[step] as Song).id;
-    const index = shownNow.findIndex(({ id }) => id === winnerId);
-    return {
-      key: (counter.current += 1), kind, all, winners, step, shown: shownNow,
-      plan: planSpin(shownNow.length, from, index, random), reduced: prefersReducedMotion(),
-    };
-  };
-
   function ensureSound() {
     if (!sound.current) sound.current = createWheelSound(() => setSoundNote("Sound is not available, so the wheel is silent."));
     return sound.current;
   }
 
-  function begin(kind: Run["kind"]) {
-    if (run || entries.length < (kind === "pick" ? PICK_COUNT : 1)) return;
-    // The only place a draw is made. The animation plays out what is decided here.
-    const winners = kind === "pick" ? drawDistinct(entries, PICK_COUNT, random) : [entries[drawIndex(entries.length, random)] as Song];
+  /** What every draw does first: engine on, any audition off, the disc settled to one turn, and nothing left of the last draw's marks. */
+  function prepare() {
     ensureSound().unlock();
-    // A tick being auditioned never plays into a spin.
+    // A tick being auditioned never plays into a draw.
     sound.current?.stopAudition();
     apply(rotation.current % 360);
-    setHistory((previous) => openBatch(previous, kind));
-    setLandedId(undefined);
-    setStatus(kind === "pick" ? "Spinning for three songs. The first result is in 3 seconds." : "Spinning. The result is in 3 seconds.");
-    setRun(makeRun(kind, entries, winners, 0, rotation.current));
+    setScene(null);
+    setSpinLandedId(undefined);
+  }
+
+  function beginSpin() {
+    if (busy || entries.length < 1) return;
+    // The only place a spin is drawn. The animation plays out what is decided here.
+    const winner = entries[drawIndex(entries.length, random)] as Song;
+    prepare();
+    setHistory((previous) => openBatch(previous, "spin"));
+    setStatus("Spinning. The result is in 3 seconds.");
+    const index = entries.findIndex(({ id }) => id === winner.id);
+    setRun({
+      key: (counter.current += 1), all: entries, winner,
+      plan: planSpin(entries.length, rotation.current, index, random), reduced: prefersReducedMotion(),
+    });
+  }
+
+  function beginPick() {
+    if (busy || entries.length < PICK_COUNT) return;
+    // The only place a Pick 3 is drawn. Which darts fly, where they land and how fast are all worked out from this draw,
+    // and nothing about them can change it.
+    const winners = drawDistinct(entries, PICK_COUNT, random);
+    prepare();
+    const resolved = resolvePickMotion(motionNow.current, prefersReducedMotion());
+    const profile = pickProfile(speedNow.current);
+    const planned = planLandings(winners.map(({ id }) => entries.findIndex((entry) => entry.id === id)), entries.length, rotation.current);
+    const key = (counter.current += 1);
+    setHistory((previous) => openBatch(previous, "pick"));
+    const base = { key, winners, landings: planned, profile, motion: resolved, startedAt: performance.now() };
+    if (resolved === "none") {
+      // Nothing to wait for: all three results and their markers at once, and only the final cue.
+      for (const winner of winners) setHistory((previous) => addResult(previous, winner.id));
+      setLandings((count) => count + 1);
+      setScene({ ...base, playing: false, landed: PICK_COUNT });
+      setStatus(`Pick 3 complete: ${winners.map(({ title }) => title).join(", ")}.`);
+      if (!mutedNow.current) sound.current?.cue();
+      return;
+    }
+    setScene({ ...base, playing: true, landed: 0 });
+    setStatus(`Three songs drawn. Throwing three darts, the first lands in ${(profile.flightMs / 1000).toFixed(2).replace(/0$/, "")} seconds.`);
   }
 
   finishRef.current = (finished) => {
-    const winner = finished.winners[finished.step] as Song;
-    setHistory((previous) => addResult(previous, winner.id));
+    setHistory((previous) => addResult(previous, finished.winner.id));
     setLandings((count) => count + 1);
     if (!mutedNow.current) sound.current?.cue();
-    if (finished.step + 1 < finished.winners.length) {
-      setStatus(`Spin ${finished.step + 1} of ${finished.winners.length}: ${winner.title}. Spinning again.`);
-      setRun(makeRun(finished.kind, finished.all, finished.winners, finished.step + 1, finished.plan.to));
-      return;
-    }
-    if (finished.kind === "pick") {
-      // The full wheel comes back, with the last song still under the pointer.
-      const index = finished.all.findIndex(({ id }) => id === winner.id);
-      apply(restingRotation(finished.all.length, index, finished.plan.offset));
-      setStatus(`Pick 3 complete: ${finished.winners.map(({ title }) => title).join(", ")}.`);
-    } else {
-      setStatus(`Result: ${winner.title}.`);
-    }
-    setLandedId(winner.id);
+    setStatus(`Result: ${finished.winner.title}.`);
+    setSpinLandedId(finished.winner.id);
     setRun(null);
   };
 
@@ -191,7 +235,7 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
       ticker = window.setInterval(() => setSecondsLeft((left) => Math.max(1, (left ?? 1) - 1)), 1000);
     } else {
       // The ticks are the boundaries the disc will pass, worked out from this spin's own plan and handed to the audio clock.
-      stopTicks = sound.current?.playSpin(scheduleTicks(plan, run.shown.length).ticks, () => mutedNow.current, tickNow.current) ?? stopTicks;
+      stopTicks = sound.current?.playSpin(scheduleTicks(plan, run.all.length).ticks, () => mutedNow.current, tickNow.current) ?? stopTicks;
       const tick = () => {
         apply(rotationAt(plan, Math.min(performance.now() - started, plan.durationMs)));
         frame = window.requestAnimationFrame(tick);
@@ -208,47 +252,109 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
     };
   }, [run, apply]);
 
+  // Reveals one Pick 3: each dart's result when it lands, and the final cue when the last has settled. Everything is
+  // counted from the draw, so the darts drawn on screen and these moments cannot drift apart. Ending the effect, by a
+  // dismissal, a reset or leaving the page, cancels what is waiting and silences what is sounding.
+  const sceneKey = scene?.key;
+  const sceneNow = useRef(scene);
+  sceneNow.current = scene;
+  useEffect(() => {
+    if (sceneKey === undefined || !playing) return;
+    const live = sceneNow.current;
+    if (!live) return;
+    const { winners, profile, motion: shown, startedAt, key } = live;
+    const timers: number[] = [];
+    const at = (ms: number, act: () => void) => timers.push(window.setTimeout(act, Math.max(0, ms - (performance.now() - startedAt))));
+    profile.startsMs.forEach((start, place) => at(start + profile.flightMs, () => {
+      const winner = winners[place] as Song;
+      setHistory((previous) => addResult(previous, winner.id));
+      setLandings((count) => count + 1);
+      setScene((current) => current && current.key === key ? { ...current, landed: place + 1 } : current);
+      setStatus(`Dart ${place + 1} of ${PICK_COUNT} landed: ${winner.title}.`);
+      // Reduced motion keeps the timed impacts. Only the final cue is left to No animation, which never gets here.
+      if (shown !== "none" && !mutedNow.current) sound.current?.impact(key * PICK_COUNT + place);
+    }));
+    at(profile.totalMs, () => {
+      if (!mutedNow.current) sound.current?.cue();
+      setStatus(`Pick 3 complete: ${winners.map(({ title }) => title).join(", ")}.`);
+      setScene((current) => current && current.key === key ? { ...current, playing: false } : current);
+    });
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      sound.current?.stopImpacts();
+    };
+  }, [sceneKey, playing]);
+
+  // The eligible songs or their order changed, so the markers no longer sit on the segments they were drawn for. They go;
+  // the results stay, and each is still selectable.
+  const entriesKey = useMemo(() => entries.map(({ id }) => id).join("\n"), [entries]);
+  const seenEntries = useRef(entriesKey);
+  useEffect(() => {
+    if (seenEntries.current === entriesKey) return;
+    seenEntries.current = entriesKey;
+    setScene((current) => (current && !current.playing ? null : current));
+    setSpinLandedId(undefined);
+  }, [entriesKey]);
+
   useEffect(() => () => {
     sound.current?.dispose();
     sound.current = null;
   }, []);
 
-  const idle = run === null;
+  const landedIds = useMemo(
+    () => scene ? scene.winners.slice(0, scene.landed).map(({ id }) => id) : spinLandedId ? [spinLandedId] : [],
+    [scene, spinLandedId],
+  );
+
+  function endDraws() {
+    sound.current?.stopAudition();
+    sound.current?.stopImpacts();
+    // A Pick 3's cue is part of its sequence, so ending the sequence ends it too. A Spin's is left as it always was.
+    if (sceneNow.current) sound.current?.stopCue();
+    setRun(null);
+    setScene(null);
+    setSpinLandedId(undefined);
+    setStatus("");
+  }
+
+  const idle = !busy;
   return {
-    pool, entries, shown, history, busy: !idle,
-    progress: run ? { kind: run.kind, index: run.step + 1, of: run.winners.length } : null,
-    landedId, landings, status, secondsLeft, muted, soundNote,
+    pool, entries, history, busy, landedIds, darts: scene,
+    progress: run ? { kind: "spin", landed: 0, of: 1 } : playing && scene ? { kind: "pick", landed: scene.landed, of: PICK_COUNT } : null,
+    landings, status, secondsLeft, muted, soundNote,
     canSpin: idle && entries.length >= 1,
     canPick: idle && entries.length >= PICK_COUNT,
     attachDisc,
-    spin: () => begin("spin"),
-    pick: () => begin("pick"),
+    spin: beginSpin,
+    pick: beginPick,
     shuffle: () => { if (idle) setPool((previous) => shuffle(catalog, previous, random)); },
     restoreOrder: () => { if (idle) setPool((previous) => restoreOrder(previous)); },
     change: (update) => { if (idle) setPool((previous) => update(previous)); },
     tick,
     setTick: (next) => setSoundNote(choose(next) ? "" : "This browser could not remember the tick sound."),
+    pickSpeed: speed.value,
+    setPickSpeed: (next) => setSoundNote(speed.choose(next) ? "" : "This browser could not remember the Pick 3 speed."),
+    pickMotion: motion.value,
+    setPickMotion: (next) => setSoundNote(motion.choose(next) ? "" : "This browser could not remember the Pick 3 motion."),
     audition: (choice) => { if (idle && !mutedNow.current) ensureSound().audition(choice); },
     setMuted: (next) => {
-      if (next) sound.current?.stopAudition();
+      if (next) {
+        sound.current?.stopAudition();
+        sound.current?.stopImpacts();
+        if (sceneNow.current) sound.current?.stopCue();
+      }
       setMutedState(next);
       setSoundNote(rememberMuted(next) ? "" : "This browser could not remember the sound setting.");
     },
     reset: () => {
-      sound.current?.stopAudition();
-      setRun(null);
+      endDraws();
       setPool(DEFAULT_POOL);
       setHistory(EMPTY_HISTORY);
-      setLandedId(undefined);
-      setStatus("");
       apply(0);
     },
     close: () => {
-      sound.current?.stopAudition();
-      setRun(null);
+      endDraws();
       setHistory(EMPTY_HISTORY);
-      setLandedId(undefined);
-      setStatus("");
     },
   };
 }

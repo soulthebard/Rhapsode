@@ -22,10 +22,12 @@ export interface ChooseAction {
 
 export interface ResultPick { readonly batchId: number; readonly songId: string }
 
-function Result({ catalog, batch, songId, latest, selected, select }: {
+function Result({ catalog, batch, songId, place, latest, selected, select }: {
   catalog: Catalog;
   batch: Batch;
   songId: string;
+  /** The number of the dart that landed on this song, while its numbered marker is on the wheel. */
+  place?: number | undefined;
   latest: boolean;
   selected: ResultPick | undefined;
   select: (pick: ResultPick) => void;
@@ -36,7 +38,10 @@ function Result({ catalog, batch, songId, latest, selected, select }: {
   const checked = selected?.batchId === batch.id && selected.songId === songId;
   return <label className={`wheel-result${latest ? " wheel-result--latest" : ""}`} data-checked={checked ? "true" : undefined}>
     <input type="radio" name="wheel-result" checked={checked} disabled={!song} onChange={() => select({ batchId: batch.id, songId })} />
-    <span className="wheel-result__title">{song ? song.title : "A song that is no longer in the catalog"}</span>
+    <span className="wheel-result__heading">
+      {place !== undefined && <span className="wheel-result__number"><span className="visually-hidden">Dart </span>{place}<span className="visually-hidden">: </span></span>}
+      <span className="wheel-result__title">{song ? song.title : "A song that is no longer in the catalog"}</span>
+    </span>
     {song && <span className="wheel-result__meta">
       {section && <span className="wheel-swatch" style={{ background: colorOf(section.id, section.official) }} aria-hidden="true" />}
       {section ? `${section.title}${section.official ? "" : " (unofficial)"}` : ""}{song.track !== undefined && ` · track ${song.track}`}
@@ -44,10 +49,12 @@ function Result({ catalog, batch, songId, latest, selected, select }: {
   </label>;
 }
 
-function BatchView({ catalog, batch, latest, selected, select, headingRef }: {
+function BatchView({ catalog, batch, latest, numbered, selected, select, headingRef }: {
   catalog: Catalog;
   batch: Batch;
   latest: boolean;
+  /** Whether this batch's darts are on the wheel, so each result carries its marker's number. */
+  numbered: boolean;
   selected: ResultPick | undefined;
   select: (pick: ResultPick) => void;
   headingRef?: (element: HTMLHeadingElement | null) => void;
@@ -60,10 +67,10 @@ function BatchView({ catalog, batch, latest, selected, select, headingRef }: {
       {title}{batch.size > 1 && <span className="count">{batch.songIds.length} of {batch.size}</span>}
     </h4>
     <div className={`wheel-batch__results${batch.size > 1 ? " wheel-batch__results--three" : ""}`}>
-      {batch.songIds.map((songId) => <Result key={songId} catalog={catalog} batch={batch} songId={songId}
-        latest={latest} selected={selected} select={select} />)}
+      {batch.songIds.map((songId, index) => <Result key={songId} catalog={catalog} batch={batch} songId={songId}
+        place={numbered && batch.kind === "pick" ? index + 1 : undefined} latest={latest} selected={selected} select={select} />)}
       {open && <p className="wheel-result wheel-result--pending muted">
-        {batch.size > 1 ? `Spin ${batch.songIds.length + 1} of ${batch.size} is on the wheel.` : "The wheel is spinning."}
+        {batch.kind === "pick" ? `Dart ${batch.songIds.length + 1} of ${batch.size} has not landed yet.` : "The wheel is spinning."}
       </p>}
     </div>
   </section>;
@@ -78,13 +85,15 @@ export function resultsSummary(catalog: Catalog, history: WheelHistory): string 
   return last.kind === "pick" ? `Pick 3: ${titles.join(", ")}` : titles.join(", ");
 }
 
-export function WheelResults({ catalog, history, selected, select, action, busy, latestHeading }: {
+export function WheelResults({ catalog, history, selected, select, action, busy, numbered, latestHeading }: {
   catalog: Catalog;
   history: WheelHistory;
   selected: ResultPick | undefined;
   select: (pick: ResultPick | undefined) => void;
   action: ChooseAction;
   busy: boolean;
+  /** True while the latest Pick 3's numbered markers are on the wheel. */
+  numbered: boolean;
   /** Lets the page move focus to the newest batch. */
   latestHeading: (element: HTMLHeadingElement | null) => void;
 }) {
@@ -97,9 +106,9 @@ export function WheelResults({ catalog, history, selected, select, action, busy,
   return <div className="wheel-results">
     <div className="wheel-results__list">
       {!latest && <p className="muted">No results yet. Spin the wheel for a song, or Pick 3 for three to choose from.</p>}
-      {latest && <BatchView catalog={catalog} batch={latest} latest selected={selected} select={select} headingRef={latestHeading} />}
+      {latest && <BatchView catalog={catalog} batch={latest} latest numbered={numbered} selected={selected} select={select} headingRef={latestHeading} />}
       {earlier.length > 0 && <h4 className="wheel-results__earlier">Earlier results</h4>}
-      {earlier.map((batch) => <BatchView key={batch.id} catalog={catalog} batch={batch} latest={false} selected={selected} select={select} />)}
+      {earlier.map((batch) => <BatchView key={batch.id} catalog={catalog} batch={batch} latest={false} numbered={false} selected={selected} select={select} />)}
     </div>
     <div className="wheel-results__choose">
       {action.warning && chosenSong && !same && action.warning}

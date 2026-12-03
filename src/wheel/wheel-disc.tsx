@@ -1,5 +1,5 @@
 /**
- * The wheel itself. The disc turns; the pointer and the hub with the lyre stay still. Every eligible song fills an equal
+ * The wheel itself. The disc turns for a Spin and stays put for Pick 3, whose darts are drawn over it; the pointer and the hub with the lyre stay still. Every eligible song fills an equal
  * segment, colored by its section, with its title along the radius. The segments carry no weight but their size, so
  * nothing on the disc suggests one song is likelier than another.
  */
@@ -7,12 +7,15 @@ import { useEffect, useRef, useState } from "react";
 import type { Catalog } from "../domain/catalog";
 import type { Song } from "../domain/model";
 import { segmentSize } from "../domain/wheel";
+import { WHEEL_HUB, WHEEL_RADIUS } from "../domain/wheel-darts";
 import { segmentPaint } from "../domain/wheel-palette";
-import { useSectionColor } from "./section-colors";
 import { LYRE_PATH } from "../ui/icons";
+import { DartLayer } from "./dart-layer";
+import { useSectionColor } from "./section-colors";
+import type { DartScene } from "./use-wheel";
 
-const RADIUS = 222;
-const HUB = 46;
+const RADIUS = WHEEL_RADIUS;
+const HUB = WHEEL_HUB;
 const LABEL_INSET = 12;
 const MIN_LABEL_PIXELS = 8.5;
 const MAX_LABEL_UNITS = 17;
@@ -41,12 +44,14 @@ export function labelFit(count: number): { size: number; characters: number } {
 const clip = (title: string, characters: number) =>
   title.length <= characters ? title : `${title.slice(0, Math.max(1, characters - 1)).trimEnd()}…`;
 
-export function WheelDisc({ catalog, songs, attachDisc, landedId, canSpin, onSpin, label }: {
+export function WheelDisc({ catalog, songs, attachDisc, landedIds, darts, canSpin, onSpin, label }: {
   catalog: Catalog;
   songs: readonly Song[];
   attachDisc: (element: SVGGElement | null) => void;
-  /** The song the pointer rests on after a draw. It is outlined. */
-  landedId: string | undefined;
+  /** The songs a draw has landed on: the Spin's winner, or the Pick 3 darts so far. They are outlined. */
+  landedIds: readonly string[];
+  /** The darts of the latest Pick 3, drawn over the disc. */
+  darts: DartScene | null;
   canSpin: boolean;
   onSpin: () => void;
   label: string;
@@ -81,7 +86,7 @@ export function WheelDisc({ catalog, songs, attachDisc, landedId, canSpin, onSpi
     const rightHalf = middle < 180;
     return { song, index, from, to: from + size, middle, rightHalf, paint, startsSection: index > 0 && songs[index - 1]?.sagaId !== song.sagaId };
   });
-  const landed = segments.find(({ song }) => song.id === landedId);
+  const landed = segments.filter(({ song }) => landedIds.includes(song.id));
 
   return <div className="wheel__stage" ref={stage}>
     <svg className="wheel__svg" viewBox="-250 -250 500 500" role="img" aria-label={label} focusable="false">
@@ -104,15 +109,16 @@ export function WheelDisc({ catalog, songs, attachDisc, landedId, canSpin, onSpi
             {clip(song.title, fit.characters)}
           </text>;
         })}
-        {landed && count > 1 && <>
-          <path d={wedge(landed.from, landed.to)} fill="none" stroke={DIVIDER} strokeWidth={9} strokeLinejoin="round" />
-          <path d={wedge(landed.from, landed.to)} fill="none" stroke="#FFFFFF" strokeWidth={4} strokeLinejoin="round" />
-        </>}
+        {count > 1 && landed.map(({ song, from, to }) => <g key={`landed-${song.id}`}>
+          <path d={wedge(from, to)} fill="none" stroke={DIVIDER} strokeWidth={9} strokeLinejoin="round" />
+          <path d={wedge(from, to)} fill="none" stroke="#FFFFFF" strokeWidth={4} strokeLinejoin="round" />
+        </g>)}
       </g>
       <circle r={HUB + 6} className="wheel__hub-ring" />
       <circle r={HUB} className="wheel__hub-face" />
       <path className="wheel__lyre" d={LYRE_PATH} transform="translate(-36 -35.4) scale(0.6)" />
       <path className="wheel__pointer" d="M-17 -250 L17 -250 L0 -204 Z" />
+      {darts && <DartLayer scene={darts} pixels={pixels} />}
     </svg>
     <button type="button" className="wheel__hub" tabIndex={-1} aria-label="Spin the wheel" disabled={!canSpin} onClick={onSpin} />
   </div>;

@@ -6,6 +6,7 @@ import { PaletteLibraryPanel, PaletteOptions } from "./palette-library-panel";
 import type { SectionInfo } from "./palette-library-panel";
 import { Icon } from "./ui/icons";
 import type { IconName } from "./ui/icons";
+import { PickSettings } from "./wheel/pick-choice";
 import { WheelSoundSettings } from "./wheel/tick-choice";
 
 const HOLD_RETURN: readonly { value: HoldReturn; label: string; note: string }[] = [
@@ -136,6 +137,7 @@ export function SettingsScreen({ settings, sections, saveDuration, saveTheme, sa
     </section>
 
     <WheelSoundSettings />
+    <PickSettings />
 
     <section className="card" id="application-data" aria-labelledby="data-heading">
       <h2 id="data-heading" tabIndex={-1} data-focus="application-data">Application data</h2>
