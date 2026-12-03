@@ -1,7 +1,7 @@
 {
   "name": "Rhapsode",
   "short_name": "Rhapsode",
-  "description": "A singing-queue manager for hosts.",
+  "description": "A local-first singing queue manager for Discord voice channels.",
   "start_url": "./",
   "scope": "./",
   "display": "browser",

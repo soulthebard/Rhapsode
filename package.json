@@ -1,7 +1,7 @@
 {
   "name": "rhapsode",
   "version": "0.1.0",
-  "description": "A local-first dashboard for managing Discord singing queues. Early preview.",
+  "description": "A local-first singing queue manager for Discord voice channels, with customizable announcements, group casting and a standalone song wheel.",
   "license": "0BSD",
   "author": "soulthebard",
   "homepage": "https://soulthebard.github.io/Rhapsode/",
@@ -27,7 +27,8 @@
     "test:browser": "playwright test",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "icons": "node scripts/render-icons.mjs"
+    "icons": "node scripts/render-icons.mjs",
+    "readme-media": "node scripts/capture-readme-media.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "5.3.0",
