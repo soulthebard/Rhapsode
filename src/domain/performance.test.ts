@@ -198,9 +198,23 @@ describe("the cast announcement", () => {
     }, [{ id: "c1", name: "Narrator_*", singerIds: ["delta"] }, { id: "c2", name: "Cameo", singerIds: [] }]), []));
   }
 
-  test("uses the approved layout, ID-first mentions, Unassigned, and custom roles last", () => {
+  test("uses the approved layout with names, Unassigned, and custom roles last", () => {
     const { snapshot } = casted();
     const { text } = renderCastAnnouncement(snapshot.session.performance, effectiveCatalog(), snapshot.durable.directory);
+    expect(text).toBe([
+      "# Full Speed Ahead",
+      "**Odysseus:** alpha",
+      "**Eurylochus:** beta, gamma",
+      "**Polites:** Unassigned",
+      "**Soldiers:** gamma, beta",
+      "**Narrator\\_\\*:** delta",
+      "**Cameo:** Unassigned",
+    ].join("\n"));
+  });
+
+  test("with mentions asked for, it keeps the earlier layout: ID-first mentions, and @username without an ID", () => {
+    const { snapshot } = casted();
+    const { text } = renderCastAnnouncement(snapshot.session.performance, effectiveCatalog(), snapshot.durable.directory, { mentions: true });
     expect(text).toBe([
       "# Full Speed Ahead",
       `**Odysseus:** <@${ID_A}>`,
@@ -212,11 +226,11 @@ describe("the cast announcement", () => {
     ].join("\n"));
   });
 
-  test("never writes a mass mention for reserved names or markup from catalog text", () => {
+  test("when mentions are asked for, it never writes a mass mention for reserved names", () => {
     let { snapshot } = casted();
     const reserved = { ...snapshot, durable: { ...snapshot.durable, directory: snapshot.durable.directory.map((singer) => singer.id === "beta" ? { ...singer, username: "everyone" } : singer) } };
     snapshot = reserved;
-    const { text, warnings } = renderCastAnnouncement(snapshot.session.performance, effectiveCatalog(), snapshot.durable.directory);
+    const { text, warnings } = renderCastAnnouncement(snapshot.session.performance, effectiveCatalog(), snapshot.durable.directory, { mentions: true });
     expect(text).toContain("**Eurylochus:** everyone, @gamma");
     expect(warnings.join(" ")).toMatch(/reserved name everyone/);
   });
@@ -229,6 +243,7 @@ describe("the cast announcement", () => {
     expect(shown).toBe(`Now <@${ID_A}>\n\n${renderCastAnnouncement(snapshot.session.performance, effectiveCatalog(), snapshot.durable.directory).text}\nEnd`);
     const solo = step({ snapshot, history: [] }, chooseSolo(snapshot, []));
     expect(renderDiscordExport(withTemplate(solo.snapshot, "Now {{current}}\n{{cast}}\nEnd")).text).toBe(`Now <@${ID_A}>\nEnd`);
+    expect(renderDiscordExport(withTemplate(solo.snapshot, "Now {{current}}\n{{cast_mentions}}\nEnd")).text).toBe(`Now <@${ID_A}>\nEnd`);
     // The default template, which has no cast field, is exactly as it was.
     expect(renderDiscordExport(snapshot).text).not.toContain("Full Speed Ahead");
   });
@@ -414,7 +429,7 @@ describe("renaming never changes identity", () => {
     expect(catalog.character("r1")?.name).toBe("Champion");
     expect(state.snapshot.session).toEqual(before);
     const text = renderCastAnnouncement(state.snapshot.session.performance, catalog, state.snapshot.durable.directory).text;
-    expect(text).toBe("# A Better Title\n**Champion:** @beta\n**Sidekick:** @gamma");
+    expect(text).toBe("# A Better Title\n**Champion:** beta\n**Sidekick:** gamma");
   });
 
   test("a bundled song and a bundled role can be renamed in place, keeping every ID and reference", () => {

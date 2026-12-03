@@ -16,7 +16,8 @@ export const FIELD_HELP: Record<(typeof EXPORT_TOKENS)[number], string> = {
   next: "The Next in Line singer, as a Discord mention by ID when they have one, and as @username when not. Reads (none) when nobody is waiting.",
   queue: "Everyone waiting after Next in Line, one list line each. Now Playing and Next in Line are left out. Empty when nobody else is waiting.",
   held: "Everyone on hold, listed in a code block. When nobody is on hold, the whole section is left out: this field, its code block, its heading line just above, and a blank line.",
-  cast: "The committed group cast, written as the cast announcement: the song as a heading, then one line per role. Inserts nothing unless the song is cast as a Group, and a line holding only this field is then left out.",
+  cast: "The committed group cast, written as the cast announcement: the song as a heading, then one line per role, each singer by their chosen display name or Discord username. Nobody is mentioned. Inserts nothing unless the song is cast as a Group, and a line holding only this field is then left out.",
+  cast_mentions: "The same cast announcement, with each singer written as a Discord mention by ID when they have one, and as @username when not. Use this only on a server where mentions are welcome. Left out like the cast field.",
   wheel_link: "The saved external song wheel URL as a link line. Inserts nothing when no valid URL is saved.",
 };
 

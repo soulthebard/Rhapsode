@@ -2,6 +2,7 @@ import { isDiscordUserId, normalizeUsername } from "./identity";
 import { formatRow, insideCode, isTemplateLists } from "./list-style";
 import { effectiveCatalog, rolesOf } from "./catalog";
 import type { Catalog } from "./catalog";
+import { displayName } from "./directory";
 import type { ExportTemplate, ListStyle, Performance, Singer, Snapshot, TemplateLists } from "./model";
 
 const DEFAULT_MARKDOWN = [
@@ -20,7 +21,7 @@ const DEFAULT_MARKDOWN = [
 ].join("\n");
 
 export const DEFAULT_TEMPLATE = { name: "Default queue format", markdown: DEFAULT_MARKDOWN };
-export const EXPORT_TOKENS = ["current", "next", "queue", "held", "cast", "wheel_link"] as const;
+export const EXPORT_TOKENS = ["current", "next", "queue", "held", "cast", "cast_mentions", "wheel_link"] as const;
 const TOKEN = /\{\{([^{}\r\n]+)\}\}/g;
 export const STANDARD_LIMIT = 2000;
 /** An optional link that was never set up. The announcement is complete without it and copies normally. */
@@ -144,20 +145,44 @@ export function escapeCatalogText(text: string): string {
 }
 
 /**
- * The announcement of a group cast: the song as a heading, then one line per role in the song's order.
- * A role nobody has is shown as Unassigned, so nothing is hidden. Nothing here is delivered by Discord
- * until the manager posts it.
+ * How a cast member is written when the cast announcement does not mention anyone: the name the manager chose
+ * to show for them, or the Discord username when none is chosen, in the capitalization it was saved in. It is
+ * escaped like any text the manager typed, so a name can never become a mention or Markdown. The Discord ID is
+ * not used at all.
  */
-export function renderCastAnnouncement(performance: Performance, catalog: Catalog, directory: readonly Singer[]) {
+export function nameSinger(singer: Singer | undefined, warnings: string[]): string | undefined {
+  const username = singer?.username;
+  if (!singer || !username || normalizeUsername(username) !== username) {
+    warnings.push("A queue entry has no usable username. It is shown as Unknown singer.");
+    return undefined;
+  }
+  return escapeCatalogText(displayName(singer));
+}
+
+export interface CastAnnouncementOptions {
+  /** Write each cast member as a Discord mention, as Now Playing and Next in Line are. Off unless a template asks for it. */
+  readonly mentions?: boolean;
+}
+
+/**
+ * The announcement of a group cast: the song as a heading, then one line per role in the song's order.
+ * A role nobody has is shown as Unassigned, so nothing is hidden. By default each member is written by name
+ * and nobody is mentioned, because a server may limit mentions. A template can ask for mentions with the
+ * cast_mentions field. Nothing here is delivered by Discord until the manager posts it.
+ */
+export function renderCastAnnouncement(
+  performance: Performance, catalog: Catalog, directory: readonly Singer[], options: CastAnnouncementOptions = {},
+) {
   const warnings: string[] = [];
   if (performance.mode !== "group") return { text: "", warnings };
   const song = catalog.song(performance.songId);
   if (!song) return { text: "", warnings };
   const singers = new Map(directory.map((singer) => [singer.id, singer]));
   const cast = new Map(performance.cast.map((role) => [role.characterId, role.singerIds]));
+  const write = options.mentions ? mentionSinger : nameSinger;
   const line = (name: string, singerIds: readonly string[]) => {
-    const mentions = singerIds.map((singerId) => mentionSinger(singers.get(singerId), warnings) ?? "(Unknown singer)");
-    return `**${escapeCatalogText(name)}:** ${mentions.length ? mentions.join(", ") : "Unassigned"}`;
+    const written = singerIds.map((singerId) => write(singers.get(singerId), warnings) ?? "(Unknown singer)");
+    return `**${escapeCatalogText(name)}:** ${written.length ? written.join(", ") : "Unassigned"}`;
   };
   // Roles added for this performance follow the song's own roles.
   const lines = [
@@ -183,11 +208,15 @@ export function renderDiscordExport(snapshot: Snapshot) {
   const source = (template?.markdown ?? DEFAULT_MARKDOWN).replace(/\r\n?/g, "\n");
   const lists = template?.lists;
   const tokens = unknownTokens(source);
-  const castText = renderCastAnnouncement(snapshot.session.performance, effectiveCatalog(snapshot.durable.catalog), directory).text;
+  const catalog = effectiveCatalog(snapshot.durable.catalog);
+  const castText = renderCastAnnouncement(snapshot.session.performance, catalog, directory).text;
+  // Only a template that asks for it mentions the cast. Both versions are empty without a group cast.
+  const castMentionsText = source.includes("cast_mentions") ?
+    renderCastAnnouncement(snapshot.session.performance, catalog, directory, { mentions: true }).text : castText;
   // With nobody held the whole section goes, unless the template says what an empty Holding reads.
   const withHolding = held.length === 0 && !lists?.held?.empty ? withoutHoldingSection(source) : source;
-  // Without a group cast, a line that holds only the cast field leaves no gap.
-  const markdown = castText ? withHolding : withHolding.replace(/^[ \t]*\{\{\s*cast\s*\}\}[ \t]*(?:\n|$)/gm, "");
+  // Without a group cast, a line that holds only a cast field leaves no gap.
+  const markdown = castText ? withHolding : withHolding.replace(/^[ \t]*\{\{\s*cast(?:_mentions)?\s*\}\}[ \t]*(?:\n|$)/gm, "");
   if (tokens.length) warnings.push("Unknown template fields will be copied verbatim.");
   const wheelUrl = settings.externalWheelUrl ? safeWheelUrl(settings.externalWheelUrl) : undefined;
   const used = new Set<string>();
@@ -244,6 +273,7 @@ export function renderDiscordExport(snapshot: Snapshot) {
         return ["```", rows || "(none)", "```"].join("\n");
       }
       case "cast": return castText;
+      case "cast_mentions": return castMentionsText;
       case "wheel_link":
         return wheelUrl ? `-# [Click here to access a randomized wheel containing every song in Epic for your convenience.](<${wheelUrl}>)` : "";
       default: return original;
