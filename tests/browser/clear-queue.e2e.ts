@@ -13,7 +13,7 @@ const confirmation = (page: Page) => page.getByRole("dialog", { name: "Clear the
 const timer = (page: Page) => page.getByRole("group", { name: "Readiness timer" });
 
 async function openClear(page: Page) {
-  await page.getByRole("button", { name: "Session options" }).click();
+  await page.getByRole("button", { name: "Queue options" }).click();
   await page.getByRole("menuitem", { name: /^Clear queue/ }).click();
   await expect(confirmation(page)).toBeVisible();
 }
@@ -26,8 +26,8 @@ async function clearQueue(page: Page) {
 
 async function chooseSong(page: Page, search: string, title: string) {
   await panel(page).getByRole("combobox", { name: "Search songs" }).fill(search);
-  await panel(page).getByRole("option", { name: new RegExp(title) }).click();
-  await panel(page).getByRole("button", { name: "Confirm song" }).click();
+  await panel(page).getByRole("row", { name: new RegExp(title) }).getByRole("gridcell").first().click();
+  await panel(page).getByRole("button", { name: /^Choose “/ }).click();
   await expect(panel(page).getByText(title, { exact: true })).toBeVisible();
 }
 
@@ -116,7 +116,7 @@ test("Cancel, Escape and the empty-queue state change nothing", async ({ page })
   await clearQueue(page);
   await expectQueue(page, EMPTY);
   const cleared = await savedRecord(page);
-  await page.getByRole("button", { name: "Session options" }).click();
+  await page.getByRole("button", { name: "Queue options" }).click();
   const item = page.getByRole("menuitem", { name: /^Clear queue/ });
   await expect(item).toHaveAttribute("aria-disabled", "true");
   await expect(item).toContainText("There are no singers to clear.");
@@ -328,4 +328,48 @@ test("a save from another tab blocks the clear, and nothing is cleared until the
   await expect(confirmation(page)).toContainText("This removes 6 singers");
   await confirmation(page).getByRole("button", { name: "Clear queue", exact: true }).click();
   await expectQueue(page, EMPTY);
+});
+
+test("Clear queue is in the Queue header's options and no longer in the Session menu, and it says what it covers", async ({ page }) => {
+  await openSeededApp(page);
+  const before = await savedRecord(page);
+  await page.getByRole("button", { name: "Session", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: /Clear queue/ })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: /New session/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  const header = page.locator(".queue__header");
+  await expect(header.getByRole("button", { name: "Queue options" })).toBeVisible();
+  await header.getByRole("button", { name: "Queue options" }).click();
+  const item = page.getByRole("menuitem", { name: /^Clear queue/ });
+  await expect(item).not.toHaveAttribute("aria-disabled", "true");
+  await expect(item).toContainText("Removes Now Playing, everyone waiting and everyone on hold.");
+  // The confirmation is the same one, and names every group it removes.
+  await item.click();
+  await expect(confirmation(page)).toBeVisible();
+  await expect(confirmation(page)).toContainText("Now Playing, 4 waiting, 1 on hold");
+  await page.keyboard.press("Escape");
+  await expect(confirmation(page)).toBeHidden();
+  expect(await savedRecord(page)).toEqual(before);
+  // Focus returns to the menu button that opened it.
+  await expect(header.getByRole("button", { name: "Queue options" })).toBeFocused();
+});
+
+test("the Queue options button keeps the header on one row where it did, and the queue is as dense", async ({ page }) => {
+  await openSeededApp(page);
+  const header = page.locator(".queue__header");
+  const add = await header.getByRole("button", { name: /^Add singer/ }).boundingBox();
+  const more = await header.getByRole("button", { name: "Queue options" }).boundingBox();
+  const title = await header.getByRole("heading", { name: /^Queue/ }).boundingBox();
+  if (!add || !more || !title) throw new Error("Not rendered");
+  // Beside Add singer on the heading's row, to its right.
+  expect(more.x).toBeGreaterThanOrEqual(add.x + add.width - 1);
+  expect(Math.abs((more.y + more.height / 2) - (title.y + title.height / 2))).toBeLessThan(title.height);
+  const rows = await page.getByRole("list", { name: "Waiting singers" }).locator("li").first().boundingBox();
+  expect(rows?.height ?? 0).toBeLessThanOrEqual(44);
+  for (const width of [390, 700]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(header.getByRole("button", { name: "Queue options" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });

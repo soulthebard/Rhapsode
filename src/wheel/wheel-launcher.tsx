@@ -1,16 +1,13 @@
 /**
- * How the Song panel offers the wheel. Two treatments were built and compared on the revised dashboard. Both only
- * open the wheel: a launcher never spins, draws, or shows a result, and neither changes the panel's height.
+ * How the Song panel offers the wheel: one launcher, at the foot of the panel in every state. It only opens the wheel. It
+ * never spins, draws or shows a result, holds no wheel state, and the panel's height does not depend on it.
  *
- * - "thumbnail": a small wheel and its name in the panel header, which has free space on the desktop, and a larger
- *   thumbnail in whatever room the panel has left when no song browser is showing.
- * - "card": a dedicated card with a slowly turning wheel, at the foot of the panel.
+ * Its size is the layout's to decide, not a second component's. Beside a song browser it is a compact bar. When the panel is
+ * showing a committed song it is "roomy", and in the pinned two-column layout it takes a bounded share of the room that
+ * is left (see wheel.css); in every other layout, where the page scrolls, it is the same compact bar.
  */
 import { SAGA_COLORS } from "../domain/wheel-palette";
 import { LYRE_PATH } from "../ui/icons";
-
-/** Which treatment the dashboard uses. */
-export type LauncherTreatment = "thumbnail" | "card";
 
 const SEGMENTS = SAGA_COLORS.length;
 
@@ -33,34 +30,14 @@ export function MiniWheel({ turning = false }: { turning?: boolean }) {
   </svg>;
 }
 
-export function WheelLauncherButton({ treatment, open, spare }: {
-  treatment: LauncherTreatment;
+export function WheelLauncher({ open, size }: {
   open: (trigger: HTMLElement) => void;
-  /** True when the panel has room to show the larger form. */
-  spare: boolean;
+  /** "compact" beside a song browser or an editor. "roomy" when nothing else is competing for the panel's space. */
+  size: "compact" | "roomy";
 }) {
-  if (treatment === "card") {
-    return <button type="button" className="wheel-launcher wheel-launcher--card" data-focus="wheel-launcher" aria-haspopup="dialog" onClick={(event) => open(event.currentTarget)}>
-      <MiniWheel turning />
-      <span className="wheel-launcher__text">
-        <span className="wheel-launcher__title">Song wheel</span>
-        <span className="wheel-launcher__hint">Let the wheel pick a song</span>
-      </span>
-    </button>;
-  }
-  return spare ?
-    <button type="button" className="wheel-launcher wheel-launcher--tile" data-focus="wheel-launcher" aria-haspopup="dialog" onClick={(event) => open(event.currentTarget)}>
-      <MiniWheel />
-      <span className="wheel-launcher__title">Song wheel</span>
-      <span className="wheel-launcher__hint">Let the wheel pick a song</span>
-    </button> :
-    null;
-}
-
-/** The thumbnail treatment's header button. */
-export function WheelHeaderButton({ open }: { open: (trigger: HTMLElement) => void }) {
-  return <button type="button" className="button button--quiet button--compact wheel-launcher wheel-launcher--header" data-focus="wheel-launcher-header"
-    aria-haspopup="dialog" onClick={(event) => open(event.currentTarget)}>
-    <MiniWheel /><span>Song wheel</span>
+  return <button type="button" className={`wheel-launcher wheel-launcher--${size}`} data-focus="wheel-launcher" aria-haspopup="dialog"
+    onClick={(event) => open(event.currentTarget)}>
+    <MiniWheel />
+    <span className="wheel-launcher__title">Song wheel</span>
   </button>;
 }

@@ -27,8 +27,8 @@ const fades = (page: Page) => page.evaluate(() => (window as unknown as { __fade
 
 async function chooseSong(page: Page, search: string, title: string) {
   await songPanel(page).getByRole("combobox", { name: "Search songs" }).fill(search);
-  await songPanel(page).getByRole("option", { name: new RegExp(title) }).click();
-  await songPanel(page).getByRole("button", { name: "Confirm song" }).click();
+  await songPanel(page).getByRole("row", { name: new RegExp(title) }).getByRole("gridcell").first().click();
+  await songPanel(page).getByRole("button", { name: /^Choose “/ }).click();
   await expect(songPanel(page).getByText(title, { exact: true })).toBeVisible();
 }
 
@@ -131,12 +131,12 @@ test("Adaptive follows the committed song only: browsing, filtering and an uncon
   // Monster is in the Underworld saga, whose palette is Stygian Mist.
   const search = songPanel(page).getByRole("combobox", { name: "Search songs" });
   await search.fill("monster");
-  await songPanel(page).getByRole("option", { name: /Monster/ }).hover();
-  await songPanel(page).getByRole("option", { name: /Monster/ }).click();
+  await songPanel(page).getByRole("row", { name: /Monster/ }).hover();
+  await songPanel(page).getByRole("row", { name: /Monster/ }).getByRole("gridcell").first().click();
   await page.waitForTimeout(500);
   expect(await rootVar(page, "--color-accent")).toBe(PALETTES.laurel.accent);
 
-  await songPanel(page).getByRole("button", { name: "Confirm song" }).click();
+  await songPanel(page).getByRole("button", { name: /^Choose “/ }).click();
   await expect.poll(() => rootVar(page, "--color-accent")).toBe(PALETTES["stygian-mist"].accent);
   const rendered = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-accent").trim());
   await expect.poll(rendered).toBe("rgb(189, 217, 208)");

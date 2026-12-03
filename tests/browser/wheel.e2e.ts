@@ -210,7 +210,9 @@ test("Pick 3 throws three darts at a stationary wheel that keeps every song, and
   expect(new Set(titles).size).toBe(3);
   // All three are equally selectable, and none is chosen for the manager.
   for (let index = 0; index < 3; index += 1) await expect(results.nth(index)).not.toBeChecked();
-  await expect(wheel.getByRole("button", { name: /^Choose$/ })).toBeDisabled();
+  // The action is in a selected row, so with nothing selected there is none, and the heading says where it will be.
+  await expect(wheel.getByRole("button", { name: /^Choose/ })).toHaveCount(0);
+  await expect(wheel.getByText("Select a result to choose it.")).toBeVisible();
   await expect(wheel.getByRole("button", { name: "Go to the three results" })).toBeVisible();
 
   // A later spin makes a batch of its own, clears the darts, and the earlier results stay selectable.
@@ -266,8 +268,8 @@ test("choosing a different song over a saved cast warns first, and the same song
   await openSeededApp(page);
   const search = panel(page).getByRole("combobox", { name: "Search songs" });
   await search.fill("full speed");
-  await panel(page).getByRole("option", { name: /Full Speed Ahead/ }).click();
-  await panel(page).getByRole("button", { name: "Confirm song" }).click();
+  await panel(page).getByRole("row", { name: /Full Speed Ahead/ }).getByRole("gridcell").first().click();
+  await panel(page).getByRole("button", { name: /^Choose “/ }).click();
   await panel(page).getByRole("button", { name: "Group" }).click();
   const cast = page.getByRole("dialog", { name: "Cast “Full Speed Ahead”" });
   const field = page.getByRole("combobox", { name: "Add singer to Eurylochus", exact: true });
@@ -516,13 +518,14 @@ test.describe("the public wheel", () => {
     await advance(page, 3000);
     const title = (await page.locator(".wheel-result--latest .wheel-result__title").first().textContent()) ?? "";
     expect(title).not.toBe("");
-    await page.getByRole("button", { name: `Select “${title}”` }).click();
-    await expect(page.getByRole("region", { name: "Chosen song" })).toContainText(title);
-    await page.getByRole("button", { name: "Copy title" }).click();
+    // A single spin selects its song, and Copy in its row copies the title directly, with nothing in between.
+    expect(await clipboardAttempts(page)).toEqual([]);
+    await page.getByRole("button", { name: `Copy “${title}”` }).click();
     expect((await clipboardAttempts(page)).map(({ text }) => text)).toEqual([title]);
+    await expect(page.getByRole("button", { name: `Copied “${title}”` })).toBeVisible();
 
     await page.getByRole("button", { name: "Reset wheel" }).click();
-    await expect(page.getByRole("region", { name: "Chosen song" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(Copy|Copied) “/ })).toHaveCount(0);
     await expect(page.getByText("40 songs on the wheel")).toBeVisible();
     await expect(page.getByRole("region", { name: /^(Latest: )?Spin$/ })).toHaveCount(0);
 
@@ -578,8 +581,8 @@ test("a character is a filter of its own: it includes or excludes every song the
 test("songs already performed can be left out, and are counted", async ({ page }) => {
   await openSeededApp(page);
   await panel(page).getByRole("combobox", { name: "Search songs" }).fill("full speed");
-  await panel(page).getByRole("option", { name: /Full Speed Ahead/ }).click();
-  await panel(page).getByRole("button", { name: "Confirm song" }).click();
+  await panel(page).getByRole("row", { name: /Full Speed Ahead/ }).getByRole("gridcell").first().click();
+  await panel(page).getByRole("button", { name: /^Choose “/ }).click();
   await page.getByRole("button", { name: "Advance", exact: true }).click();
   await openWheel(page);
   const wheel = dialog(page);

@@ -1,5 +1,6 @@
 /** Reviewing a shared session before it replaces the manager's own. */
 import {
+  openShare,
   expect, expectQueue, fixture, importSessionFile, nowPlaying, openApp, openSeededApp, savedRecord, SEEDED_QUEUE, test,
   undoButton,
 } from "./support/app";
@@ -16,7 +17,7 @@ const usernames = (snapshot: SavedSnapshot, entries: SavedSnapshot["session"]["q
 
 test("canceling a shared link changes nothing and clears it from the address", async ({ page, baseURL }) => {
   await openSeededApp(page);
-  await page.getByRole("button", { name: "Share session" }).click();
+  await openShare(page);
   const link = await page.getByRole("textbox", { name: "Session link" }).inputValue();
   expect(link).toContain("#session=");
   await page.getByRole("button", { name: "Close" }).click();

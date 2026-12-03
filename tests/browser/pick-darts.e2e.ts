@@ -610,7 +610,7 @@ test.describe("lifecycle", () => {
     // A result is chosen from the list by its radio, and it is still named in full.
     const names = await titles(page);
     await page.getByRole("radio", { name: new RegExp(`${names[1]?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).check();
-    await expect(page.getByRole("button", { name: `Select “${names[1]}”` })).toBeEnabled();
+    await expect(page.getByRole("button", { name: `Copy “${names[1]}”` })).toBeEnabled();
   });
 
   test("Pick 3 is unavailable below three songs and available at exactly three", async ({ page }) => {

@@ -106,8 +106,8 @@ test("casting finds a singer by an alias and shows the chosen name, with the use
 
   const panel = page.getByRole("region", { name: "Song" });
   await panel.getByRole("combobox", { name: "Search songs" }).fill("charybdis");
-  await panel.getByRole("option", { name: /^Charybdis/ }).click();
-  await panel.getByRole("button", { name: "Confirm song" }).click();
+  await panel.getByRole("row", { name: /^Charybdis/ }).getByRole("gridcell").first().click();
+  await panel.getByRole("button", { name: /^Choose “/ }).click();
   await panel.getByRole("button", { name: "Group" }).click();
   const cast = page.getByRole("dialog", { name: "Cast “Charybdis”" });
   const field = cast.getByRole("combobox", { name: "Add singer to Odysseus", exact: true });

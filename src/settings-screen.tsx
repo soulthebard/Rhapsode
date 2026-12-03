@@ -140,9 +140,13 @@ export function SettingsScreen({ settings, sections, saveDuration, saveTheme, sa
     <PickSettings />
 
     <section className="card" id="application-data" aria-labelledby="data-heading">
-      <h2 id="data-heading" tabIndex={-1} data-focus="application-data">Application data</h2>
-      <p>A backup holds everything saved in this browser: the session, singer directory, templates, and settings.
-        It can contain usernames, Discord IDs, and aliases. To hand over only the current queue, use Share session instead.</p>
+      <h2 id="data-heading" tabIndex={-1} data-focus="application-data">Data &amp; storage</h2>
+      <p><strong>A full backup</strong> holds everything saved in this browser: the session, singer directory, templates, catalog,
+        and settings. It can contain usernames, Discord IDs, and aliases. Restoring one replaces what is saved here, after you
+        confirm. Use it to keep a safe copy or to move to another browser.</p>
+      <p className="muted"><strong>A session export</strong> is different: it holds only the current session, and none of your
+        directory, templates, or settings. To hand over just the queue, use <strong>Session</strong> in the header: Share session
+        or Export session file.</p>
       <div className="button-row">
         <button type="button" className="button" onClick={exportBackup}>Export saved backup</button>
         <label className="button file-button">Restore JSON backup

@@ -130,8 +130,8 @@ test("with one singer left, removal empties the queue, and Undo brings them back
   await expect(page.getByRole("button", { name: "Advance", exact: true })).toBeEnabled();
   const panel = page.getByRole("region", { name: "Song" });
   await panel.getByRole("combobox", { name: "Search songs" }).fill("monster");
-  await panel.getByRole("option", { name: /^Monster/ }).click();
-  await panel.getByRole("button", { name: "Confirm song" }).click();
+  await panel.getByRole("row", { name: /^Monster/ }).getByRole("gridcell").first().click();
+  await panel.getByRole("button", { name: /^Choose “/ }).click();
   await expectMode(panel, "Solo");
 
   await page.getByRole("button", { name: "Advance", exact: true }).click();
@@ -155,8 +155,8 @@ test("with one singer and a song, Advance finishes the song, keeps the singer, a
   }
   const panel = page.getByRole("region", { name: "Song" });
   await panel.getByRole("combobox", { name: "Search songs" }).fill("charybdis");
-  await panel.getByRole("option", { name: /^Charybdis/ }).click();
-  await panel.getByRole("button", { name: "Confirm song" }).click();
+  await panel.getByRole("row", { name: /^Charybdis/ }).getByRole("gridcell").first().click();
+  await panel.getByRole("button", { name: /^Choose “/ }).click();
   await expectMode(panel, "Solo");
   // The singer stays, so the timer is reset explicitly rather than by a new Now Playing.
   await page.getByRole("button", { name: "Start timer" }).click();

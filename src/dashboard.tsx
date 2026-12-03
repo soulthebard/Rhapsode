@@ -15,11 +15,7 @@ import { carriesEntry, DRAG_TYPE, QueuePanel } from "./queue-panel";
 import type { RowAction, SurfaceKind } from "./queue-panel";
 import { EditSingerDialog, MovePopover, ReturnPopover, SingerDetails } from "./singer-surfaces";
 import { useWheel } from "./wheel/use-wheel";
-import type { LauncherTreatment } from "./wheel/wheel-launcher";
 import { WheelModal } from "./wheel/wheel-modal";
-
-/** How the Song panel offers the wheel. See wheel-launcher.tsx for the two treatments. */
-const LAUNCHER: LauncherTreatment = "thumbnail";
 
 /** Applies a queue command. Returns why it was refused, and otherwise saves it. */
 export type RunQueue = (command: QueueCommand, focus?: readonly string[]) => string | undefined;
@@ -39,12 +35,15 @@ export interface PerformanceActions {
 const displayNameOf = (singer: Singer | undefined) => singer ? displayName(singer) : "Unknown singer";
 
 export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraftCount, openDirectory, suppressSurfaces,
-  holdingOpen, setHoldingOpen, importQueue, performance, editSinger }: {
+  holdingOpen, setHoldingOpen, importQueue, clearQueue, clearUnavailable, performance, editSinger }: {
   /** Saves edits to a singer's directory record. Returns why they were refused. */
   editSinger: (command: DirectoryCommand) => string | undefined;
   performance: PerformanceActions;
   /** Opens the Discord announcement importer from the empty queue. */
   importQueue: () => void;
+  /** Clears the whole queue, after a confirmation, and why it cannot be now. */
+  clearQueue: () => void;
+  clearUnavailable: string | false;
   snapshot: Snapshot;
   run: RunQueue;
   readiness: ReactNode;
@@ -146,11 +145,11 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
             },
           }} />
         <QueuePanel snapshot={snapshot} feedback={feedback} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
-          openAdd={openAdd} addDraftCount={addDraftCount} act={actOnRow} drop={drop} importQueue={importQueue}
+          openAdd={openAdd} addDraftCount={addDraftCount} act={actOnRow} drop={drop} importQueue={importQueue} clearQueue={clearQueue} clearUnavailable={clearUnavailable}
           openSurface={(entry, kind, anchor) => setSurface({ entryId: entry.id, kind, anchor })} />
       </div>
       <PerformancePanel catalog={performance.catalog} performance={snapshot.session.performance} directory={directory}
-        current={singer(current)} disabled={performance.disabled} choose={performance.choose} launcher={LAUNCHER}
+        current={singer(current)} disabled={performance.disabled} choose={performance.choose}
         openWheel={() => setWheelOpen(true)}
         clearSong={performance.clearSong} selectSolo={performance.selectSolo} openCast={performance.openCast} />
     </div>

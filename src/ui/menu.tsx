@@ -13,6 +13,8 @@ export type MenuItem =
       readonly onSelect: (trigger: HTMLButtonElement) => void;
       /** Why the action does not apply. The item stays listed and says so. */
       readonly unavailable?: string | false;
+      /** What the action covers, shown under the label while it is available. */
+      readonly note?: string;
       readonly danger?: boolean;
     };
 
@@ -91,7 +93,7 @@ export function Menu({ label, items, children, className = "button button--icon"
                 if (button) item.onSelect(button);
               }}>
               {item.icon && <Icon name={item.icon} />}
-              <span>{item.label}{item.unavailable && <small>{item.unavailable}</small>}</span>
+              <span>{item.label}{(item.unavailable || item.note) && <small>{item.unavailable || item.note}</small>}</span>
             </button>
           </li>)}
       </ul>

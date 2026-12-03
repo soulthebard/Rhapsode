@@ -13,13 +13,11 @@ const DESTINATIONS: readonly { screen: "singers" | "catalog" | "settings"; label
   { screen: "settings", label: "Settings", icon: "settings" },
 ];
 
-export function AppHeader({ screen, navigate, ready, shareOpen, share, sessionItems, readiness, showTimer, appearance, toggleAppearance }: {
+export function AppHeader({ screen, navigate, ready, sessionItems, readiness, showTimer, appearance, toggleAppearance }: {
   screen: Screen;
   navigate: (screen: Screen) => void;
   /** False until saved data has loaded. */
   ready: boolean;
-  shareOpen: boolean;
-  share: (anchor: HTMLButtonElement) => void;
   sessionItems: readonly MenuItem[];
   readiness: ReadinessView;
   showTimer: boolean;
@@ -40,15 +38,9 @@ export function AppHeader({ screen, navigate, ready, shareOpen, share, sessionIt
       <span className="timer-chip__time">{readiness.display}</span><span>{readiness.label}</span>
     </button>}
     <div className="app-header__actions">
-      <div className="split">
-        <button type="button" className="button" data-focus="share-session" disabled={!ready}
-          aria-haspopup="dialog" aria-expanded={shareOpen} onClick={(event) => share(event.currentTarget)}>
-          <Icon name="share" />Share session
-        </button>
-        <Menu label="Session options" className="button button--icon" focusId="session-options" items={sessionItems}>
-          <Icon name="chevron-down" />
-        </Menu>
-      </div>
+      <Menu label="Session" className="button" focusId="session-menu" items={sessionItems}>
+        <span>Session</span><Icon name="chevron-down" />
+      </Menu>
       <nav aria-label="Sections" className="app-nav">
         {DESTINATIONS.map((destination) => <button key={destination.screen} type="button"
           className="button button--quiet app-nav__item" disabled={!ready} aria-label={destination.label}

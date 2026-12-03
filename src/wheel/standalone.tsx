@@ -1,7 +1,7 @@
 /**
  * The public song wheel. It runs the same wheel as the dashboard with state of its own, on the bundled catalog only. It has
- * no queue, no session, and no access to anything a manager saved, and choosing a song here only keeps it on screen,
- * where its title can be copied. Nothing is sent anywhere.
+ * no queue, no session, and no access to anything a manager saved. A result's own Copy button copies its title, and
+ * nothing else is chosen or kept. Nothing is sent anywhere.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { effectiveCatalog } from "../domain/catalog";
@@ -13,6 +13,7 @@ import { useFullscreen } from "./use-fullscreen";
 import { useWheel } from "./use-wheel";
 import { WheelAppearance } from "./wheel-appearance";
 import { readWheelTheme, rememberWheelTheme, wheelThemeSettings } from "./wheel-theme";
+import type { ChooseAction } from "./wheel-results";
 import { WheelView } from "./wheel-view";
 
 export function StandaloneWheel() {
@@ -33,19 +34,20 @@ export function StandaloneWheel() {
   const [themePrefs, setThemePrefs] = useState(readWheelTheme);
   const [themeNote, setThemeNote] = useState("");
   useAppliedTheme(useMemo(() => wheelThemeSettings(themePrefs), [themePrefs]), undefined, screen.full ? "fullscreen" : "normal");
-  const [chosen, setChosen] = useState<string | undefined>(undefined);
-  const [copyNote, setCopyNote] = useState("");
-  const song = chosen ? catalog.song(chosen) : undefined;
-
-  async function copyTitle() {
-    if (!song) return;
-    try {
-      await navigator.clipboard.writeText(song.title);
-      setCopyNote("Title copied.");
-    } catch {
-      setCopyNote("The title could not be copied. Select it and copy it by hand.");
-    }
-  }
+  // The action in a selected result's row. It copies only when pressed, says so briefly, and stays on screen.
+  const action: ChooseAction = {
+    verb: "Copy", done: "Copied", failed: "The title could not be copied. Select it and copy it by hand.",
+    run: async (songId) => {
+      const song = catalog.song(songId);
+      if (!song) return false;
+      try {
+        await navigator.clipboard.writeText(song.title);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
 
   return <div className="wheel-page" ref={page} data-expanded={screen.full ? "true" : undefined}>
     <header className="wheel-page__bar">
@@ -71,18 +73,7 @@ export function StandaloneWheel() {
       {opened.kind === "invalid" && <p className="wheel-page__link-note" role="alert">
         The selection in this link could not be read, so the wheel has the default songs.
       </p>}
-      <WheelView wheel={wheel} catalog={catalog}
-        action={{
-          verb: "Select", currentSongId: chosen,
-          run: (songId) => { setChosen(songId); setCopyNote(""); },
-        }}
-        onReset={() => { wheel.reset(); setChosen(undefined); setCopyNote(""); }} />
-      {song && <section className="wheel-chosen" aria-label="Chosen song">
-        <span className="muted">Chosen</span>
-        <span className="wheel-chosen__title">{song.title}</span>
-        <button type="button" className="button button--compact" onClick={() => void copyTitle()}><Icon name="copy" />Copy title</button>
-        {copyNote && <span className="muted" role="status">{copyNote}</span>}
-      </section>}
+      <WheelView wheel={wheel} catalog={catalog} action={action} onReset={() => wheel.reset()} />
     </main>
   </div>;
 }

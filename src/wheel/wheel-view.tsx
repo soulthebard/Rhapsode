@@ -7,6 +7,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Catalog } from "../domain/catalog";
 import { isOpenBatch, PICK_COUNT, restoreDefaultSongs } from "../domain/wheel";
+import { resolvePickMotion } from "../domain/wheel-darts";
 import { Icon } from "../ui/icons";
 import { Note } from "../ui/feedback";
 import type { Wheel } from "./use-wheel";
@@ -14,6 +15,7 @@ import { eligibilitySummary, WheelFilters } from "./wheel-filters";
 import { WheelDisc } from "./wheel-disc";
 import { PickMenu } from "./pick-choice";
 import { TickMenu } from "./tick-choice";
+import { revealLatestBatch } from "./reveal-results";
 import { resultsSummary, WheelResults } from "./wheel-results";
 import type { ChooseAction, ResultPick } from "./wheel-results";
 
@@ -56,15 +58,40 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
 
   // Each completed spin opens Results. A single spin's song is already picked, which commits nothing.
   const seen = useRef(landings);
+  // A finished draw asks for its results to be brought into view. It waits for the whole sequence, for Results to be open,
+  // and for the layout to settle, and any of a reset, a closed wheel or the manager's own choice of region cancels it.
+  const wheelPart = useRef<HTMLDivElement | null>(null);
+  const sidePart = useRef<HTMLDivElement | null>(null);
+  const revealPending = useRef(false);
+  const [revealRequest, setRevealRequest] = useState(0);
   useEffect(() => {
     if (landings === seen.current) return;
     seen.current = landings;
+    revealPending.current = true;
+    setRevealRequest((count) => count + 1);
     setOpen("results");
     if (latest && latest.kind === "spin" && latest.songIds[0]) setSelected({ batchId: latest.id, songId: latest.songIds[0] });
   }, [landings, latest]);
 
   // A reset or a closed wheel leaves no results to pick from.
-  useEffect(() => { if (history.batches.length === 0) setSelected(undefined); }, [history.batches.length]);
+  useEffect(() => {
+    if (history.batches.length === 0) { setSelected(undefined); revealPending.current = false; }
+  }, [history.batches.length]);
+
+  useEffect(() => {
+    if (revealRequest === 0 || !revealPending.current || busy || open !== "results") return undefined;
+    const frame = requestAnimationFrame(() => {
+      if (!revealPending.current) return;
+      revealPending.current = false;
+      const batch = newest.current?.closest(".wheel-batch");
+      if (!wheelPart.current || !sidePart.current || !batch) return;
+      const systemReduces = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      revealLatestBatch({ wheel: wheelPart.current, results: sidePart.current, batch, motion: resolvePickMotion(wheel.pickMotion, systemReduces) });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [revealRequest, busy, open, wheel.pickMotion]);
+  // Dismissing the wheel ends the view, and with it anything waiting to scroll.
+  useEffect(() => () => { revealPending.current = false; }, []);
 
   const noSongs = entries.length === 0;
   const finishedPick = !busy && latest?.kind === "pick" && !isOpenBatch(latest);
@@ -72,7 +99,7 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
     entries.length < PICK_COUNT ? `Pick ${PICK_COUNT} needs at least ${PICK_COUNT} songs on the wheel.` : "";
 
   return <div className="wheel" data-busy={busy ? "true" : undefined}>
-    <div className="wheel__main">
+    <div className="wheel__main" ref={wheelPart}>
       <WheelDisc catalog={catalog} songs={entries} attachDisc={wheel.attachDisc} landedIds={wheel.landedIds} darts={wheel.darts}
         canSpin={wheel.canSpin} onSpin={wheel.spin}
         label={`Song wheel with ${entries.length} ${entries.length === 1 ? "song" : "songs"}`} />
@@ -119,17 +146,17 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
       </div>
     </div>
 
-    <div className="wheel__side">
+    <div className="wheel__side" ref={sidePart}>
       <section className="wheel-region" data-open={open === "filters"} aria-labelledby={ids.filters}>
         <RegionHeading id={ids.filters} bodyId={ids.filtersBody} name="Filters" open={open === "filters"}
-          summary={eligibilitySummary(catalog, entries)} toggle={() => setOpen(open === "filters" ? "results" : "filters")} />
+          summary={eligibilitySummary(catalog, entries)} toggle={() => { revealPending.current = false; setOpen(open === "filters" ? "results" : "filters"); }} />
         <div id={ids.filtersBody} className="wheel-region__body" hidden={open !== "filters"}>
           <WheelFilters catalog={catalog} pool={wheel.pool} disabled={busy} change={wheel.change} performedCount={performedCount} />
         </div>
       </section>
       <section className="wheel-region" data-open={open === "results"} aria-labelledby={ids.results}>
         <RegionHeading id={ids.results} bodyId={ids.resultsBody} name="Results" open={open === "results"}
-          summary={resultsSummary(catalog, history)} toggle={() => setOpen(open === "results" ? "filters" : "results")} />
+          summary={resultsSummary(catalog, history)} toggle={() => { revealPending.current = false; setOpen(open === "results" ? "filters" : "results"); }} />
         <div id={ids.resultsBody} className="wheel-region__body" hidden={open !== "results"}>
           <WheelResults catalog={catalog} history={history} selected={selected} select={setSelected} action={action} busy={busy} numbered={wheel.darts !== null}
             latestHeading={(element) => { newest.current = element; }} />

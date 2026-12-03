@@ -36,7 +36,7 @@ test("an exported backup restores the same data", async ({ page }) => {
 
   // Change both session and durable data, so that restoring has something to undo.
   await chooseAdaptiveTheme(page);
-  await page.getByRole("button", { name: "Session options" }).click();
+  await page.getByRole("button", { name: "Session", exact: true }).click();
   await page.getByRole("menuitem", { name: "New session…" }).click();
   await page.getByRole("button", { name: "Start new session" }).click();
   await expectQueue(page, { current: null, waiting: [], held: [] });

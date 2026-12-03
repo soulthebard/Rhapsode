@@ -37,11 +37,15 @@ function Grip({ entry, singer, onEnd }: { entry: QueueEntry; singer: Singer; onE
 }
 
 export function QueuePanel({
-  snapshot, feedback, holdingOpen, setHoldingOpen, openAdd, addDraftCount, act, openSurface, drop, importQueue,
+  snapshot, feedback, holdingOpen, setHoldingOpen, openAdd, addDraftCount, act, openSurface, drop, importQueue, clearQueue, clearUnavailable,
 }: {
   snapshot: Snapshot;
   /** Offered only while the whole queue is empty. */
   importQueue: () => void;
+  /** Asks to remove everyone from this session. The confirmation, and Undo, are the app's. */
+  clearQueue: () => void;
+  /** Why the queue cannot be cleared now, or false. */
+  clearUnavailable: string | false;
   feedback: ReactNode;
   holdingOpen: boolean;
   setHoldingOpen: (open: boolean) => void;
@@ -120,6 +124,10 @@ export function QueuePanel({
         <button type="button" className="button queue__add" data-focus="add-singer" onClick={openAdd}>
           <Icon name="user-plus" />Add singer{addDraftCount > 0 && <span className="count">{addDraftCount} unfinished</span>}
         </button>
+        <Menu label="Queue options" className="button button--quiet button--icon queue__more" focusId="queue-options" items={[
+          { label: "Clear queue…", danger: true, onSelect: clearQueue, unavailable: clearUnavailable,
+            note: "Removes Now Playing, everyone waiting and everyone on hold." },
+        ]}><Icon name="ellipsis" /></Menu>
       </div>
     </div>
     <div ref={scroll} className="queue__scroll">

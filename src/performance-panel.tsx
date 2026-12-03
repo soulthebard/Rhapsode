@@ -8,8 +8,7 @@ import { Note } from "./ui/feedback";
 import { Icon } from "./ui/icons";
 import { Menu } from "./ui/menu";
 import type { MenuItem } from "./ui/menu";
-import { WheelHeaderButton, WheelLauncherButton } from "./wheel/wheel-launcher";
-import type { LauncherTreatment } from "./wheel/wheel-launcher";
+import { WheelLauncher } from "./wheel/wheel-launcher";
 
 const sagaLabel = (catalog: Catalog, sagaId: string) => {
   const saga = catalog.saga(sagaId);
@@ -71,8 +70,9 @@ function SourceMenu({ catalog, source, choose }: { catalog: Catalog; source: Sou
 
 /**
  * A searchable list of songs, narrowed by a source button. Browsing, searching, and filtering only look: nothing is
- * committed until the manager confirms a song with Confirm song. A song picked in the list is a candidate. Confirming a
- * different song starts it as Solo and clears the previous cast. Escape puts the browser away without a change.
+ * committed until the manager presses Choose, which is in the highlighted song's own row, as the wheel's result action is.
+ * Enter marks the highlighted song, and Enter again chooses it. Choosing a different song starts it as Solo and clears the
+ * previous cast, and the row says so before it is pressed. Escape puts the browser away without a change.
  */
 export function SongPicker({ catalog, choose, onClose, autoFocus, committed }: {
   catalog: Catalog;
@@ -101,12 +101,12 @@ export function SongPicker({ catalog, choose, onClose, autoFocus, committed }: {
   }), [catalog, text, source]);
   const current = songs[Math.min(active, songs.length - 1)];
   const candidate = candidateId ? catalog.song(candidateId) : undefined;
-  const alreadyChosen = candidate !== undefined && candidate.id === committed?.songId;
+  const alreadyChosen = current !== undefined && current.id === committed?.songId;
   const discarding = committed !== undefined && (committed.assignedRoles > 0 || committed.customRoles > 0);
 
   return <div className="picker">
     <div className="picker__bar">
-      <input type="search" role="combobox" aria-label="Search songs" aria-expanded="true" aria-controls={listId} aria-autocomplete="list"
+      <input type="search" role="combobox" aria-label="Search songs" aria-expanded="true" aria-haspopup="grid" aria-controls={listId} aria-autocomplete="list"
         aria-activedescendant={current ? `${listId}-${current.id}` : undefined} data-focus="performance-song"
         data-autofocus={autoFocus ? true : undefined} autoComplete="off" spellCheck={false} value={text}
         placeholder="Search songs"
@@ -131,25 +131,44 @@ export function SongPicker({ catalog, choose, onClose, autoFocus, committed }: {
         }} />
       <SourceMenu catalog={catalog} source={source} choose={(next) => { setSource(next); setActive(0); }} />
     </div>
-    <ul id={listId} className="picker__list" role="listbox" aria-label="Songs">
-      {songs.map((song, index) => <li key={song.id} id={`${listId}-${song.id}`} role="option"
-        aria-selected={song === current} data-candidate={song.id === candidateId ? "true" : undefined}
-        onPointerDown={(event) => event.preventDefault()}
-        onClick={() => { setCandidateId(song.id); setActive(index); }}
-        ref={(element) => { if (element && song === current && document.activeElement?.closest(".picker")) element.scrollIntoView({ block: "nearest" }); }}>
-        <span className="picker__title">{song.id === candidateId && <Icon name="check" />}{song.title}</span>
-        <span className="picker__context">{sagaLabel(catalog, song.sagaId)}{song.track !== undefined && ` · track ${song.track}`}</span>
-        <span className="visually-hidden">{`${index + 1} of ${songs.length}${song.id === candidateId ? ", picked" : ""}`}</span>
-      </li>)}
-      {songs.length === 0 && <li className="picker__none" role="presentation">No songs match.</li>}
-    </ul>
+    {/*
+      * A grid, not a listbox: each row holds the song and, in the highlighted row, its Choose button and notes, and a listbox may
+      * own only options. Focus stays in the search field and the highlighted row is its active descendant, as before. The
+      * button is reached with Tab. The row is named by the song alone, and described by its notes.
+      */}
+    <div id={listId} className="picker__list" role="grid" aria-label="Songs" aria-rowcount={songs.length || 1}>
+      {songs.map((song, index) => {
+        const highlighted = song === current;
+        const noted = highlighted && (alreadyChosen || discarding);
+        const context = `${sagaLabel(catalog, song.sagaId)}${song.track !== undefined ? ` · track ${song.track}` : ""}`;
+        const rowId = `${listId}-${song.id}`;
+        return <div key={song.id} id={rowId} role="row" aria-rowindex={index + 1} aria-selected={highlighted}
+          aria-label={`${song.title}, ${context}${song.id === candidateId ? ", picked" : ""}`}
+          aria-describedby={noted ? `${rowId}-notes` : undefined}
+          className="picker__row" data-current={highlighted ? "true" : undefined}
+          data-candidate={song.id === candidateId ? "true" : undefined}
+          ref={(element) => { if (element && highlighted && document.activeElement?.closest(".picker")) element.scrollIntoView({ block: "nearest" }); }}>
+          <div role="gridcell" className="picker__option"
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => { setCandidateId(song.id); setActive(index); }}>
+            <span className="picker__title">{song.id === candidateId && <Icon name="check" />}{song.title}</span>
+            <span className="picker__context">{context}</span>
+          </div>
+          {highlighted && <div role="gridcell" className="picker__action">
+            <button type="button" className="button button--primary button--compact" disabled={alreadyChosen}
+              aria-label={`Choose “${song.title}”`} onClick={() => choose(song.id)}>Choose</button>
+          </div>}
+          {noted && <div role="gridcell" id={`${rowId}-notes`} className="picker__notes">
+            {alreadyChosen ? <p className="muted">{song.title} is already the selected song.</p> : discardWarning(committed)}
+          </div>}
+        </div>;
+      })}
+      {songs.length === 0 && <div role="row" aria-rowindex={1}><div role="gridcell" className="picker__none">No songs match.</div></div>}
+    </div>
     <p className="visually-hidden" role="status">
-      {candidate ? (alreadyChosen ? `${candidate.title} is already the selected song.` : `Picked ${candidate.title}.`) :
+      {candidate ? (candidate.id === committed?.songId ? `${candidate.title} is already the selected song.` : `Picked ${candidate.title}.`) :
         songs.length === 1 ? "1 song" : `${songs.length} songs`}
     </p>
-    {discarding && discardWarning(committed)}
-    <button type="button" className="button button--primary picker__confirm" disabled={!candidate || alreadyChosen}
-      onClick={() => { if (candidate) choose(candidate.id); }}>Confirm song</button>
   </div>;
 }
 
@@ -181,11 +200,10 @@ function startsCollapsed(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(STACKED_IN_PINNED_SHELL).matches;
 }
 
-export function PerformancePanel({ catalog, performance, directory, current, disabled, choose, clearSong, selectSolo, openCast, openWheel, launcher }: {
+export function PerformancePanel({ catalog, performance, directory, current, disabled, choose, clearSong, selectSolo, openCast, openWheel }: {
   catalog: Catalog;
   /** Opens the song wheel. The panel only offers it: the wheel itself lives beside the dashboard. */
   openWheel: (trigger: HTMLElement) => void;
-  launcher: LauncherTreatment;
   performance: Performance;
   directory: readonly Singer[];
   current: Singer | undefined;
@@ -214,7 +232,6 @@ export function PerformancePanel({ catalog, performance, directory, current, dis
       {/* The collapsed panel still says which song is committed and in which mode. */}
       {song && collapsed && <span className="performance__current" title={song.title}>{song.title}</span>}
       {song && collapsed && <span className="badge performance__state" aria-label={`Performance: ${mode}`}>{mode}</span>}
-      {launcher === "thumbnail" && <WheelHeaderButton open={openWheel} />}
       <button type="button" className="button button--quiet button--icon performance__toggle"
         aria-expanded={!collapsed} aria-controls={bodyId} aria-label={collapsed ? "Show song panel" : "Hide song panel"}
         title={collapsed ? "Show song panel" : "Hide song panel"} onClick={() => setCollapsed(!collapsed)}>
@@ -261,7 +278,7 @@ export function PerformancePanel({ catalog, performance, directory, current, dis
           }}
           choose={(songId) => { setChanging(false); choose(songId); }} />}
       </>}
-      <WheelLauncherButton treatment={launcher} open={openWheel} spare={!browsing} />
+      <WheelLauncher open={openWheel} size={browsing || changing ? "compact" : "roomy"} />
     </div>
   </section>;
 }

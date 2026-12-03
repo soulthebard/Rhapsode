@@ -36,7 +36,7 @@ const sections = (page: Page) => page.getByRole("list", { name: "Sections of the
 const timer = (page: Page) => page.getByRole("group", { name: "Readiness timer" });
 
 async function openFromMenu(page: Page) {
-  await page.getByRole("button", { name: "Session options" }).click();
+  await page.getByRole("button", { name: "Session", exact: true }).click();
   await page.getByRole("menuitem", { name: "Import Discord announcement…" }).click();
   await expect(importer(page)).toBeVisible();
 }
@@ -89,7 +89,7 @@ test("each entry point chooses a starting mode, and entered work is never droppe
     await expect(page.getByRole("region", { name: "Now playing" })).toHaveText(before ?? "");
   });
 
-  await test.step("Session options starts in Queue only", async () => {
+  await test.step("The Session menu starts in Queue only", async () => {
     await openFromMenu(page);
     await expect(mode(page, "Queue only")).toBeChecked();
     await page.getByRole("button", { name: "Cancel", exact: true }).click();

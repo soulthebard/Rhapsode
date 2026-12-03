@@ -64,6 +64,12 @@ export async function openApp(page: Page, path = "/") {
   await expect(page.getByRole("region", { name: "Now playing" })).toBeAttached();
 }
 
+/** Opens the sharing panel from the Session menu, which is where Share session is. */
+export async function openShare(page: Page) {
+  await page.getByRole("button", { name: "Session", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Share session…" }).click();
+}
+
 export const goToDashboard = (page: Page) => page.getByRole("button", { name: "Rhapsode, dashboard" }).click();
 
 export async function goToSettings(page: Page) {

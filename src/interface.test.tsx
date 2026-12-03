@@ -46,7 +46,7 @@ const render = (markup: Parameters<typeof renderToStaticMarkup>[0]) => {
 
 const dashboard = (snapshot: Snapshot) => render(<Dashboard snapshot={snapshot} run={() => undefined} readiness={null}
   feedback={null} openAdd={nothing} addDraftCount={0} openDirectory={nothing} suppressSurfaces={false}
-  holdingOpen setHoldingOpen={nothing} importQueue={nothing}
+  holdingOpen setHoldingOpen={nothing} importQueue={nothing} clearQueue={nothing} clearUnavailable={false}
   editSinger={() => undefined} performance={{ catalog: effectiveCatalog(), disabled: false, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing }} />);
 
 describe("dashboard", () => {
@@ -103,11 +103,20 @@ describe("dashboard", () => {
     expect(dashboard(session(["alpha", "bravo"])).html).not.toContain("singer-hint");
   });
 
-  test("an uncommitted song browser holds a search, one source button, the results, and Confirm song, and nothing else", () => {
+  test("an uncommitted song browser holds a search, one source button, and the results with Choose in the highlighted row, and nothing else", () => {
     const markup = dashboard(session(["alpha", "bravo"], ["charlie"])).html;
     expect(markup).toContain('aria-label="Search songs"');
     expect(markup).toContain('aria-label="Song source: EPIC: The Musical"');
-    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Confirm song</);
+    // Choose is in the highlighted row, not in a footer, and the old footer button is gone.
+    expect(markup).toMatch(/<div[^>]*role="row"[^>]*data-current="true"[\s\S]*?<button[^>]*aria-label="Choose “[^”]+”"[^>]*>Choose</);
+    expect(markup.match(/>Choose</g)).toHaveLength(1);
+    // The results are a grid, because a listbox may own only options and the highlighted row holds a button. The search field
+    // says what it controls, and no part of the list claims to be an option or a listbox.
+    expect(markup).toMatch(/role="combobox"[^>]*aria-haspopup="grid"[^>]*aria-controls="([^"]+)"/);
+    expect(markup).toMatch(/role="grid" aria-label="Songs"/);
+    expect(markup).not.toMatch(/role="listbox"[^>]*aria-label="Songs"/);
+    expect(markup).not.toMatch(/<li[^>]*picker__/);
+    expect(markup).not.toContain("Confirm song");
     // No filter selects, no Cancel button, no instructional prose, no Unspecified badge.
     expect(markup).not.toContain("<select");
     expect(markup).not.toMatch(/>Cancel</);
@@ -176,13 +185,16 @@ describe("export surface", () => {
 
 describe("header and navigation", () => {
   const header = (screen: "dashboard" | "settings", running: boolean) => render(<AppHeader screen={screen} navigate={nothing} appearance="dark" toggleAppearance={nothing}
-    ready shareOpen={false} share={nothing} sessionItems={[]} showTimer={screen !== "dashboard"}
+    ready sessionItems={[]} showTimer={screen !== "dashboard"}
     readiness={readinessView(running ? { kind: "running", deadlineMs: 90_000 } : { kind: "inactive" }, 0, 120_000, true)} />);
 
-  test("offers Share session beside an independent Session options menu and only existing destinations", () => {
+  test("offers one Session menu and only existing destinations, with no separate Share session button", () => {
     const view = header("dashboard", false);
-    expect(view.tag("session-options") || view.tag("Session options")).toContain('aria-haspopup="menu"');
-    expect(view.text).toContain("Share session");
+    expect(view.tag("session-menu") || view.tag('aria-label="Session"')).toContain('aria-haspopup="menu"');
+    expect(view.html).toContain('aria-label="Session"');
+    expect(view.text).toContain("Session");
+    expect(view.html).not.toContain("Session options");
+    expect(view.html).not.toMatch(/>Share session</);
     expect(view.html).toContain('aria-label="Singers"');
     expect(view.html).toContain('aria-label="Settings"');
     expect(view.text).not.toContain("Catalog");
@@ -207,11 +219,14 @@ describe("header and navigation", () => {
     expect(header("settings", true).html).toContain('aria-current="page"');
   });
 
-  test("keeps session backups under Settings, apart from session sharing", () => {
+  test("keeps full backups under Data & storage in Settings, apart from session sharing and export", () => {
     const { text } = render(<SettingsScreen settings={emptySnapshot().durable.settings} sections={[]} saveDuration={nothing}
       saveTheme={nothing} saveHoldReturn={nothing} exportBackup={nothing} restoreBackup={nothing} />);
     expect(text).toContain("Export saved backup");
-    expect(text).toContain("use Share session instead");
+    expect(text).toContain("Data & storage");
+    expect(text).toContain("A full backup");
+    expect(text).toContain("A session export");
+    expect(text).toContain("Share session");
   });
 });
 

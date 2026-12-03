@@ -2,6 +2,7 @@
 import type { Page } from "@playwright/test";
 import { LEGACY_LINK_VALUE } from "../../src/storage/session-link-fixtures";
 import {
+  openShare,
   expect, expectQueue, goToSettings, openApp, openSeededApp, restoreBackup, savedRecord, SEEDED_QUEUE, test,
 } from "./support/app";
 
@@ -24,7 +25,7 @@ test("a new link is compact, opens for a recipient, and carries no preferred dis
   await openSeededApp(page);
   await chooseAlias(page);
 
-  await page.getByRole("button", { name: "Share session" }).click();
+  await openShare(page);
   const link = await page.getByRole("textbox", { name: "Session link" }).inputValue();
   expect(link).toContain("#session=2.");
   // The panel reports the whole link's length, the same number the benchmark reports as a URL length.
@@ -105,7 +106,7 @@ test("a link made before the compact format opens, and damaged or unknown links 
 
   const compact = await (async () => {
     await openSeededApp(page);
-    await page.getByRole("button", { name: "Share session" }).click();
+    await openShare(page);
     const link = await page.getByRole("textbox", { name: "Session link" }).inputValue();
     await page.getByRole("button", { name: "Close" }).click();
     return link;

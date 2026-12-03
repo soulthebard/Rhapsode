@@ -837,24 +837,20 @@ export function App() {
       </> : <a href="#content" onClick={(event) => skip(event, "content")}>Skip to content</a>}
     </nav>
 
-    <AppHeader screen={screen} navigate={navigate} ready={ready !== null} shareOpen={share !== null}
-      appearance={effectiveTheme.appearance} toggleAppearance={toggleAppearance}
-      share={openShare} readiness={readiness.view} showTimer={!dashboardShown}
+    <AppHeader screen={screen} navigate={navigate} ready={ready !== null} appearance={effectiveTheme.appearance} toggleAppearance={toggleAppearance}
+      readiness={readiness.view} showTimer={!dashboardShown}
       sessionItems={[
+        // The same sharing panel as before, opened from the menu button, which is where focus returns.
+        { label: "Share session…", icon: "share", onSelect: (trigger) => openShare(trigger), unavailable: !ready && "Saved data is not available." },
+        "separator",
         { label: "Import session file…", onSelect: () => sessionFile.current?.click(),
           unavailable: (!ready || locked) && "Saved data is not available." },
         { label: "Export session file", onSelect: () => downloadSession("menu"),
           unavailable: (!ready || locked) && "Saved data is not available." },
-        "separator",
         { label: "Import Discord announcement…", onSelect: () => openImporter("queue"),
           unavailable: (!ready || locked) && "Saved data is not available." },
         "separator",
-        { label: "Clear queue…", danger: true, onSelect: clearQueue,
-          unavailable: ((!ready || locked) && "Saved data is not available.") ||
-            (ready !== null && ready.snapshot.session.queue.active.length + ready.snapshot.session.queue.held.length === 0 && "There are no singers to clear.") },
         { label: "New session…", onSelect: newSession, unavailable: (!ready || locked) && "Saved data is not available." },
-        { label: "Backup and restore", onSelect: () => navigate("settings", "application-data"),
-          unavailable: !ready && "Saved data is not available." },
       ]} />
     <input ref={sessionFile} type="file" accept=".json,application/json" hidden aria-label="Import session file"
       onChange={(event) => {
@@ -923,7 +919,9 @@ export function App() {
             openAdd={() => { setAddResult(""); setAddOpen(true); }}
             addDraftCount={addDraft.text ? unfinishedEntries(ready.snapshot, addDraft) : 0}
             suppressSurfaces={!dashboardShown || modalOpen} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
-            importQueue={() => openImporter("queue")} performance={performanceActions} editSinger={directoryCommand} />
+            importQueue={() => openImporter("queue")} clearQueue={clearQueue}
+            clearUnavailable={locked ? "Saved data is not available." : ready.snapshot.session.queue.active.length + ready.snapshot.session.queue.held.length === 0 && "There are no singers to clear."}
+            performance={performanceActions} editSinger={directoryCommand} />
           <ExportPanel message={announcement}
             previewMode={previewMode} setPreviewMode={setPreviewMode} notice={exportNotice} canRetry={copyRetry !== null}
             previewCollapsed={previewCollapsed} setPreviewCollapsed={(collapsed) => {
