@@ -77,24 +77,49 @@ export interface SongFilter {
 }
 
 /**
+ * How well a song answers a search, best first: 1 the title is the search, 2 the title starts with it, 3 the title holds
+ * it (as a phrase, or every word of it somewhere in the title), 4 a title alias (songs have none yet, so this tier is
+ * empty), 5 a role's name holds every word, 6 the section, the musical, or words spread over several of these.
+ * Zero means the song does not match at all. Matching ignores capitalization, accents and punctuation.
+ */
+function relevance(catalog: Catalog, song: Song, words: readonly string[]): 0 | 1 | 2 | 3 | 5 | 6 {
+  const query = words.join(" ");
+  const title = searchKey(song.title);
+  if (title === query) return 1;
+  if (title.startsWith(query)) return 2;
+  if (title.includes(query) || words.every((word) => title.includes(word))) return 3;
+  const roles = searchKey(rolesOf(catalog, song).map(({ name }) => name).join(" "));
+  if (words.every((word) => roles.includes(word))) return 5;
+  const everything = searchKey([
+    song.title, catalog.saga(song.sagaId)?.title ?? "", catalog.musical(song.musicalId)?.title ?? "", roles,
+  ].join(" "));
+  return words.every((word) => everything.includes(word)) ? 6 : 0;
+}
+
+/**
  * Songs in catalog order. Every word of the search must appear in the song's title, its section, its musical, or one
  * of its roles. A section is whatever a musical groups its songs into: an act, a saga, or a manager's own grouping.
  * Choosing one shows only its songs, so an unofficial section never mixes into an official one.
  * (The stored records and their IDs still use the name saga, which is internal and unchanged.)
+ *
+ * With a search, songs whose title answers it come before songs that only have a matching role or other detail, in the
+ * order `relevance` describes, and songs of equal relevance keep the catalog order. Without one, it is catalog order.
+ * The same songs match as ever: only their order differs.
  */
 export function filterSongs(catalog: Catalog, filter: SongFilter = {}): readonly Song[] {
   const words = searchKey(filter.text ?? "").split(" ").filter(Boolean);
-  return catalog.songs.filter((song) => {
+  const inScope = catalog.songs.filter((song) => {
     if (filter.musicalId && song.musicalId !== filter.musicalId) return false;
     if (filter.sagaId && song.sagaId !== filter.sagaId) return false;
-    if (filter.characterId && !song.characterIds.includes(filter.characterId)) return false;
-    if (!words.length) return true;
-    const haystack = searchKey([
-      song.title, catalog.saga(song.sagaId)?.title ?? "", catalog.musical(song.musicalId)?.title ?? "",
-      ...rolesOf(catalog, song).map(({ name }) => name),
-    ].join(" "));
-    return words.every((word) => haystack.includes(word));
+    return !(filter.characterId && !song.characterIds.includes(filter.characterId));
   });
+  if (!words.length) return inScope;
+  const ranked = inScope.flatMap((song) => {
+    const tier = relevance(catalog, song, words);
+    return tier ? [{ song, tier }] : [];
+  });
+  // Array.prototype.sort is stable, so equal tiers stay in catalog order.
+  return ranked.sort((a, b) => a.tier - b.tier).map(({ song }) => song);
 }
 
 export type CatalogCommand =

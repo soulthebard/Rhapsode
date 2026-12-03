@@ -86,6 +86,96 @@ describe("searching and filtering", () => {
   });
 });
 
+describe("search relevance", () => {
+  const ODYSSEUS = "epic:char:odysseus";
+
+  test("searching Odysseus puts the song Odysseus above songs that only feature the character, which keep catalog order", () => {
+    for (const text of ["Odysseus", "odysseus", "ODYSSEUS", "  odysseus "]) {
+      const found = filterSongs(bundled, { text });
+      expect(found[0]?.title, text).toBe("Odysseus");
+      // Everything else matches through the role, and stays in the catalog's own order.
+      const rest = found.slice(1);
+      expect(rest.length).toBeGreaterThan(3);
+      expect(rest.every(({ title, characterIds }) => title !== "Odysseus" && characterIds.includes(ODYSSEUS))).toBe(true);
+      expect(rest.map(({ id }) => id)).toEqual(bundled.songs.filter(({ id }) => rest.some((song) => song.id === id)).map(({ id }) => id));
+    }
+  });
+
+  test("ranking changes only the order: the songs that match are the same, and an empty search is the catalog order", () => {
+    const all = bundled.songs.map(({ id }) => id);
+    expect(filterSongs(bundled, { text: "" }).map(({ id }) => id)).toEqual(all);
+    expect(filterSongs(bundled, { text: "   " }).map(({ id }) => id)).toEqual(all);
+    expect(filterSongs(bundled).map(({ id }) => id)).toEqual(all);
+    const wanted = bundled.songs.filter((song) => {
+      const words = ["odysseus"];
+      const text = [song.title, bundled.saga(song.sagaId)?.title, bundled.musical(song.musicalId)?.title, ...rolesOf(bundled, song).map(({ name }) => name)].join(" ").toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
+    expect(new Set(filterSongs(bundled, { text: "odysseus" }).map(({ id }) => id))).toEqual(new Set(wanted.map(({ id }) => id)));
+  });
+
+  /** Songs added out of tier order, so only the ranking can put them right. Catalog order is the order of the list. */
+  const ladder = () => {
+    const stored: CatalogData = {
+      musicals: [{ id: "m", title: "Test Show" }],
+      sagas: [{ id: "g", musicalId: "m", title: "Moon Act", order: 1, official: true }],
+      characters: [{ id: "c-ant", musicalId: "m", name: "Antigone" }, { id: "c-other", musicalId: "m", name: "Someone" }],
+      songs: [
+        { id: "s1", musicalId: "m", sagaId: "g", title: "Zed", order: 1, characterIds: ["c-ant"] },                 // role
+        { id: "s2", musicalId: "m", sagaId: "g", title: "Sing of Antigone Again", order: 2, characterIds: [] },       // title substring
+        { id: "s3", musicalId: "m", sagaId: "g", title: "Antigone's Lament", order: 3, characterIds: [] },            // prefix
+        { id: "s4", musicalId: "m", sagaId: "g", title: "Antigone", order: 4, characterIds: [] },                     // exact
+        { id: "s5", musicalId: "m", sagaId: "g", title: "Yarn", order: 5, characterIds: ["c-other"] },                // musical or section only
+        { id: "s6", musicalId: "m", sagaId: "g", title: "Antigone Rising", order: 6, characterIds: ["c-ant"] },       // prefix, and role too
+        { id: "s7", musicalId: "m", sagaId: "g", title: "Another Antigone", order: 7, characterIds: [] },             // title substring
+        { id: "s8", musicalId: "m", sagaId: "g", title: "Quiet", order: 8, characterIds: ["c-ant", "c-other"] },     // role
+      ],
+    };
+    return effectiveCatalog(stored, emptyCatalog());
+  };
+
+  test("orders exact title, title prefix, title substring, then role, with catalog order inside each tier", () => {
+    const catalog = ladder();
+    expect(titles(filterSongs(catalog, { text: "antigone" }))).toEqual([
+      "Antigone", "Antigone's Lament", "Antigone Rising", "Sing of Antigone Again", "Another Antigone", "Zed", "Quiet",
+    ]);
+    // Capitalization, accents and apostrophes do not matter.
+    expect(titles(filterSongs(catalog, { text: "ANTIGONÉ" }))).toEqual(titles(filterSongs(catalog, { text: "antigone" })));
+    expect(titles(filterSongs(catalog, { text: "antigones" }))).toEqual(["Antigone's Lament"]);
+  });
+
+  test("a title match for every word ranks as a title match, and details such as the section or musical come last", () => {
+    const catalog = ladder();
+    expect(titles(filterSongs(catalog, { text: "antigone again" }))).toEqual(["Sing of Antigone Again"]);
+    // "moon" is only the section: every song matches through it, in catalog order, after any title or role match.
+    expect(titles(filterSongs(catalog, { text: "moon" }))).toEqual(titles(catalog.songs));
+    expect(titles(filterSongs(catalog, { text: "quiet moon" }))).toEqual(["Quiet"]);
+    expect(titles(filterSongs(catalog, { text: "test show" }))).toEqual(titles(catalog.songs));
+  });
+
+  test("a role match outranks a section or musical match, and both still find the song", () => {
+    const catalog = effectiveCatalog({
+      ...emptyCatalog(), musicals: [{ id: "m", title: "Test Show" }],
+      sagas: [{ id: "g", musicalId: "m", title: "Antigone Act", order: 1, official: true }],
+      characters: [{ id: "c", musicalId: "m", name: "Antigone" }],
+      songs: [
+        { id: "a", musicalId: "m", sagaId: "g", title: "First", order: 1, characterIds: [] },
+        { id: "b", musicalId: "m", sagaId: "g", title: "Second", order: 2, characterIds: ["c"] },
+      ],
+    }, emptyCatalog());
+    expect(titles(filterSongs(catalog, { text: "antigone" }))).toEqual(["Second", "First"]);
+  });
+
+  test("the musical, section and character filters still apply, and ranking works inside them", () => {
+    const catalog = ladder();
+    expect(titles(filterSongs(catalog, { text: "antigone", characterId: "c-ant" }))).toEqual(["Antigone Rising", "Zed", "Quiet"]);
+    expect(filterSongs(catalog, { text: "antigone", musicalId: "other" })).toEqual([]);
+    expect(titles(filterSongs(catalog, { text: "antigone", sagaId: "g", characterId: "c-other" }))).toEqual(["Quiet"]);
+    // A character filter alone is catalog order, as before.
+    expect(titles(filterSongs(catalog, { characterId: "c-ant" }))).toEqual(["Zed", "Antigone Rising", "Quiet"]);
+  });
+});
+
 describe("editing the catalog", () => {
   test("adds a custom musical, saga, and song with its own roles, without touching the bundled records", () => {
     let stored = apply(emptyCatalog(), { type: "add-musical", id: "m1", title: "My Show" });
