@@ -51,7 +51,7 @@ npx playwright install --only-shell chromium
 npm run test:browser
 ```
 
-The production build is written to `dist/`. Use `npm run preview` to serve it locally. To build as the hosted site does, run `npm run build -- --base=/Rhapsode/`. The Vitest suite has 1,247 tests across 50 files (one more is a size report that only runs under `npm run bench:links`; the hosted workflow runs it with `--maxWorkers=4`), and 206 browser tests run separately. Several real-time tests are load-sensitive or machine-sensitive and can fail; the [Phase 8A report](docs/phase-8a.md#evidence-record) and the [backlog](docs/backlog.md) record them. `npm run bench:links` reproduces the [session link size measurements](docs/session-link-research.md). Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
+The production build is written to `dist/`. Use `npm run preview` to serve it locally. To build as the hosted site does, run `npm run build -- --base=/Rhapsode/`. The Vitest suite has 1,280 tests across 55 files (one more is a size report that only runs under `npm run bench:links`; the hosted workflow runs it with `--maxWorkers=4`), and 250 browser tests run separately. Several real-time tests are load-sensitive or machine-sensitive and can fail; the [Phase 8A report](docs/phase-8a.md#evidence-record) and the [backlog](docs/backlog.md) record them. `npm run bench:links` reproduces the [session link size measurements](docs/session-link-research.md). Fonts are bundled locally, and their licenses are in [public/licenses](public/licenses).
 
 ## Project documents
 

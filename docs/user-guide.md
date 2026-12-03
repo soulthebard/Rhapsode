@@ -22,7 +22,7 @@ Rhapsode saves in your browser as you work. See [where your data lives](#where-y
 - Drag a singer to reorder, or use the menu on a row for the same change from the keyboard.
 - **Undo** reverses the last queue change. It lasts until the page is reloaded or closed.
 - The **readiness timer** counts down to a deadline you can start for Now playing. When it runs out it only tells you. It never removes anyone.
-- **Session options** has **Clear queue…** and **New session…**, each with a confirmation.
+- **Clear queue…** is in the Queue header's **⋯** menu (**Queue options**). It removes Now playing, everyone waiting and everyone on hold, after a confirmation that counts them. Your directory, history, templates, songs and settings stay, and **Undo** brings the whole queue back as one step. It is unavailable, and says why, when there is no one to clear. **New session…** is in the **Session** menu in the header, with its own confirmation.
 
 ## Add and recognize singers
 
@@ -36,32 +36,35 @@ An alias keeps the capitalization you type, so `Soul the Bard` stays that way in
 
 The preview shows the exact text before you copy it. **Copy** copies it. **Advance & Copy** moves to the next singer and copies the new announcement in one step. If the copy fails, **Retry copy** uses the same announcement. **Edit template** changes the wording.
 
-Now playing and Next in line mention the singer by Discord ID when one is saved, and by `@username` when not. Nobody else is mentioned. The group **cast** is written by each singer's preferred name, as you saved it, and mentions nobody, so it works on a server that limits mentions. If you want the cast to ping, put `{{cast_mentions}}` in your template instead of `{{cast}}`. A template you saved earlier that uses `{{cast}}` now shows names, not mentions. Whether a pasted mention notifies the person depends on the Discord client. Rhapsode cannot tell you that. If you already post a queue announcement, **Import Discord announcement…** under Session options can turn it into a template.
+Now playing and Next in line mention the singer by Discord ID when one is saved, and by `@username` when not. Nobody else is mentioned. The group **cast** is written by each singer's preferred name, as you saved it, and mentions nobody, so it works on a server that limits mentions. If you want the cast to ping, put `{{cast_mentions}}` in your template instead of `{{cast}}`. A template you saved earlier that uses `{{cast}}` now shows names, not mentions. Whether a pasted mention notifies the person depends on the Discord client. Rhapsode cannot tell you that. If you already post a queue announcement, **Import Discord announcement…** in the **Session** menu can turn it into a template. The `{{wheel_link}}` line links to the Rhapsode song wheel, <https://soulthebard.github.io/Rhapsode/wheel/>, unless you choose otherwise under **Edit template**, in **Song wheel link**: **Rhapsode wheel** (the default), **Custom address** (for example an external wheel such as GiraWheel, used exactly as you saved it), or **No wheel link**, which leaves the line out without changing your template. An old saved GiraWheel link that matched the previous default exactly now follows the Rhapsode wheel, and any other address you saved is kept.
+
+The built-in **Default queue format** ends with a HOW TO QUEUE section that tells people which reaction to use: 🎤 to join, 🚪 to be removed, ⏸️ to be put on hold and ▶️ to be taken off hold. These are plain emoji any server can use without Nitro. They are wording only: Rhapsode does not read Discord reactions, so you still add, hold and remove singers yourself. A template you saved or imported keeps its own wording, and choosing **Default queue format** in **Edit template** gives you the current default to start from.
 
 ## Choose a song and cast a group
 
-The Song panel holds the bundled song catalog. Typing in its search lists the song whose title matches first (exact, then a title that starts with what you typed, then one that contains it), then songs that only feature that character or match another detail, each group in catalog order. Confirmations of queue actions, such as putting a singer on hold, appear as a small message, in the empty middle of the bar with Undo and Advance (or in the bottom corner when the window is too narrow for that), that disappears after a few seconds and has its own Undo link. Errors stay on screen until you deal with them. Choose a song for Now playing, then mark the performance **Solo** or **Group**. For a group, **Cast** opens a dialog where you assign singers to the song's roles, and the cast can be copied into the announcement. Songs, sections and roles can be edited in **Songs**. The catalog is a working baseline and has not been checked against an authoritative source.
+The Song panel holds the bundled song catalog. Typing in its search lists the song whose title matches first (exact, then a title that starts with what you typed, then one that contains it), then songs that only feature that character or match another detail, each group in catalog order. Confirmations of queue actions, such as putting a singer on hold, appear as a small message, in the empty middle of the bar with Undo and Advance (or in the bottom corner when the window is too narrow for that), that disappears after a few seconds and has its own Undo link. Errors stay on screen until you deal with them. Choose a song for Now playing: highlight one in the list, and press **Choose**, which sits beside the highlighted song (it wraps beneath the title in a narrow panel). Highlighting, searching and filtering never choose anything. If the singer already has a group cast, the row says so before a different song would clear it. Then mark the performance **Solo** or **Group**. For a group, **Cast** opens a dialog where you assign singers to the song's roles, and the cast can be copied into the announcement. Songs, sections and roles can be edited in **Songs**. The catalog is a working baseline and has not been checked against an authoritative source.
 
 ## The song wheel: Spin and Pick 3
 
-Open **Song wheel** from the Song panel.
+Open **Song wheel** from the bar at the bottom of the Song panel. It is a small picture of the wheel that opens the real one, and it grows to use the free room while a song is chosen and stays a compact bar while you browse or change the song.
 
 - **Spin** picks one song. Every spin lasts three seconds.
 - **Pick 3** draws three different songs, shown as three darts landing on the wheel and as a numbered list. Settings has a speed (Deliberate by default) and a motion choice (Follow system by default). Reduced motion and No animation show the result without the throwing.
 - **Filters** choose which songs are on the wheel. **Link to this selection** gives a link to the public wheel with those songs.
+- A finished draw selects its song (Spin) or waits for you to select one of three (Pick 3). The action is in the selected result's own row, also for earlier results: **Choose** on the dashboard's wheel, which commits that song and closes the wheel, and **Copy** on the public wheel, which copies the title and says **Copied** for a moment. Selecting a result alone never chooses or copies anything. When the wheel and the results are stacked (a narrow window or large text), the latest results scroll into view when a draw ends, without moving focus.
 - The wheel's sound has a few tick styles and a mute button. Both are saved on this device.
 
 The public wheel is a separate page. It never reads or shows your queue.
 
 ## Share a session
 
-**Share session** in the header makes a link or a file of the current session, so another manager can take over. **Copy session link** copies the link, and **Export session file** saves the file. The other manager reviews the session before it replaces theirs, and **Session options** then **Import session file…** opens a file.
+The **Session** menu in the header has **Share session…**, then **Import session file…**, **Export session file** and **Import Discord announcement…**, then **New session…**. **Share session…** makes a link of the current session, so another manager can take over. **Copy session link** copies the link, and **Export session file** saves the session as a file. The other manager reviews the session before it replaces theirs, and **Import session file…** opens a file.
 
 A link holds the session in its address, so anyone who has the link can read the usernames and Discord IDs in it. The link opens at the address it was made on. It carries the session only, not your directory, templates or settings. For those, use a backup.
 
 ## Back up and restore
 
-In **Settings**, under Application data, **Export saved backup** writes a JSON file of everything Rhapsode has saved: the session, directory, templates, songs and settings. **Restore JSON backup** reads one back. It replaces what is saved at that address, after a confirmation. A backup contains Discord usernames and IDs, so keep the file private.
+In **Settings**, under **Data & storage**, **Export saved backup** writes a JSON file of everything Rhapsode has saved: the session, directory, templates, songs and settings. **Restore JSON backup** reads one back. It replaces what is saved at that address, after a confirmation. A full backup is not a session export: a session export or link holds only the current session, and none of the directory, templates, songs or settings. A backup contains Discord usernames and IDs, so keep the file private.
 
 Device preferences, such as the wheel's tick sound and Pick 3 speed, belong to the device and are not in a backup.
 

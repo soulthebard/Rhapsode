@@ -119,7 +119,7 @@ Advance & Copy rotates the queue and copies the resulting queue in one action.
 - Support editable, persistent Markdown export templates.
 - Ping the current and next singers by default.
 - List remaining singers by username.
-- Link to the standalone Rhapsode wheel matching the selected musical or configured song selection. Until that wheel is publicly accessible, keep the existing external GiraWheel link as a temporary fallback. See [wheel link replacement](#wheel-link-replacement).
+- Link to the standalone Rhapsode wheel matching the selected musical or configured song selection. The Rhapsode wheel, <https://soulthebard.github.io/Rhapsode/wheel/>, is the default link (owner authorization, 2026-12-02). The link has three named states: the Rhapsode wheel (nothing saved), a custom address (kept exactly, such as an external wheel), and no link, which the manager can choose without editing a template. The owner's former GiraWheel address is read as the default, matched exactly; every other address is kept. See [wheel link replacement](#wheel-link-replacement) and the [refinement record](post-deployment-refinements.md#14-rhapsodes-wheel-is-the-default-for-wheel_link-with-three-named-states).
 - Do not assume that a plain `@username` string creates a functional Discord mention.
 - Investigate actual Discord mention behavior before finalizing the exporter.
 
@@ -136,12 +136,14 @@ hold:
 - held_singer_1
 ```
 # HOW TO QUEUE
-### React with any emoji to join queue! You will see your name the next time the queue is posted. *(PINGING BY DEFAULT)*
-### React with :broken_heart: to be removed!
-### React with :clown: to be put on hold!
-### React with :nail_care: to be taken off hold!
+### React with 🎤 to join queue! You will see your name the next time the queue is posted. *(PINGING BY DEFAULT)*
+### React with 🚪 to be removed!
+### React with ⏸️ to be put on hold!
+### React with ▶️ to be taken off hold!
 -# [Open the song wheel for this selection.](<WHEEL_URL>)
 ````
+
+The reaction instructions use literal Unicode emoji that every server can use without Nitro: 🎤 joins, 🚪 removes, ⏸️ puts on hold, ▶️ takes off hold. This is wording only; Rhapsode does not read or react to Discord reactions. The bundled default is never copied into saved data, so customized and imported templates are untouched, and the template editor's "Default queue format" and its reset follow the current wording.
 
 ## 6. Performance management
 
@@ -197,9 +199,9 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 ### Wheel link replacement
 
 - Phase 6 completes the embedded and standalone wheel functionality.
-- Retain the temporary GiraWheel link until the corresponding Rhapsode wheel is publicly accessible. Replacement depends on deployment availability, not on Phase 6 completion alone.
+- The temporary GiraWheel link was retained until the corresponding Rhapsode wheel was publicly accessible. The hosted standalone wheel and selection links passed live verification ([Phase 8C](phase-8a.md#16-phase-8b-deployment-and-phase-8c-live-verification-2026-12-02-evening-local-time)), and the owner then authorized the replacement: with no address saved, `{{wheel_link}}` links to the Rhapsode wheel. Any other saved address is kept exactly, and GiraWheel can still be saved on purpose ([record](post-deployment-refinements.md#14-rhapsodes-wheel-is-the-default-for-wheel_link-with-three-named-states)).
 - Never replace a functional public wheel link with a localhost or otherwise inaccessible URL.
-- The wheel can make a link to the public wheel for the bundled songs it has selected (Phase 6, [record](phase-6.md)). The Discord export still uses the saved external URL until the public wheel is deployed and verified.
+- The wheel can make a link to the public wheel for the bundled songs it has selected (Phase 6, [record](phase-6.md)). The Discord export uses the saved external URL when there is one, and otherwise the Rhapsode wheel.
 
 ## 10. Persistence
 
@@ -270,6 +272,7 @@ Terminology supplement (2026-12-01): where the design documents below say saga f
 - **Phase 7.1 wheel presentation enhancements**, approved 2026-12-02, implemented and finally approved (closed at a local checkpoint): the Pick 3 dart presentation, its speed and motion preferences, numbered landing markers and the impact sound. The Design Lab's `rhapsode-pick3-lab-v2.html` prototype is the approved visual, motion and sound reference (kept locally, unmodified and Git-ignored, so it is not in the repository). It supersedes the nine-second Pick 3 presentation and keeps the selection semantics. See the [specification](phase-7.1.md).
 - **Handoff 02** ([handoff-02.md](handoff-02.md)), approved 2026-12-02, consolidates the Design Lab's decisions for Phases 5 to 7.1: the theme resolution rules, the canonical 26-appearance palette table, palette management, branding, accessibility and the Phase 7.1 specification. Later explicitly approved requirements supersede conflicting earlier ones, and unrelated earlier operational contracts stay in force. It authorizes no push, deployment, GiraWheel retirement or new feature.
 - **Handoff 02.1** ([handoff-02.1.md](handoff-02.1.md)), 2026-12-02, records the Design Lab's **final visual approval of Phase 7**, its accepted as-built discrepancies (the committed song title renders in IBM Plex Sans rather than Marcellus, and Crimson Current is used with restraint), four narrow non-blocking refinements, and the release-verification limits. It adds no implementation gate. See [the Phase 7 record](phase-7.md#16-final-approval-handoff-02-and-021-and-the-local-checkpoint).
+- **Post-deployment refinements** ([post-deployment-refinements.md](post-deployment-refinements.md)), owner-authorized 2026-12-02 after hands-on use of the release candidate: the result action inside the selected row of both wheels (Choose, and Copy on the public wheel) and of the Song browser, one adaptive Song wheel launcher at the bottom of the Song workspace, results scrolled into view when stacked, the Session menu, Clear queue in the Queue header and Data & storage in Settings. **They supersede Handoff 02's hybrid launcher** (a compact header button while browsing and a larger tile in committed space) and the bottom Confirm and Choose buttons. Nothing else in the design handoffs changes.
 - Both coding agents follow approved design decisions and do not independently redesign the application.
 
 ### Main dashboard
