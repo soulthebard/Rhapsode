@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import type { FocusEvent, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties, FocusEvent, ReactNode } from "react";
 import { Icon } from "./icons";
 import { Note } from "./feedback";
 import type { Tone } from "./feedback";
@@ -24,9 +24,41 @@ function keyFor(token: object) {
   return issued;
 }
 
+/** Narrower than this and the gap in the action bar is not used: the corner is. */
+const MIN_GAP_PX = 224;
+/** The room kept between the toast and the buttons beside it. */
+const GAP_MARGIN_PX = 8;
+/** The most the toast ever takes, the same as its width in the corner. */
+const MAX_WIDTH_PX = 416;
+
 /**
- * A compact confirmation, fixed at the corner of the window, so it takes no room from the dashboard and moves nothing.
- * The live region is always mounted, so a message that arrives is announced. Nothing here takes focus.
+ * The empty stretch of the dashboard's action bar, between Undo at its start and Advance, Copy and Advance & Copy at its
+ * end, when the bar is on one row and wholly in view. Nothing there can be covered, so a toast placed in it never hides
+ * a control, and the preview strip above keeps all of its own. It is measured from the buttons themselves, so it follows
+ * the window, the text size and the theme. Anywhere else (another screen, a stacked or scrolling bar) it is null, and the
+ * toast stays in the corner of the window.
+ */
+function actionBarGap(): CSSProperties | null {
+  const bar = document.querySelector<HTMLElement>(".action-bar");
+  const start = bar?.querySelector<HTMLElement>(".action-bar__undo");
+  const end = bar?.querySelector<HTMLElement>(".action-bar__main");
+  if (!bar || !start || !end) return null;
+  const frame = bar.getBoundingClientRect();
+  const first = start.getBoundingClientRect();
+  const last = end.getBoundingClientRect();
+  const inView = frame.height > 0 && frame.top >= 0 && frame.bottom <= window.innerHeight;
+  const oneRow = first.height > 0 && last.top < first.bottom && last.bottom > first.top;
+  if (!inView || !oneRow) return null;
+  const left = first.right + GAP_MARGIN_PX;
+  const width = Math.min(MAX_WIDTH_PX, last.left - GAP_MARGIN_PX - left);
+  if (width < MIN_GAP_PX) return null;
+  return { left, right: "auto", width, bottom: window.innerHeight - frame.bottom + 4 };
+}
+
+/**
+ * A compact confirmation, fixed in the window, so it takes no room from the dashboard and moves nothing. On the dashboard
+ * it sits in the empty middle of the action bar when there is room for it, and otherwise in the bottom corner, above the
+ * action bar. The live region is always mounted, so a message that arrives is announced. Nothing here takes focus.
  * Only transient confirmations belong here. A failure or a warning that needs action stays where the manager must see it.
  */
 export function ToastRegion({ message, onDismiss, clearOfActions = false }: {
@@ -35,7 +67,22 @@ export function ToastRegion({ message, onDismiss, clearOfActions = false }: {
   /** Sits above the dashboard's bottom action bar, so a toast never covers Advance, Copy or Undo. */
   clearOfActions?: boolean;
 }) {
-  return <div className={`toast-region${clearOfActions ? " toast-region--above-actions" : ""}`} role="status">
+  const [gap, setGap] = useState<CSSProperties | null>(null);
+  const token = message?.token;
+  // Placed when a toast arrives, and again if the window changes while it is up.
+  useLayoutEffect(() => {
+    if (!token || !clearOfActions) { setGap(null); return; }
+    const place = () => setGap((current) => {
+      const next = actionBarGap();
+      return JSON.stringify(next) === JSON.stringify(current) ? current : next;
+    });
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [token, clearOfActions]);
+  const inBar = gap !== null && message !== null;
+  return <div className={`toast-region${clearOfActions && !inBar ? " toast-region--above-actions" : ""}`}
+    style={inBar ? gap : undefined} role="status">
     {message && <Toast key={keyFor(message.token)} message={message} onDismiss={onDismiss} />}
   </div>;
 }

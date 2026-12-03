@@ -19,7 +19,7 @@ async function openOnFakeClock(page: Page) {
 const hold = (page: Page) => nowPlaying(page).getByRole("button", { name: "Hold" }).click();
 const advance = (page: Page, ms: number) => page.clock.runFor(ms);
 
-test("a queue action is confirmed by a toast in the corner, and the queue header shows nothing", async ({ page }) => {
+test("a queue action is confirmed by a toast in the action bar's free middle, and the queue header shows nothing", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openOnFakeClock(page);
   const queue = page.locator("#queue");
@@ -33,13 +33,17 @@ test("a queue action is confirmed by a toast in the corner, and the queue header
   await expect(header).toHaveText("");
   expect(await queue.boundingBox()).toEqual(before);
 
-  // Fixed at the bottom right of the window, above the action bar, so Advance, Copy and Undo stay reachable.
+  // Fixed in the window, in the empty middle of the action bar, so nothing it could cover is there: Undo, Advance, Copy and
+  // Advance & Copy are all beside it, and the preview strip above keeps its controls.
   expect(await toast(page).evaluate((element) => getComputedStyle(element.closest(".toast-region") as Element).position)).toBe("fixed");
   const box = (await toast(page).boundingBox())!;
   const bar = (await page.getByRole("group", { name: "Primary actions" }).boundingBox())!;
-  expect(1280 - (box.x + box.width)).toBeLessThan(40);
-  expect(box.x + box.width).toBeLessThanOrEqual(1280);
-  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  const undo = (await page.getByRole("button", { name: "Undo", exact: true }).first().boundingBox())!;
+  const advance = (await page.getByRole("button", { name: "Advance", exact: true }).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(undo.x + undo.width);
+  expect(box.x + box.width).toBeLessThanOrEqual(advance.x);
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+  expect(box.y).toBeGreaterThanOrEqual(bar.y);
   expect(box.width).toBeLessThanOrEqual(26 * 16 + 1);
 
   // It announces without taking focus, from a live region that was already on the page.
@@ -181,4 +185,31 @@ test("it follows the theme, and it does not animate under reduced motion", async
   await hold(page);
   await expect(toast(page)).toBeVisible();
   expect(await toast(page).evaluate((element) => getComputedStyle(element).animationName)).toBe("none");
+});
+
+test("at a half-monitor window the toast covers no button, link or field, including the preview toggle", async ({ page }) => {
+  for (const [width, height] of [[960, 600], [960, 800], [1280, 600], [860, 700]] as const) {
+    await page.setViewportSize({ width, height });
+    await openOnFakeClock(page);
+    await hold(page);
+    await expect(toast(page)).toBeVisible();
+    const covered = await page.evaluate(() => {
+      const shown = document.querySelector(".toast")!.getBoundingClientRect();
+      const hidden: string[] = [];
+      for (const element of document.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary, [role=radio], [role=switch]")) {
+        if (element.closest(".toast-region")) continue;
+        const box = element.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0 || getComputedStyle(element).visibility === "hidden") continue;
+        const across = Math.min(box.right, shown.right) - Math.max(box.left, shown.left);
+        const down = Math.min(box.bottom, shown.bottom) - Math.max(box.top, shown.top);
+        if (across > 1 && down > 1) hidden.push(element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 40) ?? element.tagName);
+      }
+      return hidden;
+    });
+    expect(covered, `${width}x${height}`).toEqual([]);
+    // The preview strip's own toggle is reachable by pointer: nothing sits on top of it.
+    const toggle = page.getByRole("radio", { name: "Rendered" });
+    const point = (await toggle.boundingBox())!;
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest(".toast") ?? null, { x: point.x + point.width / 2, y: point.y + point.height / 2 })).toBeNull();
+  }
 });
