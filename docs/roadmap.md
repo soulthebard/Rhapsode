@@ -299,7 +299,7 @@ Scope:
 - Audit accessibility, half-monitor layout, failure states, migrations, backup compatibility, and performance.
 - Complete the verification still [open in the backlog](backlog.md#outstanding-verification-and-inputs), including real-browser, clipboard, file-picker, Discord, and cross-browser checks. Record any check that cannot be completed for the owner's decision.
 - Configure the official GitHub Pages deployment only after the repository remote and final base path are known. Deployment needs the owner's authorization.
-- The temporary GiraWheel link is replaced as the default by the Rhapsode wheel (done and committed locally after the owner's acceptance on 2026-12-03, not yet deployed; see [the refinement record](post-deployment-refinements.md#14-rhapsodes-wheel-is-the-default-for-wheel_link-with-three-named-states)). A saved external address is preserved.
+- The temporary GiraWheel link is replaced as the default by the Rhapsode wheel (done, accepted by the owner and deployed on 2026-12-03, and verified live in isolated profiles; see [the refinement record](post-deployment-refinements.md#14-rhapsodes-wheel-is-the-default-for-wheel_link-with-three-named-states)). A saved external address is preserved.
 
 Acceptance criteria:
 
