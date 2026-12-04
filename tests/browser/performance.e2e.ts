@@ -321,7 +321,7 @@ test("a role renamed in the catalog keeps its singers in the active cast", async
 
   await goToDashboard(page);
   await expect(panel(page).getByText("Charybdis (revised)", { exact: true })).toBeVisible();
-  await expect(panel(page).getByText("tidewright")).toBeVisible();
+  await expect(panel(page).getByLabel("Cast").getByText("tidewright")).toBeVisible();
   await expect(panel(page).getByText("Odysseus the Sailor")).toBeVisible();
   const saved = (await savedRecord(page)).snapshot as unknown as { session: { performance: { songId: string; cast: { characterId: string; singerIds: string[] }[] } } };
   expect(saved.session.performance.songId).toBe("epic:song:charybdis");

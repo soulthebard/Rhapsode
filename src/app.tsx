@@ -31,7 +31,7 @@ import type { AddSinger, FinalTurnDecision, QueueCommand, UndoEntry } from "./do
 import { describeAddition, describeQueueChange } from "./domain/queue-feedback";
 import { parseReadinessDuration, readinessOwner } from "./domain/readiness";
 import {
-  addToSession, chooseSolo, chooseSong, commitCast, removeSong, updateCatalog, updateQueue,
+  addToSession, chooseSolo, chooseSong, commitCast, removeSong, turnForecast, updateCatalog, updateQueue,
 } from "./domain/session-actions";
 import type { SessionResult } from "./domain/session-actions";
 import { sessionPlace, sessionSummary } from "./domain/session-place";
@@ -65,6 +65,19 @@ import { useIncomingSession } from "./use-incoming-session";
 import type { Incoming } from "./use-incoming-session";
 import { usePreviewPreference } from "./use-preview-preference";
 import { useReadiness } from "./use-readiness";
+
+/** Who the final-turn question names. The next singer is the one that removing this singer would actually bring up. */
+function finalTurnNames(snapshot: Snapshot, history: readonly UndoEntry[]) {
+  const username = (singerId: string | undefined) => snapshot.durable.directory.find(({ id }) => id === singerId)?.username;
+  const after = updateQueue(snapshot, history, { type: "advance", decision: "remove" }).change?.snapshot;
+  const { joining, everyoneWaiting } = turnForecast(snapshot);
+  return {
+    username: username(snapshot.session.queue.active[0]?.singerId) ?? "This singer",
+    nextUsername: username(after?.session.queue.active[0]?.singerId),
+    // When everyone waiting sang, one of them is up next, so there is no separate group moving behind.
+    alsoMoving: everyoneWaiting ? [] : joining.map((id) => username(id) ?? "a singer"),
+  };
+}
 
 const DATABASE = "rhapsode";
 const SUCCESS_MS = 2500;
@@ -413,7 +426,7 @@ export function App() {
     return undefined;
   }
 
-  function saveSettings(settings: Partial<Pick<Settings, "readinessDurationMs" | "theme" | "holdReturn">>, success: string) {
+  function saveSettings(settings: Partial<Pick<Settings, "readinessDurationMs" | "theme" | "holdReturn" | "groupRotation">>, success: string) {
     if (!ready || blocked || busy.current) return;
     const { snapshot, history } = ready;
     const durable = { ...snapshot.durable, settings: { ...snapshot.durable.settings, ...settings } };
@@ -965,6 +978,7 @@ export function App() {
         {screen === "settings" && <SettingsScreen settings={ready.snapshot.durable.settings} saveDuration={saveDuration}
           sections={themeSections} saveTheme={saveTheme}
           saveHoldReturn={(holdReturn) => saveSettings({ holdReturn }, "Return from hold preference saved.")}
+          saveGroupRotation={(groupRotation) => saveSettings({ groupRotation }, "Group performance rotation saved.")}
           exportBackup={backup} restoreBackup={(file) => void importBackup(file)} />}
       </fieldset>}
     </main>
@@ -982,8 +996,7 @@ export function App() {
       }} />}
 
     {finalPrompt && ready && !modalOpen && ready.snapshot.session.queue.active[0]?.finalTurn && <FinalTurnDialog
-      username={ready.snapshot.durable.directory.find(({ id }) => id === ready.snapshot.session.queue.active[0]?.singerId)?.username ?? "This singer"}
-      nextUsername={ready.snapshot.durable.directory.find(({ id }) => id === ready.snapshot.session.queue.active[1]?.singerId)?.username}
+      {...finalTurnNames(ready.snapshot, ready.history)}
       copy={finalPrompt.copy} choose={confirmAdvance} onCancel={() => setFinalPrompt(null)} />}
 
     {castOpen && ready && !modalOpen && ready.snapshot.session.performance.mode !== "unspecified" && <CastDialog

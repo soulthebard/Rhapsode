@@ -33,7 +33,8 @@ export type QueueCommand =
   | { readonly type: "undo" }
   /** Removes everyone from the session's rotation at once: Now Playing, waiting and held. Directory records are untouched. */
   | { readonly type: "clear-queue" }
-  | { readonly type: "advance"; readonly decision?: FinalTurnDecision }
+  /** `participants` are the singers who performed with Now Playing and move to the end with them. */
+  | { readonly type: "advance"; readonly decision?: FinalTurnDecision; readonly participants?: readonly string[] }
   | { readonly type: "mark-final" | "clear-final"; readonly entryId: string }
   | { readonly type: "skip" | "hold" | "boot"; readonly entryId: string }
   | { readonly type: "reorder" | "return"; readonly entryId: string; readonly index: number }
@@ -186,6 +187,8 @@ export type ReturnChoice = "previous" | "front" | "bottom";
  * preference, so changing it later applies to singers who are already held.
  */
 export function defaultReturnChoice(preference: HoldReturn | undefined, entry: QueueEntry): ReturnChoice {
+  // A singer who has just performed goes to the end by default, ahead of any preference. It is only a default.
+  if (entry.returnToEnd) return "bottom";
   if (preference === "next") return "front";
   if (preference === "previous" && entry.heldFrom !== undefined) return "previous";
   return "bottom";
@@ -194,6 +197,13 @@ export function defaultReturnChoice(preference: HoldReturn | undefined, entry: Q
 function withoutMark(entry: QueueEntry): QueueEntry {
   const { finalTurn: _mark, ...rest } = entry;
   return rest;
+}
+
+/** Marks the held singers among `participants` to return to the end. The same array when nobody changes. */
+export function markReturnToEnd(held: readonly QueueEntry[], participants: readonly string[]): readonly QueueEntry[] {
+  const performed = new Set(participants);
+  const due = (entry: QueueEntry) => performed.has(entry.singerId) && !entry.returnToEnd;
+  return held.some(due) ? held.map((entry) => due(entry) ? { ...entry, returnToEnd: true as const } : entry) : held;
 }
 
 function isPosition(index: number, max: number) {
@@ -224,10 +234,18 @@ export function applyQueueCommand(state: QueueState, command: QueueCommand): Que
       // A marked singer is never rotated or removed without the manager's decision.
       if (marked && command.decision === undefined) return reject({ code: "final-turn-undecided" });
       // Removal takes the entry out of the session. The directory record is not touched here or anywhere else.
-      if (marked && command.decision === "remove") return change({ active: upcoming, held });
-      const kept = marked ? withoutMark(current) : current;
-      if (upcoming.length === 0) return marked ? change({ active: [kept], held }) : unchanged;
-      return change({ active: [...upcoming, kept], held });
+      const kept = !marked ? [current] : command.decision === "remove" ? [] : [withoutMark(current)];
+      // Singers who performed together join the end together, behind the current singer, in the order they stood.
+      // Their own removal marks stay: only the singer whose turn it was is decided here.
+      const participants = command.participants ?? [];
+      const performed = new Set(participants);
+      const together = upcoming.filter(({ singerId }) => performed.has(singerId));
+      const others = upcoming.filter(({ singerId }) => !performed.has(singerId));
+      // When everyone waiting performed, the turn still passes: the next of them is up, and the current singer is last.
+      const next = others.length === 0 && together.length > 0 ? [...together, ...kept] : [...others, ...kept, ...together];
+      const nextHeld = markReturnToEnd(held, participants);
+      if (!marked && upcoming.length === 0 && nextHeld === held) return unchanged;
+      return change({ active: next, held: nextHeld });
     }
     case "mark-final":
     case "clear-final": {
@@ -257,7 +275,7 @@ export function applyQueueCommand(state: QueueState, command: QueueCommand): Que
       const entry = held.find(({ id }) => id === command.entryId);
       if (!entry) return reject({ code: "unknown-entry" });
       if (!isPosition(command.index, active.length)) return reject({ code: "invalid-position" });
-      const { heldFrom: _position, ...returned } = entry;
+      const { heldFrom: _position, returnToEnd: _performed, ...returned } = entry;
       return change({ active: insert(active, command.index, returned), held: without(held, entry.id) });
     }
     case "boot": {

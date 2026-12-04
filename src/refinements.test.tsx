@@ -263,7 +263,7 @@ describe("directory and settings", () => {
 
   test("sizes the duration field to its number with a unit, and states local-first accurately (R-40, R-41)", () => {
     const { html, text } = render(<SettingsScreen settings={emptySnapshot().durable.settings} sections={[]} saveDuration={nothing}
-      saveTheme={nothing} saveHoldReturn={nothing} exportBackup={nothing} restoreBackup={nothing} />);
+      saveTheme={nothing} saveHoldReturn={nothing} saveGroupRotation={nothing} exportBackup={nothing} restoreBackup={nothing} />);
     expect(html).toContain('class="duration-form"');
     expect(text).toContain("seconds");
     expect(html).toContain('value="120"');

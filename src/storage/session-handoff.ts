@@ -1,4 +1,4 @@
-import { upgradeHandoff } from "../domain/handoff";
+import { handoffVersion, upgradeHandoff } from "../domain/handoff";
 import type { SessionHandoff, SharedHeldSinger, SharedPerformance } from "../domain/handoff";
 import { isDiscordUserId, normalizeUsername } from "../domain/identity";
 import { CUSTOM_ROLE_LIMIT } from "../domain/performance";
@@ -16,13 +16,20 @@ export const SESSION_BYTE_LIMIT = 128 * 1024;
 /** Characters after `#session=`. Longer sessions use a file. */
 export const LINK_VALUE_LIMIT = 16_000;
 
+type RowKind = "guest" | "queued" | "held" | "held-v3";
+
+const ROW_KEYS: Readonly<Record<RowKind, readonly string[]>> = {
+  guest: [], queued: ["finalTurn"], held: ["finalTurn", "heldFrom"], "held-v3": ["finalTurn", "heldFrom", "returnToEnd"],
+};
+
 /** `queued` rows may carry a removal mark, and `held` rows a return position too. Both exist from version 2. */
-function sharedSinger(value: unknown, kind: "guest" | "queued" | "held" = "guest"): SharedHeldSinger {
-  if (isRecord(value, ["username", "discordUserId", ...(kind !== "guest" ? ["finalTurn"] : []), ...(kind === "held" ? ["heldFrom"] : [])])) {
-    const { username, discordUserId, heldFrom, finalTurn } = value;
+function sharedSinger(value: unknown, kind: RowKind = "guest"): SharedHeldSinger {
+  if (isRecord(value, ["username", "discordUserId", ...ROW_KEYS[kind]])) {
+    const { username, discordUserId, heldFrom, finalTurn, returnToEnd } = value;
     const position = heldFrom === undefined ? {} : typeof heldFrom === "number" && Number.isSafeInteger(heldFrom) && heldFrom >= 1 ? { heldFrom } : undefined;
     const mark = finalTurn === undefined ? {} : finalTurn === true ? { finalTurn: true as const } : undefined;
-    const held = position && mark ? { ...position, ...mark } : undefined;
+    const end = returnToEnd === undefined ? {} : returnToEnd === true ? { returnToEnd: true as const } : undefined;
+    const held = position && mark && end ? { ...position, ...mark, ...end } : undefined;
     if (held && typeof username === "string" && normalizeUsername(username) === username) {
       if (discordUserId === undefined) return { username, ...held };
       if (typeof discordUserId === "string" && isDiscordUserId(discordUserId)) return { username, discordUserId, ...held };
@@ -69,10 +76,11 @@ function sharedPerformance(value: unknown, rows: number): SharedPerformance {
 /** Rebuilds the payload from validated fields. Unknown fields are rejected. */
 export function decodeHandoff(value: unknown): SessionHandoff {
   if (!isRecord(value) || value.format !== FORMAT) throw new SnapshotError("This is not a Rhapsode session snapshot.");
-  if (value.version !== 1 && value.version !== 2) {
+  if (value.version !== 1 && value.version !== 2 && value.version !== 3) {
     throw new SnapshotError("This session snapshot version is unsupported. Open it with a compatible Rhapsode version.");
   }
-  const version2 = value.version === 2;
+  // Everything version 2 added, which version 3 keeps.
+  const version2 = value.version !== 1;
   const { createdAt, queue } = value;
   if (!isRecord(value, ["format", "version", "createdAt", "queue", ...(version2 ? ["guests", "performance", "performedSongIds", "catalog"] : [])]) ||
       !timestamp(createdAt) || !isRecord(queue, ["active", "held"]) || !Array.isArray(queue.active) || !Array.isArray(queue.held) ||
@@ -85,7 +93,8 @@ export function decodeHandoff(value: unknown): SessionHandoff {
     throw new SnapshotError(`A shared session can hold up to ${SESSION_SINGER_LIMIT} singers.`);
   }
   const active = Array.from(queue.active as unknown[], (row) => sharedSinger(row, version2 ? "queued" : "guest"));
-  const held = Array.from(queue.held as unknown[], (row) => sharedSinger(row, version2 ? "held" : "guest"));
+  const heldKind: RowKind = value.version === 3 ? "held-v3" : version2 ? "held" : "guest";
+  const held = Array.from(queue.held as unknown[], (row) => sharedSinger(row, heldKind));
   const guests = Array.from(guestRows, (row) => sharedSinger(row));
 
   // The same identity rules as the saved directory: IDs are unique, and a name without an ID stands alone.
@@ -109,7 +118,7 @@ export function decodeHandoff(value: unknown): SessionHandoff {
   }
   const performance = value.performance === undefined ? undefined : sharedPerformance(value.performance, rowCount);
   return {
-    format: FORMAT, version: 2, createdAt, queue: { active, held }, guests,
+    format: FORMAT, version: handoffVersion(held), createdAt, queue: { active, held }, guests,
     ...(performance ? { performance } : {}), performedSongIds: performedSongIds as string[], catalog,
   };
 }

@@ -71,19 +71,24 @@ function aliasNamed(aliases: readonly string[], text: string | undefined) {
 }
 
 // Retain the earlier active entry, or the earlier held entry when both are held. A removal mark on either entry
-// is kept on the one that remains, because the merged singer is still the person the manager marked.
+// is kept on the one that remains, because the merged singer is still the person the manager marked. So is the
+// mark to return to the end, when the entry that remains is held.
 function replaceSinger(queue: Queue, sourceId: string, targetId?: string): Queue {
   let retained = false;
   const marked = targetId !== undefined &&
     [...queue.active, ...queue.held].some((entry) => entry.finalTurn === true && (entry.singerId === sourceId || entry.singerId === targetId));
-  const rewrite = (entries: Queue["active"]) => entries.flatMap((entry) => {
+  const performed = targetId !== undefined &&
+    queue.held.some((entry) => entry.returnToEnd === true && (entry.singerId === sourceId || entry.singerId === targetId));
+  const rewrite = (entries: Queue["active"], held: boolean) => entries.flatMap((entry) => {
     if (entry.singerId !== sourceId && (targetId === undefined || entry.singerId !== targetId)) return [entry];
     if (targetId === undefined || retained) return [];
     retained = true;
-    const kept = entry.singerId === targetId ? entry : { ...entry, singerId: targetId };
-    return [marked && !kept.finalTurn ? { ...kept, finalTurn: true as const } : kept];
+    let kept: Queue["active"][number] = entry.singerId === targetId ? entry : { ...entry, singerId: targetId };
+    if (marked && !kept.finalTurn) kept = { ...kept, finalTurn: true as const };
+    if (held && performed && !kept.returnToEnd) kept = { ...kept, returnToEnd: true as const };
+    return [kept];
   });
-  return { active: rewrite(queue.active), held: rewrite(queue.held) };
+  return { active: rewrite(queue.active, false), held: rewrite(queue.held, true) };
 }
 
 /**

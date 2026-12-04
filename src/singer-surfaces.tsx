@@ -148,6 +148,7 @@ export function ReturnPopover({ anchor, username, waiting, hasCurrent, entry, pr
   return <Popover anchor={anchor} onDismiss={onClose} label={`Return ${username} from hold`}>
     <form onSubmit={(event) => { event.preventDefault(); onReturn(index); }}>
       <h3 className="popover__title">Return {username}</h3>
+      {hasCurrent && entry.returnToEnd && <p className="muted">Sang in a group song while on hold, so Bottom is selected.</p>}
       {hasCurrent ? <fieldset className="choices">
         <legend className="visually-hidden">Where to return</legend>
         {options.map(([value, label, note]) =>

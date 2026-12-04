@@ -221,7 +221,7 @@ describe("header and navigation", () => {
 
   test("keeps full backups under Data & storage in Settings, apart from session sharing and export", () => {
     const { text } = render(<SettingsScreen settings={emptySnapshot().durable.settings} sections={[]} saveDuration={nothing}
-      saveTheme={nothing} saveHoldReturn={nothing} exportBackup={nothing} restoreBackup={nothing} />);
+      saveTheme={nothing} saveHoldReturn={nothing} saveGroupRotation={nothing} exportBackup={nothing} restoreBackup={nothing} />);
     expect(text).toContain("Export saved backup");
     expect(text).toContain("Data & storage");
     expect(text).toContain("A full backup");
@@ -231,7 +231,7 @@ describe("header and navigation", () => {
 
   test("About & support links the repository, the issue tracker and the Discord profile, beside the license links", () => {
     const { html } = render(<SettingsScreen settings={emptySnapshot().durable.settings} sections={[]} saveDuration={nothing}
-      saveTheme={nothing} saveHoldReturn={nothing} exportBackup={nothing} restoreBackup={nothing} />);
+      saveTheme={nothing} saveHoldReturn={nothing} saveGroupRotation={nothing} exportBackup={nothing} restoreBackup={nothing} />);
     const about = html.match(/<section[^>]*aria-labelledby="about-heading">(.*?)<\/section>/)?.[1] ?? "";
     const links = [...about.matchAll(/<a href="([^"]+)"([^>]*)>([^<]*)<\/a>/g)]
       .map(([, href, attributes, text]) => ({ href, attributes, text }));

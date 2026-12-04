@@ -200,8 +200,10 @@ function startsCollapsed(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(STACKED_IN_PINNED_SHELL).matches;
 }
 
-export function PerformancePanel({ catalog, performance, directory, current, disabled, choose, clearSong, selectSolo, openCast, openWheel }: {
+export function PerformancePanel({ catalog, performance, directory, current, rotationNote, disabled, choose, clearSong, selectSolo, openCast, openWheel }: {
   catalog: Catalog;
+  /** What completing this group song will do to the other cast singers. */
+  rotationNote: string | undefined;
   /** Opens the song wheel. The panel only offers it: the wheel itself lives beside the dashboard. */
   openWheel: (trigger: HTMLElement) => void;
   performance: Performance;
@@ -270,6 +272,7 @@ export function PerformancePanel({ catalog, performance, directory, current, dis
           The group cast is kept ({retained} assigned). Group uses it again.
         </p>}
         {!changing && performance.mode === "group" && <CastSummary performance={performance} catalog={catalog} directory={directory} />}
+        {!changing && rotationNote && <p className="muted performance__hint">{rotationNote}</p>}
         {changing && <SongPicker catalog={catalog} autoFocus onClose={() => setChanging(false)}
           committed={{
             songId: song.id, title: song.title, mode: performance.mode === "group" ? "group" : "solo",

@@ -1,6 +1,6 @@
 /** Session links: the compact format, earlier links, damaged links, and what stays local to a manager. */
 import type { Page } from "@playwright/test";
-import { LEGACY_LINK_VALUE } from "../../src/storage/session-link-fixtures";
+import { ALTERED_LINK_VALUE, LEGACY_LINK_VALUE } from "../../src/storage/session-link-fixtures";
 import {
   openShare,
   expect, expectQueue, goToSettings, openApp, openSeededApp, restoreBackup, savedRecord, SEEDED_QUEUE, test,
@@ -113,7 +113,13 @@ test("a link made before the compact format opens, and damaged or unknown links 
   })();
   const seeded = await savedRecord(page);
 
+  const origin = compact.slice(0, compact.indexOf("#"));
+  const altered = "This link contains a character that Rhapsode does not use in session links. " +
+    "It may have been altered by autocorrect or during copying. Ask for a fresh link or a session file. Your saved data is unchanged.";
+
   for (const [name, link, message] of [
+    ["a link with an apostrophe added", `${origin}#session=${ALTERED_LINK_VALUE}`, altered],
+    ["a compact link with a curly apostrophe added", `${compact.slice(0, -20)}’${compact.slice(-20)}`, altered],
     ["a truncated compact link", compact.slice(0, compact.length - 8), /damaged|incomplete|not valid/],
     ["a link of an unknown encoding", compact.replace("#session=2.", "#session=9."), /encoding is unsupported/],
     ["a compact link labelled as the earlier encoding", compact.replace("#session=2.", "#session=1."), /not a Rhapsode session|JSON/],

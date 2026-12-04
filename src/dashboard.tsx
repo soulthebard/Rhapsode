@@ -5,7 +5,7 @@ import { displayName } from "./domain/directory";
 import type { DirectoryCommand } from "./domain/directory";
 import type { QueueEntry, Singer, Snapshot } from "./domain/model";
 import type { QueueCommand } from "./domain/queue";
-import { survivorAfterRemoval } from "./domain/queue-feedback";
+import { rotationNote, survivorAfterRemoval } from "./domain/queue-feedback";
 import { sessionPlace } from "./domain/session-place";
 import { placeBefore } from "./domain/session-actions";
 import { NowPlaying } from "./now-playing";
@@ -149,7 +149,7 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
           openSurface={(entry, kind, anchor) => setSurface({ entryId: entry.id, kind, anchor })} />
       </div>
       <PerformancePanel catalog={performance.catalog} performance={snapshot.session.performance} directory={directory}
-        current={singer(current)} disabled={performance.disabled} choose={performance.choose}
+        current={singer(current)} rotationNote={rotationNote(snapshot)} disabled={performance.disabled} choose={performance.choose}
         openWheel={() => setWheelOpen(true)}
         clearSong={performance.clearSong} selectSolo={performance.selectSolo} openCast={performance.openCast} />
     </div>

@@ -229,7 +229,7 @@ describe("malformed compact payloads", () => {
   });
 
   test("a newer compact format number is refused with a message that names the version problem", () => {
-    expect(() => fromCompact(mutated((d) => { d[0] = 2; }))).toThrow(/newer sharing format/);
+    expect(() => fromCompact(mutated((d) => { d[0] = 3; }))).toThrow(/newer sharing format/);
     expect(() => fromCompact(mutated((d) => { d[0] = 0; }))).toThrow(/newer sharing format/);
   });
 

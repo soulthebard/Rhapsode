@@ -41,6 +41,7 @@ The [project README](../README.md) is the front door. This is the index to every
 - [Phase 8A release readiness](phase-8a.md): the evidence record for the first public release candidate.
 - [Post-deployment refinements](post-deployment-refinements.md): the schema 8 changes and their hosted verification.
 - [Phase 8E public presentation](phase-8e.md): this README, its pictures, page metadata and the release notes.
+- [Phase 9.1 group performance rotation](phase-9.1.md): rotation after group songs, schema 9, preferred names in announcements, and the session link and file handoff findings.
 
 ## Status and conventions
 
@@ -50,6 +51,7 @@ The [project README](../README.md) is the front door. This is the index to every
 - [Development guide](development.md): running, testing, building and deploying.
 - [Browser regression tests](../tests/browser/README.md).
 - [v0.1.0 release notes](release-notes-v0.1.0.md): the text of the release page.
+- [Draft v0.1.1 release notes](release-notes-v0.1.1.md): not published.
 
 ## Guiding principles
 

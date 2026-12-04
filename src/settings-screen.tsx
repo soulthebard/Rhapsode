@@ -1,4 +1,4 @@
-import type { HoldReturn, Settings, ThemeSettings } from "./domain/model";
+import type { GroupRotation, HoldReturn, Settings, ThemeSettings } from "./domain/model";
 import { CORE_PALETTE_IDS, PALETTES } from "./domain/theme";
 import type { CorePaletteId } from "./domain/theme";
 import { isKnownPalette, withMode } from "./domain/theme-settings";
@@ -16,6 +16,11 @@ const HOLD_RETURN: readonly { value: HoldReturn; label: string; note: string }[]
   { value: "end", label: "End of queue", note: "The default" },
   { value: "previous", label: "Previous position", note: "Where they were when held" },
   { value: "next", label: "Next in Line", note: "Ahead of everyone waiting" },
+];
+
+const GROUP_ROTATION: readonly { value: GroupRotation; label: string; note: string }[] = [
+  { value: "all", label: "Rotate all participating singers", note: "Everyone in the cast goes to the end. The default" },
+  { value: "current", label: "Rotate only the current singer", note: "The other cast singers keep their places" },
 ];
 
 const APPEARANCES: readonly { value: ThemeSettings["appearance"]; label: string; note: string; icon: IconName }[] = [
@@ -39,8 +44,9 @@ const INTENSITIES: readonly { value: ThemeSettings["intensity"]; label: string; 
   { value: "immersive", label: "Immersive", note: "The whole palette" },
 ];
 
-export function SettingsScreen({ settings, sections, saveDuration, saveTheme, saveHoldReturn, exportBackup, restoreBackup }: {
+export function SettingsScreen({ settings, sections, saveDuration, saveTheme, saveHoldReturn, saveGroupRotation, exportBackup, restoreBackup }: {
   saveHoldReturn: (choice: HoldReturn) => void;
+  saveGroupRotation: (choice: GroupRotation) => void;
   settings: Settings;
   /** Every section of the catalog. The manager may give each a palette. */
   sections: readonly SectionInfo[];
@@ -122,6 +128,17 @@ export function SettingsScreen({ settings, sections, saveDuration, saveTheme, sa
 
     <section className="card" aria-labelledby="preferences-heading">
       <h2 id="preferences-heading">Preferences</h2>
+      <fieldset className="choices">
+        <legend>Group performance rotation</legend>
+        {GROUP_ROTATION.map(({ value, label, note }) => <label key={value}>
+          <input type="radio" name="group-rotation" checked={(settings.groupRotation ?? "all") === value}
+            onChange={() => saveGroupRotation(value)} />
+          <span>{label}<small>{note}</small></span>
+        </label>)}
+      </fieldset>
+      <p className="muted">This applies when Advance completes a group song. The saved cast is the record of who sang, so correct it
+        before advancing if it differs. A cast singer on hold returns to the end by default. Solo songs move only the current singer.
+        This preference is kept in backups and is not part of shared sessions.</p>
       <form key={duration} className="duration-form" noValidate onSubmit={(event) => {
         event.preventDefault();
         saveDuration(Number(new FormData(event.currentTarget).get("seconds")));

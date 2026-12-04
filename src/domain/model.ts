@@ -21,6 +21,11 @@ export interface QueueEntry {
   readonly heldFrom?: number;
   /** Scheduled removal: the singer leaves the session after finishing their turn. Kept through moves and Holding. */
   readonly finalTurn?: true;
+  /**
+   * Held entries only: this singer performed in a completed group song while on hold, so Return from hold selects the
+   * end of the queue, whatever the preference or the recorded position. The manager can still choose any position.
+   */
+  readonly returnToEnd?: true;
 }
 
 export interface Queue {
@@ -139,10 +144,18 @@ export interface ExportTemplate {
 /** Where Return from hold offers to put a singer: the end of the queue, the position they held, or Next in Line. */
 export type HoldReturn = "end" | "previous" | "next";
 
+/**
+ * Who moves to the end of the queue when a group song is completed: every singer cast in it, or only the singer whose
+ * turn it was. Solo songs and turns without a song move only the current singer either way.
+ */
+export type GroupRotation = "all" | "current";
+
 export interface Settings {
   readonly readinessDurationMs: number;
   /** Absent means the end of the queue, which is how every installation began. */
   readonly holdReturn?: HoldReturn;
+  /** Absent means `all`, the default for new and existing installations. */
+  readonly groupRotation?: GroupRotation;
   readonly wheelSound: boolean;
   /** A custom song wheel address. Absent, with `wheelLinkOmitted` also absent, means the bundled Rhapsode wheel. */
   readonly externalWheelUrl?: string;
@@ -200,7 +213,7 @@ export function defaultTheme(): ThemeSettings {
 }
 
 export interface Session {
-  readonly version: 2;
+  readonly version: 3;
   readonly queue: Queue;
   readonly performance: Performance;
   /** Songs completed this session, oldest first. A song sung twice appears twice. */
@@ -224,13 +237,14 @@ export interface SettingsV3 extends Settings {
  * mention format, which no longer has a purpose. Version 6 added held-singer return positions, the song
  * performance and its cast, completed-song history, and the catalog the manager has added to. Version 7
  * widened the theme setting (appearance, intensities, base, section palettes and custom palettes). Version 8 added the
- * choice to leave the wheel link out. Versions 1 to 7 migrate to it without losing anything.
+ * choice to leave the wheel link out. Version 9 added the group rotation preference and the mark on held singers who
+ * performed in a group song. Versions 1 to 8 migrate to it without losing anything.
  */
 export interface Snapshot {
-  readonly version: 8;
+  readonly version: 9;
   readonly session: Session;
   readonly durable: {
-    readonly version: 8;
+    readonly version: 9;
     readonly directory: readonly Singer[];
     readonly catalog: CatalogData;
     readonly templates: readonly ExportTemplate[];
@@ -243,15 +257,15 @@ export function emptyCatalog(): CatalogData {
 }
 
 export function emptySession(): Session {
-  return { version: 2, queue: { active: [], held: [] }, performance: { mode: "unspecified" }, performedSongIds: [] };
+  return { version: 3, queue: { active: [], held: [] }, performance: { mode: "unspecified" }, performedSongIds: [] };
 }
 
 export function emptySnapshot(): Snapshot {
   return {
-    version: 8,
+    version: 9,
     session: emptySession(),
     durable: {
-      version: 8, directory: [], catalog: emptyCatalog(), templates: [],
+      version: 9, directory: [], catalog: emptyCatalog(), templates: [],
       settings: {
         readinessDurationMs: 120_000, wheelSound: false, theme: defaultTheme(),
         discordExport: {},

@@ -4,10 +4,11 @@ import { singerLabel } from "./directory";
 import { matchIdentity, normalizeUsername, isDiscordUserId } from "./identity";
 import type { Session, Singer, Snapshot } from "./model";
 import {
-  abandonPerformance, clearSong, completePerformance, reconcilePerformance, saveCast, selectSolo, selectSong,
+  abandonPerformance, clearSong, completePerformance, reconcilePerformance, rotatingParticipants, saveCast, selectSolo,
+  selectSong,
 } from "./performance";
 import type { CastEdit, PerformanceResult } from "./performance";
-import { addSingers, applyQueueCommand, withUndoEntry } from "./queue";
+import { addSingers, applyQueueCommand, markReturnToEnd, withUndoEntry } from "./queue";
 import { ALIAS_RULE } from "./singer-input";
 import type { AddSinger, QueueCommand, QueueIssue, QueueState, UndoEntry } from "./queue";
 
@@ -89,10 +90,30 @@ export function addToSession(snapshot: Snapshot, history: readonly UndoEntry[], 
   return added ? { change: update(snapshot, result.state, { type: "add" }), message } : { message };
 }
 
+/** Who moves with Now Playing when this turn is completed, from the saved cast and the manager's preference. */
+const turnParticipants = (snapshot: Snapshot) =>
+  rotatingParticipants(snapshot.session.performance, snapshot.durable.settings.groupRotation);
+
+/** What completing this turn would do to the other cast singers, so the manager can check it before advancing. */
+export function turnForecast(snapshot: Snapshot) {
+  const performed = new Set(turnParticipants(snapshot));
+  const { active, held } = snapshot.session.queue;
+  const among = (entries: typeof active) => entries.filter(({ singerId }) => performed.has(singerId)).map(({ singerId }) => singerId);
+  const joining = among(active.slice(1));
+  return {
+    /** Waiting singers who move to the end with the current singer, in queue order. */
+    joining,
+    /** Held singers who stay on hold and will return to the end by default. */
+    held: among(held),
+    /** Everyone waiting is in the cast, so the next of them still goes up and only the current singer goes behind. */
+    everyoneWaiting: joining.length > 0 && joining.length === active.length - 1,
+  };
+}
+
 /**
  * Advance with one singer in the queue and a song selected finishes the song: it is recorded, the song, cast, and
  * performance roles are cleared, and the singer stays. Without a song there is nothing to finish, and the queue is
- * left alone, as it always was.
+ * left alone, as it always was. Held singers who performed with them are marked to return to the end.
  */
 function finishSong(snapshot: Snapshot, history: readonly UndoEntry[]): SessionResult | undefined {
   const { session } = snapshot;
@@ -103,9 +124,11 @@ function finishSong(snapshot: Snapshot, history: readonly UndoEntry[]): SessionR
     queue: session.queue, performance: { performance: session.performance, performedSongIds: session.performedSongIds },
   };
   const title = effectiveCatalog(snapshot.durable.catalog).song(session.performance.songId)?.title;
+  const held = markReturnToEnd(session.queue.held, turnParticipants(snapshot));
+  const queue = held === session.queue.held ? session.queue : { ...session.queue, held };
   return {
     message: `${title ? `“${title}”` : "The song"} is recorded as performed. The current singer stays Now Playing.`,
-    change: { snapshot: { ...snapshot, session: completePerformance(session) }, history: withUndoEntry(history, entry) },
+    change: { snapshot: { ...snapshot, session: completePerformance({ ...session, queue }) }, history: withUndoEntry(history, entry) },
   };
 }
 
@@ -115,7 +138,8 @@ export function updateQueue(snapshot: Snapshot, history: readonly UndoEntry[], c
     if (finished) return finished;
   }
   const state = { queue: snapshot.session.queue, directory: snapshot.durable.directory, history };
-  const result = applyQueueCommand(state, command);
+  const result = applyQueueCommand(state,
+    command.type === "advance" ? { ...command, participants: turnParticipants(snapshot) } : command);
   if (result.kind === "rejected") {
     const message = describeIssue(state, result.issue);
     return { message: command.type === "undo" ? `Undo could not be applied. ${message}` : message };

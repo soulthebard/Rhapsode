@@ -2,6 +2,8 @@
 
 Implemented 2026-12-01 on top of the approved Phase 4.5 preview. This record covers what was built, the decisions behind it, what was verified and how, and what is still open. After the Design Lab's targeted verification, it was committed as `b2d6c2a`, pushed, and deployed to the early preview (see Deployment).
 
+**Superseded in part (2026-12-03).** Phase 5 rotated only the singer whose turn it was after a group song. [Phase 9.1](phase-9.1.md) makes rotating every participating singer the default and keeps this behavior as a choice. The record below is as written.
+
 ## What was built
 
 - **Holding return positions.** Placing a singer on hold records their numerical position (`heldFrom`, counted from Now Playing, so the first waiting singer is 1). A singer held from Now Playing records 1, so they return as Next in Line. Positions are recorded whatever the preference, and survive persistence, backups, sharing and Undo.

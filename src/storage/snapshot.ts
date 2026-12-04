@@ -10,7 +10,7 @@ import type {
 } from "../domain/model";
 import { CUSTOM_PREFIX, THEME_LIMITS } from "../domain/theme-settings";
 
-type Version = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+type Version = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export const BACKUP_LIMIT = 5 * 1024 * 1024;
 const FORMAT = "rhapsode-backup";
@@ -190,8 +190,9 @@ function theme(value: unknown, version: Version): ThemeSettings | undefined {
 }
 
 function settings(value: unknown, version: Version): SettingsV3 | undefined {
-  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : []), ...(version >= 6 ? ["holdReturn"] : []), ...(version >= 8 ? ["wheelLinkOmitted"] : [])])) return undefined;
-  const { readinessDurationMs, wheelSound, externalWheelUrl, holdReturn, wheelLinkOmitted } = value;
+  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : []), ...(version >= 6 ? ["holdReturn"] : []), ...(version >= 8 ? ["wheelLinkOmitted"] : []), ...(version >= 9 ? ["groupRotation"] : [])])) return undefined;
+  const { readinessDurationMs, wheelSound, externalWheelUrl, holdReturn, wheelLinkOmitted, groupRotation } = value;
+  if (groupRotation !== undefined && groupRotation !== "all" && groupRotation !== "current") return undefined;
   // Leaving the link out is a choice of its own, so it cannot also name an address.
   if (wheelLinkOmitted !== undefined && (wheelLinkOmitted !== true || externalWheelUrl !== undefined)) return undefined;
   if (holdReturn !== undefined && holdReturn !== "end" && holdReturn !== "previous" && holdReturn !== "next") return undefined;
@@ -215,13 +216,17 @@ function settings(value: unknown, version: Version): SettingsV3 | undefined {
     ...(externalWheelUrl && !isRetiredDefaultWheelUrl(externalWheelUrl) ? { externalWheelUrl } : {}),
     ...(holdReturn ? { holdReturn } : {}),
     ...(wheelLinkOmitted ? { wheelLinkOmitted } : {}),
+    // Data from before the preference existed has none, which means the default: every participant rotates.
+    ...(groupRotation ? { groupRotation } : {}),
     discordExport: exported.templateId ? { templateId: exported.templateId } : {},
   };
 }
 
 function entry(value: unknown, version: Version, held = false): value is QueueEntry {
-  return isRecord(value, ["id", "singerId", ...(version >= 6 ? ["finalTurn"] : []), ...(version >= 6 && held ? ["heldFrom"] : [])]) &&
+  return isRecord(value, ["id", "singerId", ...(version >= 6 ? ["finalTurn"] : []), ...(version >= 6 && held ? ["heldFrom"] : []),
+    ...(version >= 9 && held ? ["returnToEnd"] : [])]) &&
     text(value.id) && text(value.singerId) && (value.finalTurn === undefined || value.finalTurn === true) &&
+    (value.returnToEnd === undefined || value.returnToEnd === true) &&
     (value.heldFrom === undefined || (typeof value.heldFrom === "number" && Number.isSafeInteger(value.heldFrom) && value.heldFrom >= 1));
 }
 
@@ -271,13 +276,13 @@ function legacyPerformance(value: unknown, singerIds: ReadonlySet<string>): Perf
 export function decodeSnapshot(value: unknown): Snapshot {
   if (!isRecord(value) || !("version" in value)) throw new SnapshotError("The saved snapshot has an invalid structure.");
   const { version, session, durable } = value;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
   if (!isRecord(value, ["version", "session", "durable"])) throw new SnapshotError("The saved snapshot has an invalid structure.");
   if (!isRecord(session, ["version", "queue", "performance", "performedSongIds"]) ||
       !isRecord(durable, ["version", "directory", "catalog", "templates", "settings"])) {
     throw new SnapshotError("The snapshot is missing session or directory data.");
   }
-  if (session.version !== (version >= 6 ? 2 : 1) || durable.version !== version) throw new SnapshotError("The session or durable data schema version is unsupported.");
+  if (session.version !== (version >= 9 ? 3 : version >= 6 ? 2 : 1) || durable.version !== version) throw new SnapshotError("The session or durable data schema version is unsupported.");
   if (!queue(session.queue, version) || !list(session.performedSongIds, text) || (version >= 6 && !performance(session.performance))) {
     throw new SnapshotError("The queue or performance data is malformed.");
   }
@@ -338,9 +343,9 @@ export function decodeSnapshot(value: unknown): Snapshot {
   }
   if (!unique(durable.templates, (item) => item.id)) throw new SnapshotError("The templates contain duplicate IDs.");
   return {
-    version: 8,
-    session: { version: 2, queue: session.queue, performance: settled, performedSongIds: session.performedSongIds },
-    durable: { version: 8, directory: directory as readonly Singer[], catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
+    version: 9,
+    session: { version: 3, queue: session.queue, performance: settled, performedSongIds: session.performedSongIds },
+    durable: { version: 9, directory: directory as readonly Singer[], catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
   };
 }
 

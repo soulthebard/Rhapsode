@@ -54,7 +54,7 @@ test("a nickname becomes an alias at once: autocomplete and casting find the sin
   await cast.getByRole("button", { name: "Cancel" }).click();
 });
 
-test("Add singer keeps both secondary fields optional, refuses a nickname that is not a valid alias, and does not change the announcement", async ({ page }) => {
+test("Add singer keeps both secondary fields optional, refuses a nickname that is not a valid alias, and lists an accepted one in the announcement", async ({ page }) => {
   await openSeededApp(page);
   const before = await page.getByRole("button", { name: "Expand preview" }).click().then(async () => {
     const dialog = page.getByRole("dialog", { name: "Announcement preview" });
@@ -82,7 +82,8 @@ test("Add singer keeps both secondary fields optional, refuses a nickname that i
   await page.getByRole("button", { name: "Expand preview" }).click();
   const preview = page.getByRole("dialog", { name: "Announcement preview" });
   const after = await preview.getByRole("textbox", { name: "Complete announcement text", includeHidden: true }).inputValue();
-  expect(after).not.toContain("Old Name#1234");
+  // The waiting list writes the preferred name. Now Playing is unchanged.
+  expect(after).toContain("- Old Name#1234");
   expect(after.split("\n")[0]).toBe(before.split("\n")[0]);
 });
 
@@ -149,7 +150,7 @@ test("nicknames with spaces, accents and emoji are accepted, and work in autocom
   expect(after.durable.directory.length).toBe(saved.durable.directory.length);
 });
 
-test("a new singer's nickname is the name shown by default, the username is the fallback, and the announcement does not change", async ({ page }) => {
+test("a new singer's nickname is the name shown by default and in the waiting list of the announcement, with the username as the fallback", async ({ page }) => {
   await openSeededApp(page);
   const announcement = async () => {
     await page.getByRole("button", { name: "Expand preview" }).click();
@@ -174,10 +175,10 @@ test("a new singer's nickname is the name shown by default, the username is the 
   const saved = (await savedRecord(page)).snapshot as unknown as { durable: { directory: { username: string; aliases?: string[]; displayAlias?: string }[] } };
   expect(saved.durable.directory.find(({ username }) => username === "robert_hale")).toMatchObject({ aliases: ["Bobby H"], displayAlias: "Bobby H" });
   expect(saved.durable.directory.find(({ username }) => username === "plain_person")).not.toHaveProperty("displayAlias");
-  // The announcement is built from the Discord username or ID, never the nickname, and adding singers behind the
-  // current Next in Line does not change it. The domain tests cover a nicknamed singer who is Now Playing or Next.
+  // The waiting list writes the preferred name, and the username where there is none. Now Playing is a Discord ID or
+  // username, never the nickname; the domain tests cover a nicknamed singer who is Now Playing or Next.
   const after = await announcement();
-  expect(after).not.toContain("Bobby H");
+  expect(after).toContain("- Bobby H\n- plain\\_person");
   expect(after.split("\n")[0]).toBe(before.split("\n")[0]);
 
   // The option to prefer the actual username is still there, and is kept.
@@ -190,6 +191,7 @@ test("a new singer's nickname is the name shown by default, the username is the 
   await expect(page.getByText("Singer updated.")).toBeVisible();
   await expect(waiting.getByRole("listitem").filter({ hasText: "robert_hale" })).not.toContainText("Bobby H");
   expect((await savedRecord(page)).snapshot.durable.directory.find(({ username }) => username === "robert_hale")).not.toHaveProperty("displayAlias");
+  expect(await announcement()).toContain("- robert\\_hale\n- plain\\_person");
 });
 
 test("nicknames keep the capitalization typed, and a capitalization-only edit is allowed", async ({ page }) => {

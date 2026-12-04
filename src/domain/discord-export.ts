@@ -163,6 +163,18 @@ export function nameSinger(singer: Singer | undefined, warnings: string[]): stri
   return escapeCatalogText(displayName(singer));
 }
 
+/**
+ * A preferred name as a queue or Holding row. Outside code it is escaped like any text the manager typed, and a
+ * character that would start a heading, list or small text at the head of a line is escaped too. Inside code a
+ * backslash would show, and only a backtick can end the code, so a backtick is replaced by a look-alike.
+ */
+function listAlias(alias: string, code: boolean): string {
+  if (code) return alias.replace(/`/g, "\u02CB");
+  return escapeCatalogText(alias).replace(/^([#+-])/, "\\$1").replace(/^([0-9]+)\.(?= |$)/, "$1\\.");
+}
+
+export const AT_SIGN_OMITTED = "The @ sign before a preferred name was omitted, so the name cannot become a mention.";
+
 export interface CastAnnouncementOptions {
   /** Write each cast member as a Discord mention, as Now Playing and Next in Line are. Off unless a template asks for it. */
   readonly mentions?: boolean;
@@ -228,11 +240,18 @@ export function renderDiscordExport(snapshot: Snapshot) {
   const wheelUrl = linkOmitted ? "" : safeWheelUrl(effectiveWheelUrl(settings.externalWheelUrl));
   const used = new Set<string>();
 
-  function username(singerId: string) {
-    const name = singers.get(singerId)?.username;
-    if (name && normalizeUsername(name) === name) return name;
+  /**
+   * Who a queue or Holding row names: the preferred name when the manager chose one, and the username otherwise.
+   * Only `current`, `next` and `cast_mentions` ever mention anyone.
+   */
+  function listed(singerId: string) {
+    const singer = singers.get(singerId);
+    const username = singer?.username;
+    if (singer && username && normalizeUsername(username) === username) {
+      return { name: displayName(singer), preferred: singer.displayAlias !== undefined };
+    }
     warnings.push("A queue entry has no usable username. It is shown as Unknown singer.");
-    return undefined;
+    return { name: "(Unknown singer)", preferred: false };
   }
 
   function plain(name: string) {
@@ -255,13 +274,37 @@ export function renderDiscordExport(snapshot: Snapshot) {
     if (!entries.length) return style.empty ?? "";
     const code = insideCode(markdown, position);
     return entries.map(({ singerId }, index) => {
-      const name = username(singerId) ?? "(Unknown singer)";
+      const { name, preferred } = listed(singerId);
+      if (preferred) return aliasRow(style, name, index, position);
       // An "@" written before the name must not turn these two into a mass mention.
       const mass = style.prefix.endsWith("@") && !style.numbering && (name === "everyone" || name === "here");
       if (mass) warnings.push(`The @ sign was omitted for the reserved name ${name}.`);
       const row = mass ? { ...style, prefix: style.prefix.slice(0, -1) } : style;
       return formatRow(row, code ? name : plain(name), index);
     }).join(style.separator);
+  }
+
+  /**
+   * A styled row for a preferred name. A free-form name after a template's "@" could name a person, a role or
+   * everyone, so that "@" is left out unless the row is inside code, where nothing is mentioned. The row's own
+   * prefix counts when deciding what is code.
+   */
+  function aliasRow(style: ListStyle, alias: string, index: number, position: number) {
+    const before = markdown.slice(0, position);
+    const lead = formatRow({ ...style, suffix: "" }, "", index);
+    const code = insideCode(before + lead, before.length + lead.length);
+    const written = listAlias(alias, code);
+    const preceding = (index === 0 ? before : style.separator) + lead;
+    if (code || !/@[!&]?$/.test(preceding)) return `${lead}${written}${style.suffix}`;
+    warnings.push(AT_SIGN_OMITTED);
+    // An "@" from the template's own text cannot be removed from here, so a space keeps it apart from the name.
+    return /@[!&]?$/.test(lead) ? `${lead.replace(/@[!&]?$/, "")}${written}${style.suffix}` : `${lead} ${written}${style.suffix}`;
+  }
+
+  /** A row of the standard lists, which write "- " before the name. */
+  function standardRow(singerId: string, code: boolean, username: (name: string) => string) {
+    const { name, preferred } = listed(singerId);
+    return `- ${preferred ? listAlias(name, code) : username(name)}`;
   }
 
   const text = markdown.replace(TOKEN, (original: string, key: string, position: number) => {
@@ -272,11 +315,14 @@ export function renderDiscordExport(snapshot: Snapshot) {
       case "next": return mention(1);
       case "queue":
         if (lists?.queue) return styledList(active.slice(lists.queue.includesNext ? 1 : 2), lists.queue, position);
-        return active.slice(2).map(({ singerId }) => `- ${plain(username(singerId) ?? "(Unknown singer)")}`).join("\n");
+        return active.slice(2).map(({ singerId }) => standardRow(singerId, insideCode(markdown, position), plain)).join("\n");
       case "held": {
         // A styled list writes only its rows, so the template's own text decides any code block.
         if (lists?.held) return styledList(held, lists.held, position);
-        const rows = held.map(({ singerId }) => `- ${username(singerId) ?? "(Unknown singer)"}`).join("\n");
+        // These rows get their own code block. A template that already put the field inside a code block has that
+        // block closed by this one's opening fence, which leaves the rows outside code.
+        const code = !insideCode(markdown, position);
+        const rows = held.map(({ singerId }) => standardRow(singerId, code, (username) => username)).join("\n");
         return ["```", rows || "(none)", "```"].join("\n");
       }
       case "cast": return castText;

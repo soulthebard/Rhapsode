@@ -25,7 +25,7 @@ The queue application is manager-facing. Participants interact with the singing 
 
 - Support one active singing session per application instance.
 - Show the current singer, next singer, active queue, and holding list.
-- After performing, cycle the current singer to the bottom automatically.
+- After performing, cycle the current singer to the bottom automatically. A completed group song also moves the other singers cast in it, unless the manager chooses otherwise ([section 7](#7-character-casting)).
 - Add new singers at the bottom.
 - Allow manual queue reordering.
 - Allow manual and bulk username entry.
@@ -118,7 +118,7 @@ Advance & Copy rotates the queue and copies the resulting queue in one action.
 
 - Support editable, persistent Markdown export templates.
 - Ping the current and next singers by default.
-- List remaining singers by username.
+- List waiting and held singers by their preferred name, as capitalized, when one is chosen, and by username otherwise (Phase 9.1, 2026-12-03; this supersedes listing by username). A preferred name never mentions anyone, formats the message or ends a code block. Now Playing, Next in Line and `{{cast_mentions}}` keep the ID-first mention ([record](phase-9.1.md#4-preferred-names-in-the-announcement)).
 - Link to the standalone Rhapsode wheel matching the selected musical or configured song selection. The Rhapsode wheel, <https://soulthebard.github.io/Rhapsode/wheel/>, is the default link (owner authorization, 2026-12-02). The link has three named states: the Rhapsode wheel (nothing saved), a custom address (kept exactly, such as an external wheel), and no link, which the manager can choose without editing a template. The owner's former GiraWheel address is read as the default, matched exactly; every other address is kept. See [wheel link replacement](#wheel-link-replacement) and the [refinement record](post-deployment-refinements.md#14-rhapsodes-wheel-is-the-default-for-wheel_link-with-three-named-states).
 - Do not assume that a plain `@username` string creates a functional Discord mention.
 - Investigate actual Discord mention behavior before finalizing the exporter.
@@ -162,12 +162,18 @@ Solo means the current singer performs all parts. Group enables character castin
 - Allow characters to remain unassigned.
 - Allow guest performers who are not currently queued.
 - Support custom characters, both permanent ones added in the catalog editor and roles added for a single performance, which are cleared with the cast and never change the catalog.
-- Edit a singer from the queue: the Discord username, the Discord ID, and aliases, one of which is the preferred name the dashboard shows beside the username. The choice never changes announcements, queue position, scheduled removal or casting.
+- Edit a singer from the queue: the Discord username, the Discord ID, and aliases, one of which is the preferred name the dashboard shows beside the username. The choice changes how the announcement lists waiting and held singers and the cast ([section 5](#5-discord-export)), and never mentions, queue position, scheduled removal or casting.
 - Allow a singer to be marked "Remove after turn": a compact indicator, cancellable at any time, kept through reordering, Holding, refresh, backup and sharing, and confirmed with Remove & Advance, Keep & Advance or Cancel when their turn is completed. Scheduled removal never deletes a directory record, and Skip and Hold do not trigger it.
 - Advance with one singer and a selected song completes the song and keeps the singer.
 - Copy casting assignments independently.
 - Optionally include casting in queue exports.
-- After a group performance, cycle only the singer whose turn it is. Guest performers keep their queue positions.
+- Group performance rotation (Phase 9.1, 2026-12-03, [record](phase-9.1.md)). This supersedes cycling only the singer whose turn it is, which remains a choice. Settings offers:
+  - **Rotate all participating singers**, the default for new and existing installations: completing a group song moves the current singer and every waiting singer in the saved cast to the end, participants in the order they stood and everyone else in theirs. If everyone waiting is in the cast, the first of them becomes Now Playing and the current singer goes last.
+  - **Rotate only the current singer**: the other cast singers keep their places.
+- Rotation happens only when Advance or Advance & Copy completes a group performance, as one atomic and undoable change. Solo songs and turns without a song move only the current singer. Skip, Hold, Boot, song changes and cast cancellation rotate nobody. Cast singers who are not queued are never added to the queue.
+- A held cast singer stays on hold, and Return then selects the end of the queue by default whatever the Holding preference, until they return. Every other placement stays available.
+- A waiting cast singer marked Remove after turn moves with the others and keeps the mark.
+- The saved cast is the record of who sang. The manager corrects it before advancing, or uses Undo.
 
 ## 8. Song catalog
 
@@ -220,6 +226,7 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Explain that anyone with the link can read and import its contents. Treat incoming data as untrusted and limit its size.
 - Preview before importing, explain that the active local session will be replaced, and require confirmation. Apply the directory identity rules, preserve unrelated durable data, and commit atomically. An imported readiness timer is inactive.
 - Session snapshot version 2 (Phase 5) carries Holding return positions, the selected song and mode, the cast and performance-specific roles, completed songs, and only the custom or edited catalog records the session uses. It excludes settings, including the Holding return preference. Version 1 snapshots still import.
+- Session snapshot version 3 (Phase 9.1) adds the mark on held singers who are to return to the end. It is written only when a held singer has that mark, so other sessions stay version 2. The group rotation preference is not shared.
 
 ## 12. Discord template and queue importer
 

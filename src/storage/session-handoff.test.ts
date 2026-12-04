@@ -11,6 +11,7 @@ import {
   decodeHandoff, decodeSessionFile, decodeSessionFragment, encodeSessionFile, encodeSessionLink,
   LINK_VALUE_LIMIT, SESSION_BYTE_LIMIT, SESSION_SINGER_LIMIT, sessionFragment,
 } from "./session-handoff";
+import { ALTERED_LINK_VALUE, FULL_SESSION, LEGACY_LINK_VALUE } from "./session-link-fixtures";
 import { decodeBackup, encodeBackup } from "./snapshot";
 import { commitWorkspace, loadWorkspace, readCommitted } from "./workspace";
 
@@ -113,11 +114,37 @@ describe("session links", () => {
   test.each([
     ["empty", ""],
     ["missing encoding", "abcdef"],
-    ["foreign characters", "1.abc$%3E"],
+    ["no data", "2."],
     ["impossible base64 length", "1.abcde"],
     ["not compressed", "1.aGVsbG8gd29ybGQ"],
   ])("rejects a damaged link: %s", async (_name, value) => {
     await expect(decodeSessionFragment(value)).rejects.toThrow(/damaged or incomplete/);
+  });
+
+  const ALTERED = "This link contains a character that Rhapsode does not use in session links. " +
+    "It may have been altered by autocorrect or during copying. Ask for a fresh link or a session file.";
+
+  test("the altered fixture is a good fictional link but for one apostrophe, and is refused, not repaired", async () => {
+    expect(ALTERED_LINK_VALUE.replace("'", "")).toBe(LEGACY_LINK_VALUE);
+    expect(await decodeSessionFragment(LEGACY_LINK_VALUE)).toEqual(FULL_SESSION);
+    await expect(decodeSessionFragment(ALTERED_LINK_VALUE)).rejects.toHaveProperty("message", ALTERED);
+  });
+
+  test.each([
+    ["an apostrophe", "'"],
+    ["a curly apostrophe, as an address bar writes it", "%E2%80%99"],
+    ["a space, as an address bar writes it", "%20"],
+    ["a line break", "\n"],
+    ["base64 padding", "="],
+    ["a sentence's full stop", "."],
+    ["a closing bracket", ")"],
+  ])("says a link was changed when it holds %s, wherever it is", async (_name, added) => {
+    const value = await linkValue(SAMPLE);
+    const data = value.indexOf(".") + 1;
+    for (const at of [data, Math.floor(value.length / 2), value.length]) {
+      await expect(decodeSessionFragment(value.slice(0, at) + added + value.slice(at)))
+        .rejects.toHaveProperty("message", ALTERED);
+    }
   });
 
   test("rejects a truncated link and one with altered data", async () => {
@@ -161,7 +188,7 @@ describe("session validation", () => {
   const raw = () => structuredClone(SAMPLE) as unknown as Record<string, unknown>;
 
   test("reports an unsupported version before checking unfamiliar fields", () => {
-    expect(() => decodeHandoff({ ...raw(), version: 3, songs: [] })).toThrow(/version is unsupported/);
+    expect(() => decodeHandoff({ ...raw(), version: 4, songs: [] })).toThrow(/version is unsupported/);
   });
 
   test.each([

@@ -131,7 +131,7 @@ test("new session preserves directory and settings while fresh backup round-trip
 test("rejects broken JSON, unknown versions, extra fields, and oversized files", () => {
   expect(() => decodeBackup("{")).toThrow(/valid JSON/);
   expect(() => decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 9, snapshot: {} }))).toThrow(/format version/);
-  expect(() => decodeSnapshot({ ...fixture().snapshot, version: 9 })).toThrow(/schema version/);
+  expect(() => decodeSnapshot({ ...fixture().snapshot, version: 10 })).toThrow(/schema version/);
   expect(() => decodeSnapshot({ ...fixture().snapshot, unknown: true })).toThrow(/invalid structure/);
   expect(() => decodeBackup("x".repeat(BACKUP_LIMIT + 1))).toThrow(/5 MiB/);
 });

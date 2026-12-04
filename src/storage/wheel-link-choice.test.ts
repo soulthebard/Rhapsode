@@ -19,6 +19,7 @@ const asVersion7 = (snapshot: Snapshot) => {
   const copy = JSON.parse(JSON.stringify(snapshot));
   copy.version = 7;
   copy.durable.version = 7;
+  copy.session.version = 2;
   delete copy.durable.settings.wheelLinkOmitted;
   return copy;
 };
@@ -26,8 +27,8 @@ const asVersion7 = (snapshot: Snapshot) => {
 describe("saved data from before the choice existed", () => {
   test("a custom address stays custom, and the saved template is exactly as it was", () => {
     const read = decodeSnapshot(asVersion7(withSettings({ externalWheelUrl: "https://wheel.example.test/mine" })));
-    expect(read.version).toBe(8);
-    expect(read.durable.version).toBe(8);
+    expect(read.version).toBe(9);
+    expect(read.durable.version).toBe(9);
     expect(read.durable.settings.externalWheelUrl).toBe("https://wheel.example.test/mine");
     expect(read.durable.settings).not.toHaveProperty("wheelLinkOmitted");
     expect(read.durable.templates).toEqual([template]);

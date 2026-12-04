@@ -1,6 +1,6 @@
 # Phase 8E: Public presentation and documentation (plan)
 
-**Status (2026-12-03): accepted by the owner, pushed to `main` (`680556e`) and deployed to GitHub Pages, with the repository description, website and topics applied. Phase 8E is closed, and version 0.1.0 (Public Preview) is tagged and published as a pre-release from the release-documentation commit ([§19](#19-v010-release-procedure)). The social preview image is still to be uploaded by the owner ([§18](#18-publication-and-hosted-verification-2026-12-03)).** The plan in §0 to §13 is kept as it was reviewed. [§14](#14-implementation-record-2026-12-03) records what was built, [§15](#15-remote-repository-metadata-checklist) is the remote metadata checklist for separate authorization, [§16](#16-verification-report) is the verification report, and [§17](#17-final-acceptance-and-contact-information-2026-12-03) records the owner's final decisions and the About & support addition, [§18](#18-publication-and-hosted-verification-2026-12-03) records the publication and what was seen on the public site, and [§19](#19-v010-release-procedure) is the release procedure the owner approved. The release notes are drafted in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) and are not published.
+**Status (2026-12-03): accepted by the owner, pushed to `main` (`680556e`) and deployed to GitHub Pages, with the repository description, website and topics applied. Phase 8E is closed, and version 0.1.0 (Public Preview) is tagged and published as a pre-release from the release-documentation commit ([§19](#19-v010-release-procedure)). The owner later reported the social preview image uploaded and the Discord embeds and profile link verified ([§18](#18-publication-and-hosted-verification-2026-12-03)). The optional origin section remains unwritten.** The plan in §0 to §13 is kept as it was reviewed. [§14](#14-implementation-record-2026-12-03) records what was built, [§15](#15-remote-repository-metadata-checklist) is the remote metadata checklist for separate authorization, [§16](#16-verification-report) is the verification report, and [§17](#17-final-acceptance-and-contact-information-2026-12-03) records the owner's final decisions and the About & support addition, [§18](#18-publication-and-hosted-verification-2026-12-03) records the publication and what was seen on the public site, and [§19](#19-v010-release-procedure) is the release procedure the owner approved. The release notes are drafted in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) and are not published.
 
 Evidence labels follow [AGENTS.md](../AGENTS.md#evidence): **Executed**, **Inspected**, **Reported**, **Assumed**.
 
@@ -452,6 +452,15 @@ The served metadata is complete and the images resolve. **No Discord client was 
 3. The tag and release, when authorized. The draft notes in [release-notes-v0.1.0.md](release-notes-v0.1.0.md) are ready and unpublished.
 4. Wording for the optional origin section, which is not a release prerequisite.
 5. The Phase 9 items stay deferred.
+
+**Later (2026-12-03, Reported by the owner, for v0.1.0):** four public presentation tasks are completed:
+
+1. The GitHub repository social preview image is uploaded.
+2. The manager application's Discord embed is verified.
+3. The standalone wheel's Discord embed is verified.
+4. The Discord developer profile link is verified from another account.
+
+The optional README origin section remains unwritten. The Discord client and platform were not recorded ([consolidated record](backlog.md#owner-reported-verification-consolidated-2026-12-03)). The list above, and the earlier statements in this record that these were unverified, are as they stood.
 
 ## 19. v0.1.0 release procedure
 

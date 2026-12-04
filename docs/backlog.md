@@ -7,11 +7,57 @@ These checks and refinements can be scheduled independently of phase work. The [
 The application is under a feature freeze. The open checks below are grouped by what is needed to close them. The full reasoning, and what was **Executed** in Phase 8A, is in the [Phase 8A report](phase-8a.md#8-release-verification-organized). No release blocker was found. The detail of each check stays in the older sections that follow.
 
 - **Waiting for the hosted deployment (needs the owner's push):** `/wheel/` and a selection link on the live site (**gates GiraWheel retirement**); the manifest, favicons and notices on the live site; a session link made on the live site opening in a second profile; the first workflow run on Node 22 with the seven unpushed commits; the owner's data opening after the deploy (the refinements are deployed and the schema 7 to 8 continuity check passed on fictional isolated profiles, [§2.1](post-deployment-refinements.md#21-publication-and-hosted-verification-2026-12-03); the same check on the owner's real data remains, from the backup they exported first; recovery stays fix forward); the real clipboard on HTTPS.
-- **Needs the owner or hardware and software that were not available:** Firefox and Safari; a physical phone or tablet and touch; a screen reader; headed native fullscreen and the browser's own Escape; Discord itself; real favicon tabs and device icon masks; speakers; real drag and drop and the system file picker; the background-tab timer; a session near 500 singers.
+- **Needs the owner or hardware and software that were not available** (partly answered by the [owner's reports of 2026-12-03](#owner-reported-verification-consolidated-2026-12-03): Floorp, and two mobile browsers on physical devices)**:** Firefox and Safari; a physical phone or tablet and touch; a screen reader; headed native fullscreen and the browser's own Escape; Discord itself; real favicon tabs and device icon masks; speakers; real drag and drop and the system file picker; the background-tab timer; a session near 500 singers.
 - **Intermittent test findings (accepted by the owner as documented and non-blocking):** the `wheel-ticks.e2e.ts` sparse-wheel timing test, which reproduces under parallel load and also on the commit before Phase 7.1 (found in 8A; its cause and any change in its frequency are not established); the `wheel.test.ts` pointer test, which timed out at its 5 s limit in 4 of 4 default full unit runs on 2026-12-02, and in 2 of 2 on the unmodified Phase 7.1 checkpoint, yet passes alone in 2.2 s and passes the whole suite with 4 workers; and three that were not reproduced: the `palettes.e2e.ts` header toggle (output not retained), the real-time Pick 3 sound timing under load and the `clear-queue.e2e.ts` one-off. No assertion was weakened. See [Phase 6.1 checks](#phase-61-clear-queue-checks).
 - **Done in 8A:** a same-origin upgrade from the live commit, backup export and restore, a transfer between origins, Pages-base paths, fragments and the wheel's independence against a local stand-in, a reproducible build, a clean audit, and no request that leaves the app's origin.
 - **Feature freeze, deferred after release:** randomized casting (no Phase 7.2), Discord voice-channel roster import, embedded karaoke playback, celebration effects, artwork-derived palettes, and the optional Phase 7 refinements. See [the candidates](#feature-candidates-and-decisions-recorded-2026-12-02-separate-from-phase-7).
 - **Owner decisions:** decided (trailers kept, evidence kept, EPIC titles kept, Settings link, review ZIP moved, GiraWheel not a prerequisite) and still open (author email, release naming and tagging, the reading of "nickname", existing singers keeping the username, the prototype cue finding, the possible `wheel.test.ts` timeout in the workflow, and Phase 8B itself) are in [section 11](phase-8a.md#11-decisions-and-what-remains-open).
+
+## Phase 9.1 open items
+
+From the [Phase 9.1 record](phase-9.1.md) (formally accepted by the owner on 2026-12-03; the v0.1.1 candidate is committed locally, not pushed or released).
+
+- [x] **Owner's local review (2026-12-03):** group rotation in both settings, Holding, Undo, preferred names, and the import review on the physical 4K monitor passed. The altered-link message was not tested by hand, and its automated verification is accepted ([record](phase-9.1.md#13-owner-acceptance-2026-12-03)).
+- [ ] **Owner checks around any deployment:** a fresh full backup from the hosted app first (v0.1.0 cannot open schema 9 data, and recovery stays fix forward), then the schema 8 to 9 continuity check, including real data; a pasted announcement with preferred names in Discord ([proposed procedure](phase-9.1.md#14-proposed-publication-procedure-not-authorized)).
+- [x] **Clearer message for an altered session link (approved and implemented, 2026-12-03).** A retained link that failed was the application's own output plus one inserted apostrophe ([findings](phase-9.1.md#6-session-link-that-failed-to-open)). What inserted it is not established. A link holding a character Rhapsode never writes now says so. Nothing is repaired, and no format changed.
+- [ ] **File handoff in Discord (usability concern, not a confirmed defect). `.rhapsode` deferred by the owner (2026-12-03).** A recipient found downloading a JSON session attachment unclear. The owner may try Discord's attachment behavior independently before deciding whether an extension is worthwhile. Mobile file pickers would need checking before any change ([investigation](phase-9.1.md#7-session-file-handoff-in-discord-usability-concern)).
+- [ ] **`.singer-hint--username` is overridden in the production build** by `.singer-hint` in `dashboard.css`, from the same stylesheet order that broke the import review rows (Inspected, not reproduced as a visible defect). A check that production order matches source order would cover the class of fault.
+- [ ] **`palettes.e2e.ts` header toggle** failed again in two full runs under load during Phase 9.1 and passed on rerun each time. Cause not established.
+
+## Owner-reported verification (consolidated 2026-12-03)
+
+All of this is **Reported** by the project owner: field verification, not automated test results, and none of it was reproduced here. The owner confirms that it applies to the released **v0.1.0**, so it is **not** verification of v0.1.1. Older sections below stay as written where the reports do not say enough to close them.
+
+| Subject | Report | What it does not settle |
+| --- | --- | --- |
+| Public presentation | The four tasks are completed: the GitHub repository social preview image is uploaded; the manager application's Discord embed is verified; the standalone wheel's Discord embed is verified; the Discord developer profile link is verified from another account | The Discord client and platform were not recorded. The optional README origin section remains unwritten |
+| Floorp 12.21.4 | All [thirteen workflows](#floorp-field-verification-2026-12-03) used successfully, confirmed 2026-12-03 | Firefox itself and Safari are not covered |
+| Chrome Mobile and Quetta | Successful testing on physical devices | Devices, versions and workflows were not recorded. The wheel label observation below was found on a phone |
+| Wheel labels on a phone | With 40 songs the dense labels disappear; with a single saga they reappear; turning the phone to landscape does not restore them | Consistent with the `MIN_LABEL_PIXELS` threshold (**Inspected**). Not changed: deferred, not part of v0.1.1 |
+| Tablets | Unverified | |
+| Settings and secondary menus | A density refinement is deferred pending community feedback | Not designed or scheduled |
+
+### Floorp field verification (2026-12-03)
+
+**Environment (Reported):** Floorp 12.21.4, Firefox base 161.0, build ID 20261124142337, release channel, on Windows 11 build 26300, x86-64. Application: v0.1.0.
+
+**Workflows the owner confirmed using successfully:**
+
+1. Queue management during actual singing sessions.
+2. Singer registration and identity editing.
+3. Song selection and group casting.
+4. Standard Spin.
+5. Pick 3 dart animations.
+6. Wheel audio and mute controls.
+7. Native fullscreen and Escape.
+8. Discord announcement copying.
+9. Session link export and import.
+10. Full backup export and restore.
+11. Persistence across reloads and application updates.
+12. Theme switching and custom palettes.
+13. Readiness timer.
+
+In this environment they partly answer the older open checks below on native fullscreen, the announcement clipboard, handoff between real browsers and backup files. Those stay open for other browsers and for the specifics each asks to have recorded.
 
 ## Outstanding verification and inputs
 
@@ -19,7 +65,7 @@ The project owner approved Phase 3.5 on 2026-11-30 and moved its real-browser, c
 
 - [ ] **Manual Discord mention feasibility.** Follow the existing [manual paste matrix](discord-feasibility.md) with consenting test accounts. Record the client, version, platform, date, rendered mention, and notification behavior. The owner's first reported result, on 2026-12-01, was that pasted ID mention markup sends successfully. It is recorded, with what it leaves unverified, in the [feasibility note](discord-feasibility.md#manual-test-result-and-the-mention-rule-2026-12-01), and Rhapsode now always writes Now Playing and Next in Line as an ID mention when an ID is saved, and as an unescaped `@username` when not. Still to record: the client, version, platform, rendering, clickability, and notification results, and the browser and mobile clients. The single-entry Add singer form labels its fields "Username (the @)" and "Discord ID (optional)" (2026-12-01). Keep the Discord ID optional until this testing shows whether it should be more strongly encouraged.
 - [ ] **Actual background-tab readiness test.** Start the timer in a desktop browser, put the tab in the background, and return before and after the deadline in separate runs. Verify elapsed time and expiration. Phase 3 tested delayed callbacks in the embedded browser, which continued to report the document as visible.
-- [ ] **Standalone wheel on a physical phone: song titles absent with the 40-song selection (owner's field observation, 2026-12-03; deferred to Phase 9).** The colored slices, pointer and central lyre render and the wheel works, but no titles are drawn. Not classified as a confirmed browser-rendering defect, and not fixed in Phase 8E. Lead, not a finding: the wheel hides labels below `MIN_LABEL_PIXELS` (8.5), which at 40 songs needs a disc of about 443 px, and a phone's disc is narrower (Executed in an emulated desktop Chromium viewport: a 480 px disc draws 40 labels, and 416, 358 and 328 px draw none). Phase 9 should look at the label visibility threshold and responsive label typography against the 12 px text floor, and test on real devices ([record](phase-8e.md#9-deferred-field-observation-the-standalone-wheel-on-a-physical-phone)).
+- [ ] **Standalone wheel on a physical phone: song titles absent with the 40-song selection (owner's field observation, 2026-12-03; deferred to Phase 9).** The colored slices, pointer and central lyre render and the wheel works, but no titles are drawn. Not classified as a confirmed browser-rendering defect, and not fixed in Phase 8E. Lead, not a finding: the wheel hides labels below `MIN_LABEL_PIXELS` (8.5), which at 40 songs needs a disc of about 443 px, and a phone's disc is narrower (Executed in an emulated desktop Chromium viewport: a 480 px disc draws 40 labels, and 416, 358 and 328 px draw none). Phase 9 should look at the label visibility threshold and responsive label typography against the 12 px text floor, and test on real devices ([record](phase-8e.md#9-deferred-field-observation-the-standalone-wheel-on-a-physical-phone)). **Further report (2026-12-03):** the labels reappear with a single saga selected, and landscape orientation does not restore them with 40 songs ([consolidated reports](#owner-reported-verification-consolidated-2026-12-03)). Tablets are unverified.
 - [ ] **Physical speaker verification.** Manually start the timer in a browser with sound enabled and confirm the expiration tone is audible on the target device. Record the browser and device and whether the visual cue appears.
 - [x] **Temporary GiraWheel fallback URL.** Replaced as the default by the Rhapsode wheel in the post-deployment refinements, accepted by the owner, deployed on 2026-12-03 and verified live in isolated profiles (the exact legacy address migrated to the default; other addresses kept). The owner supplied the exact legacy address, which is now the one entry in `RETIRED_DEFAULT_WHEEL_URLS` and is read as the default; every other address, including other GiraWheel selections, is kept, and leaving the link out is a saved choice of its own ([record](post-deployment-refinements.md#14-rhapsodes-wheel-is-the-default-for-wheel_link-with-three-named-states)).
 - [ ] **Session links in Discord.** In a private test channel with invented singer data, paste a short session link and one near 2,000 characters. Confirm each stays whole, is clickable, and opens the same review. Record how a longer paste behaves with the manager's account. Record client, version, platform, and date. New links are the compact encoding 2, whose payload has the same characters as before; the [research](session-link-research.md) lists how many singers fit in 2,000 characters.

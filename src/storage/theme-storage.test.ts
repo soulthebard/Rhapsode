@@ -23,7 +23,7 @@ function withTheme(theme: unknown): unknown {
 /** An empty record as version 6 wrote it. */
 function version6(theme: unknown) {
   const { durable, session } = emptySnapshot();
-  return { version: 6, session, durable: { ...durable, version: 6, settings: { ...legacySettings(durable.settings), theme } } };
+  return { version: 6, session: { ...session, version: 2 }, durable: { ...durable, version: 6, settings: { ...legacySettings(durable.settings), theme } } };
 }
 
 const theme = (changes: Record<string, unknown>) => ({ ...defaultTheme(), ...changes });
@@ -35,8 +35,8 @@ describe("migrating a version 6 theme", () => {
     [{ mode: "fixed", themeId: "obsidian" }, migratedTheme("fixed", "obsidian")],
   ])("%j keeps its mode, shows the dark appearance it always had, and takes every other default", (saved, expected) => {
     const migrated = decodeSnapshot(version6(saved));
-    expect(migrated.version).toBe(8);
-    expect(migrated.durable.version).toBe(8);
+    expect(migrated.version).toBe(9);
+    expect(migrated.durable.version).toBe(9);
     expect(migrated.durable.settings.theme).toEqual(expected);
     expect(migrated.durable.settings.theme.appearance).toBe("dark");
   });

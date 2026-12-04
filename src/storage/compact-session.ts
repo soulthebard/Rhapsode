@@ -3,15 +3,16 @@ import type { CatalogData } from "../domain/model";
 import { SnapshotError } from "./snapshot";
 
 /**
- * Compact share format 1: the same session handoff as the session file, written as positional arrays instead of
- * objects, so a link does not repeat every key name. It is carried by link encoding 2. It holds exactly the
- * information of a version 2 session file, and nothing is guessed on the way back: the arrays are rebuilt into the
- * file's own shape and then checked by the same validator as an opened file.
+ * The compact share format: the same session handoff as the session file, written as positional arrays instead of
+ * objects, so a link does not repeat every key name. It is carried by link encoding 2. Compact format 1 holds
+ * exactly the information of a version 2 session file, and format 2 that of a version 3 file, which adds the
+ * return-to-end mark to held rows. Nothing is guessed on the way back: the arrays are rebuilt into the file's own
+ * shape and then checked by the same validator as an opened file.
  *
- *   [1, createdMs, active, held, guests, performance, performedSongIds, catalog]
+ *   [1 | 2, createdMs, active, held, guests, performance, performedSongIds, catalog]
  *
  *   active   [[username, discordUserId | 0, removalMark 0 | 1], ...]         trailing defaults are left out
- *   held     [[username, discordUserId | 0, removalMark 0 | 1, heldFrom], ...]
+ *   held     [[username, discordUserId | 0, removalMark 0 | 1, heldFrom | 0, returnToEnd 0 | 1 (format 2)], ...]
  *   guests   [[username, discordUserId], ...]
  *   performance  0 | [mode 1 solo | 2 group, songId, [[characterId, [singer, ...]], ...], [[id, name, [singer, ...]], ...]]
  *   catalog  0 | [musicals, sagas, characters, songs], each record a positional array (see below)
@@ -19,6 +20,8 @@ import { SnapshotError } from "./snapshot";
  * Singers in the performance are numbered across the active rows, then the held rows, then the guests.
  */
 export const COMPACT_FORMAT = 1;
+/** Written only for a version 3 session, so every other link stays readable by earlier releases. */
+export const COMPACT_FORMAT_RETURN_TO_END = 2;
 
 type Row = SharedQueuedSinger & SharedHeldSinger;
 
@@ -29,7 +32,7 @@ function trimmed(values: readonly unknown[], defaults: readonly unknown[]): unkn
 }
 
 const row = (r: Row): unknown[] =>
-  trimmed([r.username, r.discordUserId ?? 0, r.finalTurn ? 1 : 0, r.heldFrom ?? 0], [undefined, 0, 0, 0]);
+  trimmed([r.username, r.discordUserId ?? 0, r.finalTurn ? 1 : 0, r.heldFrom ?? 0, r.returnToEnd ? 1 : 0], [undefined, 0, 0, 0, 0]);
 const guest = (r: SharedSinger): unknown[] => trimmed([r.username, r.discordUserId ?? 0], [undefined, 0]);
 
 function compactCatalog(catalog: CatalogData): unknown {
@@ -46,7 +49,7 @@ function compactCatalog(catalog: CatalogData): unknown {
 export function toCompact(handoff: SessionHandoff): string {
   const p = handoff.performance;
   return JSON.stringify([
-    COMPACT_FORMAT, Date.parse(handoff.createdAt),
+    handoff.version === 3 ? COMPACT_FORMAT_RETURN_TO_END : COMPACT_FORMAT, Date.parse(handoff.createdAt),
     handoff.queue.active.map((r) => row(r as Row)), handoff.queue.held.map((r) => row(r as Row)), handoff.guests.map(guest),
     p ? [p.mode === "solo" ? 1 : 2, p.songId, p.cast.map((r) => [r.characterId, [...r.singers]]), p.customRoles.map((r) => [r.id, r.name, [...r.singers]])] : 0,
     [...handoff.performedSongIds], compactCatalog(handoff.catalog),
@@ -71,13 +74,16 @@ const strings = (value: unknown, max: number): string[] => list(value, max).map(
 const MAX_ROWS = 1000;
 const MAX_RECORDS = 10_000;
 
-function readRow(value: unknown, kind: "active" | "held" | "guest"): Record<string, unknown> {
-  const [username, id = 0, mark = 0, held = 0] = list(value, kind === "held" ? 4 : kind === "active" ? 3 : 2, 1);
+const ROW_LENGTH = { guest: 2, active: 3, held: 4, "held-marked": 5 } as const;
+
+function readRow(value: unknown, kind: keyof typeof ROW_LENGTH): Record<string, unknown> {
+  const [username, id = 0, mark = 0, held = 0, end = 0] = list(value, ROW_LENGTH[kind], 1);
   if (id !== 0 && typeof id !== "string") fail();
   const result: Record<string, unknown> = { username: text(username) };
   if (id !== 0) result.discordUserId = id;
   if (flag(mark)) result.finalTurn = true;
   if (held !== 0) result.heldFrom = whole(held);
+  if (flag(end)) result.returnToEnd = true;
   return result;
 }
 
@@ -98,7 +104,7 @@ function readCatalog(value: unknown) {
 }
 
 /**
- * Rebuilds the version 2 session object from the compact text. The result is untrusted: the caller passes it
+ * Rebuilds the session object from the compact text. The result is untrusted: the caller passes it
  * to the session file's validator, which applies every identity, range and size rule.
  */
 export function fromCompact(source: string): unknown {
@@ -109,7 +115,7 @@ export function fromCompact(source: string): unknown {
     return fail();
   }
   const [format, createdMs, active, held, guests, performance, performed, catalog] = list(data, 8, 8);
-  if (format !== COMPACT_FORMAT) throw new SnapshotError("This link uses a newer sharing format. Open it with a compatible Rhapsode version.");
+  if (format !== COMPACT_FORMAT && format !== COMPACT_FORMAT_RETURN_TO_END) throw new SnapshotError("This link uses a newer sharing format. Open it with a compatible Rhapsode version.");
   let createdAt: string;
   try {
     createdAt = new Date(whole(createdMs)).toISOString();
@@ -117,10 +123,10 @@ export function fromCompact(source: string): unknown {
     return fail();
   }
   const result: Record<string, unknown> = {
-    format: "rhapsode-session", version: 2, createdAt,
+    format: "rhapsode-session", version: format === COMPACT_FORMAT ? 2 : 3, createdAt,
     queue: {
       active: list(active, MAX_ROWS).map((r) => readRow(r, "active")),
-      held: list(held, MAX_ROWS).map((r) => readRow(r, "held")),
+      held: list(held, MAX_ROWS).map((r) => readRow(r, format === COMPACT_FORMAT ? "held" : "held-marked")),
     },
     guests: list(guests, MAX_ROWS).map((r) => readRow(r, "guest")),
   };

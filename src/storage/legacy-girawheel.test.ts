@@ -57,8 +57,9 @@ describe("the owner's saved GiraWheel address", () => {
     const old = stored(withSettings({ externalWheelUrl: LEGACY_GIRAWHEEL_URL }));
     old.version = 7;
     old.durable.version = 7;
+    old.session.version = 2;
     const read = decodeSnapshot(old);
-    expect(read.version).toBe(8);
+    expect(read.version).toBe(9);
     expect(read.durable.settings).not.toHaveProperty("externalWheelUrl");
     expect(line(read)).toBe(link(DEFAULT_WHEEL_URL));
   });

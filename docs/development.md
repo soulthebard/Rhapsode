@@ -72,4 +72,4 @@ Notes for anyone changing it:
 
 ## Page metadata
 
-Both pages carry a description, a canonical link and Open Graph tags in their `<head>`, and the social cards are served from `public/social/` at `https://soulthebard.github.io/Rhapsode/social/`. The image addresses are absolute because link-preview services do not resolve relative ones. A link preview is cached by the service that built it, a selection link's `#sel=` fragment is never seen by a crawler, and nobody has yet confirmed how Discord shows these pages, so nothing here promises a particular preview.
+Both pages carry a description, a canonical link and Open Graph tags in their `<head>`, and the social cards are served from `public/social/` at `https://soulthebard.github.io/Rhapsode/social/`. The image addresses are absolute because link-preview services do not resolve relative ones. A link preview is cached by the service that built it, a selection link's `#sel=` fragment is never seen by a crawler, and the owner reported on 2026-12-03 that both pages' Discord embeds were verified, without recording the client, so nothing here promises how a particular client shows them.

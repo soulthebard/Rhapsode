@@ -170,6 +170,14 @@
 .row:hover { background: var(--color-hover-surface); }
 .row--next { background: var(--color-raised-surface); box-shadow: inset 3px 0 0 var(--color-accent-text); }
 .row--held { grid-template-columns: 1.75rem minmax(0, 1fr) auto auto; gap: 0.5rem; }
+/*
+ * The read-only rows of the import reviews: a number column and the name. These override .row, so they stay in this file:
+ * the production build loads the stylesheets shared with the public wheel before this one, whatever the import order says.
+ */
+.rows--static { border: 1px solid var(--color-divider); border-bottom: 0; border-radius: var(--radius-control); }
+.row--static { grid-template-columns: 2rem minmax(0, 1fr); }
+.row--static .row__name:only-child { grid-column: 2; }
+.row--static:hover { background: none; }
 
 .row--insert-before::before {
   position: absolute;

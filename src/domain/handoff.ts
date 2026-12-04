@@ -17,6 +17,8 @@ export interface SharedQueuedSinger extends SharedSinger {
 export interface SharedHeldSinger extends SharedQueuedSinger {
   /** Where the singer returns by default. See `QueueEntry.heldFrom`. */
   readonly heldFrom?: number;
+  /** Return from hold selects the end of the queue. See `QueueEntry.returnToEnd`. Only in version 3. */
+  readonly returnToEnd?: true;
 }
 
 /** A role assignment. Singers are numbered across the active rows, the held rows, then the guests. */
@@ -34,11 +36,12 @@ export interface SharedPerformance {
 /**
  * A point-in-time copy of one session. Active index 0 is Now Playing. Version 1 carried the queue alone and is
  * still opened. Songs and roles are shared by ID, so the catalog records that only this manager has added or
- * changed travel with the session.
+ * changed travel with the session. Version 3 adds the mark on held singers who are to return to the end. It is
+ * written only when a held singer has that mark, so every other session stays readable by earlier releases.
  */
 export interface SessionHandoff {
   readonly format: "rhapsode-session";
-  readonly version: 2;
+  readonly version: 2 | 3;
   readonly createdAt: string;
   readonly queue: {
     readonly active: readonly SharedQueuedSinger[];
@@ -50,6 +53,10 @@ export interface SessionHandoff {
   readonly performedSongIds: readonly string[];
   readonly catalog: CatalogData;
 }
+
+/** The oldest version that can carry these held rows. */
+export const handoffVersion = (held: readonly SharedHeldSinger[]): SessionHandoff["version"] =>
+  held.some(({ returnToEnd }) => returnToEnd) ? 3 : 2;
 
 /** Active rows, then held rows, then guests. */
 export const HANDOFF_LISTS = ["active", "held", "guest"] as const;
@@ -93,13 +100,15 @@ export function createHandoff(snapshot: Snapshot, createdAt: Date): SessionHando
     cast: performance.cast.map(({ characterId, singerIds }) => ({ characterId, singers: numbers(singerIds) })),
     customRoles: performance.customRoles.map(({ id, name, singerIds }) => ({ id, name, singers: numbers(singerIds) })),
   };
+  const sharedHeld: readonly SharedHeldSinger[] = held.map(({ singerId, heldFrom, finalTurn, returnToEnd }) => ({
+    ...sharedSinger(find(singerId)), ...(heldFrom !== undefined ? { heldFrom } : {}), ...(finalTurn ? { finalTurn } : {}),
+    ...(returnToEnd ? { returnToEnd } : {}),
+  }));
   return {
-    format: "rhapsode-session", version: 2, createdAt: createdAt.toISOString(),
+    format: "rhapsode-session", version: handoffVersion(sharedHeld), createdAt: createdAt.toISOString(),
     queue: {
       active: active.map(({ singerId, finalTurn }) => ({ ...sharedSinger(find(singerId)), ...(finalTurn ? { finalTurn } : {}) })),
-      held: held.map(({ singerId, heldFrom, finalTurn }) => ({
-        ...sharedSinger(find(singerId)), ...(heldFrom !== undefined ? { heldFrom } : {}), ...(finalTurn ? { finalTurn } : {}),
-      })),
+      held: sharedHeld,
     },
     guests: guestIds.map((id) => sharedSinger(find(id))),
     ...(sharedPerformance ? { performance: sharedPerformance } : {}),
@@ -217,9 +226,10 @@ export function applyHandoff(
     singerIds.push(singerId);
     if (row.list === "guest") continue;
     const shared = row.list === "held" ? handoff.queue.held[row.position] as SharedHeldSinger : handoff.queue.active[row.position];
-    const heldFrom = row.list === "held" ? (shared as SharedHeldSinger).heldFrom : undefined;
+    const { heldFrom, returnToEnd } = row.list === "held" ? shared as SharedHeldSinger : {} as Partial<SharedHeldSinger>;
     queue[row.list].push({
       id: newId(), singerId, ...(heldFrom !== undefined ? { heldFrom } : {}), ...(shared?.finalTurn ? { finalTurn: true as const } : {}),
+      ...(returnToEnd ? { returnToEnd } : {}),
     });
   }
 

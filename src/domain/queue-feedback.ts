@@ -1,6 +1,8 @@
 /** Wording and focus targets for committed queue changes. */
+import { displayName } from "./directory";
 import type { Snapshot } from "./model";
-import type { QueueCommand } from "./queue";
+import type { FinalTurnDecision, QueueCommand } from "./queue";
+import { turnForecast } from "./session-actions";
 
 function entryName(snapshot: Snapshot, entryId: string | undefined) {
   const { active, held } = snapshot.session.queue;
@@ -8,28 +10,68 @@ function entryName(snapshot: Snapshot, entryId: string | undefined) {
   return snapshot.durable.directory.find(({ id }) => id === entry?.singerId)?.username ?? "The singer";
 }
 
+/** "a", "a and b", or "a, b and c". */
+export function listNames(names: readonly string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/**
+ * Shown with the cast before advancing: who else Advance will move, so the manager can correct the cast first.
+ * Singers are named as the cast above it names them.
+ */
+export function rotationNote(snapshot: Snapshot): string | undefined {
+  const { joining, held, everyoneWaiting } = turnForecast(snapshot);
+  const names = (singerIds: readonly string[]) => listNames(singerIds.map((id) => {
+    const singer = snapshot.durable.directory.find((record) => record.id === id);
+    return singer ? displayName(singer) : "Unknown singer";
+  }));
+  const notes = [
+    ...(everyoneWaiting ? ["Everyone waiting is in this cast, so Advance brings up the next of them and moves the current singer to the end."] :
+      joining.length ? [`Advance also moves ${names(joining)} to the end.`] : []),
+    ...(held.length ? [`${names(held)} ${held.length === 1 ? "is" : "are"} on hold and will return to the end by default.`] : []),
+  ];
+  return notes.length ? notes.join(" ") : undefined;
+}
+
+/** What a completed group song did to the cast besides the current singer. Empty when nobody else was affected. */
+function describeCastRotation(before: Snapshot): string {
+  const { joining, held, everyoneWaiting } = turnForecast(before);
+  const names = (singerIds: readonly string[]) =>
+    listNames(singerIds.map((id) => before.durable.directory.find((singer) => singer.id === id)?.username ?? "a singer"));
+  const moved = joining.length === 0 ? "" : everyoneWaiting ? " Everyone waiting was in the cast." :
+    ` ${names(joining)} also moved to the end after the group song.`;
+  const waiting = held.length === 0 ? "" : ` ${names(held)} ${held.length === 1 ? "stays" : "stay"} on hold and will return to the end by default.`;
+  return `${moved}${waiting}`;
+}
+
+/** What happened to the singer whose turn was completed, and who is up now. */
+function describeTurn(before: Snapshot, after: Snapshot, decision: FinalTurnDecision | undefined): string {
+  const finished = before.session.queue.active[0];
+  const next = after.session.queue.active[0];
+  if (finished?.finalTurn && decision === "remove") {
+    const name = entryName(before, finished.id);
+    return next ? `${name} finished their final turn and was removed from this session. ${entryName(after, next.id)} is now playing.` :
+      `${name} finished their final turn and was removed from this session. The queue is now empty.`;
+  }
+  if (finished?.finalTurn && finished.id === next?.id) {
+    return `${entryName(after, next.id)}’s removal mark was cleared. They stay Now Playing.`;
+  }
+  if (finished?.finalTurn) {
+    // Singers who performed with them may stand behind them, so they are not always at the very bottom.
+    const place = turnForecast(before).joining.length ? "end" : "bottom";
+    return `Queue advanced. ${entryName(after, finished.id)}’s removal mark was cleared and they moved to the ${place}. ${entryName(after, next?.id)} is now playing.`;
+  }
+  // One singer and a finished song: nobody else moves.
+  if (finished?.id === next?.id) return "Song recorded as performed. The current singer stays Now Playing.";
+  return `Queue advanced. ${entryName(after, next?.id)} is now playing.`;
+}
+
 /** Names the affected singer and where they are now. */
 export function describeQueueChange(before: Snapshot, after: Snapshot, command: QueueCommand): string {
   const placeAt = (index: number) => index === 0 ? "to Now Playing" : `to queue position ${index}`;
   switch (command.type) {
-    case "advance": {
-      const finished = before.session.queue.active[0];
-      const next = after.session.queue.active[0];
-      if (finished?.finalTurn && command.decision === "remove") {
-        const name = entryName(before, finished.id);
-        return next ? `${name} finished their final turn and was removed from this session. ${entryName(after, next.id)} is now playing.` :
-          `${name} finished their final turn and was removed from this session. The queue is now empty.`;
-      }
-      if (finished?.finalTurn && finished.id === next?.id) {
-        return `${entryName(after, next.id)}’s removal mark was cleared. They stay Now Playing.`;
-      }
-      if (finished?.finalTurn) {
-        return `Queue advanced. ${entryName(after, finished.id)}’s removal mark was cleared and they moved to the bottom. ${entryName(after, next?.id)} is now playing.`;
-      }
-      // One singer and a finished song: nobody else moves.
-      if (finished?.id === next?.id) return "Song recorded as performed. The current singer stays Now Playing.";
-      return `Queue advanced. ${entryName(after, after.session.queue.active[0]?.id)} is now playing.`;
-    }
+    case "advance":
+      return `${describeTurn(before, after, command.decision)}${describeCastRotation(before)}`;
     case "undo":
       return "Last queue change undone.";
     case "clear-queue": {

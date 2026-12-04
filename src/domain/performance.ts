@@ -1,6 +1,6 @@
 import { rolesOf } from "./catalog";
 import type { Catalog } from "./catalog";
-import type { CastRole, CustomRole, Performance, Session } from "./model";
+import type { CastRole, CustomRole, GroupRotation, Performance, Session } from "./model";
 import { searchKey } from "./catalog";
 
 /**
@@ -150,4 +150,13 @@ export function replaceCastSinger(performance: Performance, sourceId: string, ta
 export function castSingerIds(performance: Performance): readonly string[] {
   if (performance.mode === "unspecified") return [];
   return [...new Set([...performance.cast, ...performance.customRoles].flatMap(({ singerIds }) => singerIds))];
+}
+
+/**
+ * The singers who move to the end with Now Playing when this performance is completed: everyone in the saved cast of a
+ * group song, unless the manager rotates only the current singer. The cast is the record of who performed, so it is
+ * the thing to correct before advancing. A solo song moves nobody else, even when a group cast is still saved.
+ */
+export function rotatingParticipants(performance: Performance, rotation: GroupRotation | undefined): readonly string[] {
+  return rotation !== "current" && performance.mode === "group" ? castSingerIds(performance) : [];
 }

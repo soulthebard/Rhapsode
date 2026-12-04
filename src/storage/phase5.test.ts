@@ -124,7 +124,7 @@ describe("earlier saved data", () => {
   test("a version 5 record opens with everything intact, adds no positions, and is not rewritten by reading", async () => {
     const old = version5();
     const migrated = decodeSnapshot(old);
-    expect(migrated.version).toBe(8);
+    expect(migrated.version).toBe(9);
     expect(migrated.session.queue.active).toEqual(old.session.queue.active);
     expect(migrated.session.queue.held).toEqual(old.session.queue.held);
     expect(migrated.session.queue.held[0]).not.toHaveProperty("heldFrom");

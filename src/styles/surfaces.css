@@ -88,10 +88,6 @@
 .safeguard > [role="status"] { justify-self: stretch; }
 
 .review__section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
-.rows--static { border: 1px solid var(--color-divider); border-bottom: 0; border-radius: var(--radius-control); }
-.row--static { grid-template-columns: 2rem minmax(0, 1fr); }
-.row--static .row__name:only-child { grid-column: 2; }
-.row--static:hover { background: none; }
 
 /* Menus and small choice controls get the same touch height as buttons. */
 @media (pointer: coarse) {

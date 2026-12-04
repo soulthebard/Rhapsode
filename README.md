@@ -72,7 +72,7 @@ Open <https://soulthebard.github.io/Rhapsode/> in a current desktop browser. The
 
 **Songs.** The bundled song list is a starting point. It has not been checked against an authoritative source, and you can edit songs, sections and roles in **Songs**.
 
-**Browser support.** Rhapsode has been tested in current Chromium (the engine of Chrome and Edge) on Windows, and that is the only engine it has run in. Firefox, Safari, phones, tablets and screen readers have not been tested, and it makes no accessibility conformance claim. [Browser support and known limits](docs/user-guide.md#browser-support-and-known-limits) lists what is known.
+**Browser support.** Rhapsode is checked in current Chromium (the engine of Chrome and Edge) on Windows, and that is the only engine its own tests run. The owner reports successful use of version 0.1.0 in Floorp 12.21.4, and in Chrome Mobile and Quetta on physical phones, where song titles do not show on a full wheel. Firefox itself, Safari, tablets and screen readers have not been tested, and it makes no accessibility conformance claim. [Browser support and known limits](docs/user-guide.md#browser-support-and-known-limits) lists what is known.
 
 ## Status
 

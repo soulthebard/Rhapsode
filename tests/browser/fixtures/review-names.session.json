@@ -1,0 +1,30 @@
+{
+  "format": "rhapsode-session",
+  "version": 2,
+  "createdAt": "2026-12-03T10:00:00.000Z",
+  "queue": {
+    "active": [
+      { "username": "opening.lark" },
+      { "username": "second.voice" },
+      { "username": "ivy" },
+      { "username": "marrow.lark" },
+      { "username": "tidewright" },
+      { "username": "bartholomew.featherstonehaugh.99" },
+      { "username": "quill_ember" },
+      { "username": "an_unbroken_name_of_32_character" },
+      { "username": "moss_fox" },
+      { "username": "lantern.17" },
+      { "username": "novaharp" },
+      { "username": "brinecaller" },
+      { "username": "cinder_vale" }
+    ],
+    "held": [
+      { "username": "harbor.hymn", "heldFrom": 1 },
+      { "username": "ox" },
+      { "username": "wrenwood.of.the.far.meadows" }
+    ]
+  },
+  "guests": [],
+  "performedSongIds": [],
+  "catalog": { "musicals": [], "sagas": [], "characters": [], "songs": [] }
+}

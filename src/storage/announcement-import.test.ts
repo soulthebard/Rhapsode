@@ -102,7 +102,7 @@ describe("snapshot version 5", () => {
         settings: { ...current.durable.settings, discordExport: { templateId: "mine" } } } };
       const old = asVersion(withTemplate, version, mode);
       const migrated = decodeSnapshot(old);
-      expect(migrated.version).toBe(8);
+      expect(migrated.version).toBe(9);
       expect(migrated.durable.settings.discordExport).toEqual({ templateId: "mine" });
       expect(migrated).toEqual(migratedFrom(withTemplate));
       expect(decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: old }))).toEqual(migratedFrom(withTemplate));

@@ -1,6 +1,6 @@
 {
   "name": "rhapsode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A local-first singing queue manager for Discord voice channels, with customizable announcements, group casting and a standalone song wheel.",
   "license": "0BSD",
   "author": "soulthebard",

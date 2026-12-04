@@ -17,6 +17,8 @@ The limits are the earlier ones: 500 singers, 128 KiB of decoded text (applied w
 
 Compact share format 1 is `[1, createdMs, active, held, guests, performance, performedSongIds, catalog]`, where a row is `[username, discordUserId | 0, removalMark, heldFrom]` with trailing defaults left out, a performance is `[1 solo | 2 group, songId, [[characterId, [singer…]]…], [[id, name, [singer…]]…]]`, and the catalog is four lists of positional records. The layout is documented at the top of `compact-session.ts`. A future format number is refused with its own message, and a build from before this change shows its existing "encoding is unsupported" message for a new link, so a recipient with an old tab open is told to reload rather than shown a wrong session.
 
+**Compact share format 2** (Phase 9.1) is format 1 with a fifth element on held rows, the mark to return to the end. It carries a version 3 session and is written only when a held singer has the mark, so other links stay format 1. See the [record](phase-9.1.md#8-persistence-and-sharing).
+
 Preferred display names (`displayAlias`) and aliases are local directory preferences. They are not part of the handoff, the compact text, the link or the session file, and importing a session never sets or changes them on a singer who already exists. They survive a refresh and a full backup and restore.
 
 ## Reproducing the results

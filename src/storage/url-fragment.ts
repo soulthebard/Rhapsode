@@ -75,7 +75,13 @@ export async function unpackFragment(
     throw new Error("This link encoding is unsupported. Open it with a compatible Rhapsode version.");
   }
   const data = value.slice(separator + 1);
-  if (!/^[A-Za-z0-9_-]+$/.test(data) || data.length % 4 === 1) throw new Error(damaged);
+  // A character no link is made with is said apart from other damage. What put it there cannot be known from here,
+  // and it is never stripped out: a link that was changed once may have been changed in ways that do not show.
+  if (/[^A-Za-z0-9_-]/.test(data)) {
+    throw new Error("This link contains a character that Rhapsode does not use in session links. " +
+      "It may have been altered by autocorrect or during copying. Ask for a fresh link or a session file.");
+  }
+  if (!data || data.length % 4 === 1) throw new Error(damaged);
   requireCompression();
   try {
     const binary = atob(data.replace(/-/g, "+").replace(/_/g, "/"));
