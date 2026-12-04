@@ -1,5 +1,7 @@
 # Backlog
 
+**Observation-first maintenance (owner, 2026-12-04):** after version 0.1.1, the outstanding items here are deferred until field feedback supports them or the owner explicitly authorizes them. Being listed is not authorization.
+
 These checks and refinements can be scheduled independently of phase work. The [roadmap](roadmap.md) tracks approved phase scope.
 
 ## Release verification (organized in Phase 8A, 2026-12-02)
@@ -15,7 +17,7 @@ The application is under a feature freeze. The open checks below are grouped by 
 
 ## Phase 9.1 open items
 
-From the [Phase 9.1 record](phase-9.1.md) (formally accepted by the owner on 2026-12-03; version 0.1.1 is deployed, verified, and authorized for release).
+From the [Phase 9.1 record](phase-9.1.md) (closed on 2026-12-04; version 0.1.1 is [published](phase-9.1.md#17-publication-record-and-closeout-2026-12-04)). What stays unchecked below is open.
 
 - [x] **Owner's local review (2026-12-03):** group rotation in both settings, Holding, Undo, preferred names, and the import review on the physical 4K monitor passed. The altered-link message was not tested by hand, and its automated verification is accepted ([record](phase-9.1.md#13-owner-acceptance-2026-12-03)).
 - [x] **Backup before deployment (owner, 2026-12-03)** and the **hosted schema 8 to 9 continuity check on fictional data** ([Stage A record](phase-9.1.md#15-stage-a-record-deployment-and-hosted-verification)).

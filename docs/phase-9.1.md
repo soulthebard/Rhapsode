@@ -1,6 +1,6 @@
 # Phase 9.1: group performance rotation correction
 
-**Status (2026-12-03): Phase 9.1 is formally accepted by the owner ([section 13](#13-owner-acceptance-2026-12-03)), and the v0.1.1 candidate (`89339bd`) is pushed to `main`, deployed to GitHub Pages and verified on the hosted site ([section 15](#15-stage-a-record-deployment-and-hosted-verification)). The owner's checks on their own data passed on 2026-12-04 ([section 16](#16-owner-verified-continuity-on-real-data-2026-12-04)), and the owner authorized the release. Version 0.1.1 (Public Preview) is tagged on the release documentation commit once that commit's own deployment is verified ([section 14](#14-publication-procedure)).** The assignment is a targeted functional correction, with additions made during it: preferred names in the announcement, a layout defect in the import reviews, and the investigation of a session link that failed to open. The owner then **provisionally accepted** the implementation and its reported verification, **accepted all three judgment calls** (the `@` left out before a preferred name, the current singer rotating when not cast, and the held singer's recorded position kept as a manual choice), approved the clearer message for an altered link, and deferred a `.rhapsode` extension.
+**Status (2026-12-04): closed. Phase 9.1 is formally accepted, deployed, verified on the hosted site and on the owner's own data, and version 0.1.1 (Public Preview) is tagged `v0.1.1` and published as a GitHub pre-release from `8597ddc` ([section 17](#17-publication-record-and-closeout-2026-12-04)).** The assignment is a targeted functional correction, with additions made during it: preferred names in the announcement, a layout defect in the import reviews, and the investigation of a session link that failed to open. The owner then **provisionally accepted** the implementation and its reported verification, **accepted all three judgment calls** (the `@` left out before a preferred name, the current singer rotating when not cast, and the held singer's recorded position kept as a manual choice), approved the clearer message for an altered link, and deferred a `.rhapsode` extension.
 
 Evidence labels follow [AGENTS.md](../AGENTS.md#evidence): **Executed**, **Inspected**, **Reported**, **Assumed**.
 
@@ -260,3 +260,28 @@ The first run of the checks gave 32 of 34. Both failures were mistakes in the ch
 | A fresh schema 9 backup exported | Pass |
 
 The owner then formally authorized stage B: the final documentation commit, push, deployment verification, the annotated `v0.1.1` tag and the GitHub pre-release, with the closing record kept local so that it starts no deployment. A pasted announcement with preferred names in Discord was not among these checks.
+
+## 17. Publication record and closeout (2026-12-04)
+
+Stage B, run as authorized. Times are local (UTC-5). All results **Executed** unless marked.
+
+| Step | Result |
+| --- | --- |
+| Release documentation commit (R) | `8597ddc` (`docs: prepare the v0.1.1 (Public Preview) release`) on `89339bd`. Seven Markdown files and nothing else. Author and committer `soulthebard`, no AI attribution |
+| Before the push | A `--base=/Rhapsode/` build of R matched the accepted build of `89339bd` in all 27 files, by SHA-256 |
+| Push, without the tag | `git push origin main`: `89339bd..8597ddc` |
+| R's deployment | [Run 47271675826](https://github.com/soulthebard/Rhapsode/actions/runs/47271675826), success, with lint, type-check, unit tests, build and deploy; the only run for R, and the latest Pages deployment |
+| Deployed build before tagging | All 27 hosted files matched the accepted build (digest `dcca4942c87a7ff8`). The stage A profile opened its schema 9 data without rewriting it, and a new profile restored a v0.1.0 backup and rotated a group: 5 of 5, no console error and no request to another origin |
+| Tag | Annotated `v0.1.1`, tagger `soulthebard`. The tag object `da5ffe9` peels to `8597ddc`, the same commit as `main`. `git push origin v0.1.1` |
+| Release | [v0.1.1](https://github.com/soulthebard/Rhapsode/releases/tag/v0.1.1), "Rhapsode v0.1.1 — Public Preview", created with `--verify-tag --prerelease`, published at 00:10 on 2026-12-04 (05:10 UTC), not a draft, no uploaded assets |
+| Release page and README on github.com | The page renders its eight sections, is labelled Pre-release with no Latest label, and shows `v0.1.1` and `8597ddc`. The README names 0.1.1 as the latest tagged release, keeps its Releases link, and its images and badges load. The user guide link pinned to the tag (with its section), the issue tracker, the releases pages and the source archive resolve: 11 of 11 |
+| No further deployment | Neither the tag push nor the release started a run. After publication the hosted files still matched the accepted build |
+| This record | Committed locally and **not pushed**, so that it deploys nothing and remote `main` stays at the tagged commit. It goes with the next real change |
+
+The Discord profile link in the release notes was not opened in this run; the owner verified that link earlier (**Reported**).
+
+**Accepted by the owner (2026-12-04, Reported):** the publication and closeout, with Rhapsode returned to observation-first maintenance. No further implementation or deployment is authorized.
+
+**Recovery stays fix forward.** v0.1.0 cannot open schema 9 data. The published tags are not moved or reused.
+
+**Left open**, in the [backlog](backlog.md#phase-91-open-items): a pasted announcement with preferred names in Discord, the deferred `.rhapsode` file handoff, the overridden `.singer-hint--username` style, and the intermittent header toggle test.
