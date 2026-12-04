@@ -1,6 +1,6 @@
 # Phase 9.1: group performance rotation correction
 
-**Status (2026-12-03): Phase 9.1 is formally accepted by the owner ([section 13](#13-owner-acceptance-2026-12-03)), and the v0.1.1 candidate is committed locally on top of `7de75ea`. It is not pushed, deployed, tagged or released.** The assignment is a targeted functional correction, with additions made during it: preferred names in the announcement, a layout defect in the import reviews, and the investigation of a session link that failed to open. The owner then **provisionally accepted** the implementation and its reported verification, **accepted all three judgment calls** (the `@` left out before a preferred name, the current singer rotating when not cast, and the held singer's recorded position kept as a manual choice), approved the clearer message for an altered link, and deferred a `.rhapsode` extension.
+**Status (2026-12-03): Phase 9.1 is formally accepted by the owner ([section 13](#13-owner-acceptance-2026-12-03)), and the v0.1.1 candidate (`89339bd`) is pushed to `main`, deployed to GitHub Pages and verified on the hosted site ([section 15](#15-stage-a-record-deployment-and-hosted-verification)). The owner's checks on their own data passed on 2026-12-04 ([section 16](#16-owner-verified-continuity-on-real-data-2026-12-04)), and the owner authorized the release. Version 0.1.1 (Public Preview) is tagged on the release documentation commit once that commit's own deployment is verified ([section 14](#14-publication-procedure)).** The assignment is a targeted functional correction, with additions made during it: preferred names in the announcement, a layout defect in the import reviews, and the investigation of a session link that failed to open. The owner then **provisionally accepted** the implementation and its reported verification, **accepted all three judgment calls** (the `@` left out before a preferred name, the current singer rotating when not cast, and the held singer's recorded position kept as a manual choice), approved the clearer message for an altered link, and deferred a `.rhapsode` extension.
 
 Evidence labels follow [AGENTS.md](../AGENTS.md#evidence): **Executed**, **Inspected**, **Reported**, **Assumed**.
 
@@ -186,15 +186,15 @@ The owner's reports of 2026-12-03 (public presentation tasks, Floorp 12.21.4, Ch
 
 The browser used was not recorded. Discord, the hosted application and the owner's real data were not part of this review.
 
-## 14. Proposed publication procedure (not authorized)
+## 14. Publication procedure
 
-`package.json` and `package-lock.json` say 0.1.1, and the [release notes](release-notes-v0.1.1.md) are drafted. Each step needs the owner's authorization.
+`package.json` and `package-lock.json` say 0.1.1, and the [release notes](release-notes-v0.1.1.md) are drafted. Each stage needs the owner's authorization.
 
 **Recovery is fix forward.** v0.1.0 cannot open schema 9 data, and an older build is never redeployed over it.
 
-Unlike [0.1.0](phase-8e.md#19-v010-release-procedure), this release changes the application and the saved data, so it is proposed in two stages: **deploy and verify first, tag and release afterwards.** A tag then never names a build that failed on the hosted site, and the README never names a release that does not exist yet. The cost is a second workflow run for the same application.
+Unlike [0.1.0](phase-8e.md#19-v010-release-procedure), this release changes the application and the saved data, so it is done in two stages: **deploy and verify first, tag and release afterwards.**
 
-### Stage A: deploy and verify
+### Stage A: deploy and verify (authorized and run, [section 15](#15-stage-a-record-deployment-and-hosted-verification))
 
 1. **The owner exports a fresh full backup of the schema 8 data from the hosted application** (Settings → Data & storage → Export saved backup) and keeps it. Not during a live session.
 2. Before the push, prepare an isolated profile on the hosted v0.1.0 application with fictional data: singers with preferred names, a queue, Holding, a saved group cast and an export of its backup. It is the "before" of the continuity check.
@@ -205,12 +205,58 @@ Unlike [0.1.0](phase-8e.md#19-v010-release-procedure), this release changes the 
 
 If something is wrong, fix forward with a new commit and repeat stage A. Nothing is tagged yet.
 
-### Stage B: tag and release
+### Stage B: tag and release (authorized 2026-12-04)
 
-7. One documentation commit: replace the draft paragraph of the notes and pin their repository links from `blob/main/` to `blob/v0.1.1/`; point the README status at v0.1.1; relabel the notes in the documentation index; record stage A in this file, the handoff, the roadmap and the backlog. Configured author, no AI attribution, and the full message read back.
-8. Create the annotated tag `v0.1.1` on that commit, and `git push --atomic origin main v0.1.1`.
-9. `gh release create v0.1.1 --verify-tag --prerelease --title "Rhapsode v0.1.1 — Public Preview" --notes-file <body>`, the body being the notes from their first paragraph of text, without the draft header and title.
-10. Verify: the workflow run succeeds and the hosted bundle is unchanged from stage A; the tag and `main` name the same commit; the release is marked pre-release and its links and the README's resolve.
-11. Record the publication locally, and push that record only with the next real change.
+**The owner's condition:** every push to `main` deploys, documentation included, so the final tag must name a commit whose application build has been verified, and the deployment started by the release documentation commit has to be accounted for. So that commit is pushed alone, its own deployment is verified, and only then is it tagged.
 
-No force push, and a published tag is never moved or reused.
+7. One documentation commit, **R**, on top of `89339bd`: replace the draft paragraph of the notes and pin their repository links from `blob/main/` to `blob/v0.1.1/`; point the README status at v0.1.1; relabel the notes in the documentation index; include the stage A record. Configured author, no AI attribution, and the full message read back.
+8. Before pushing: `git diff --name-only 89339bd R` lists only Markdown files, and a `--base=/Rhapsode/` build of R matches the [verified build](#15-stage-a-record-deployment-and-hosted-verification) file for file.
+9. `git push origin main`, **without the tag.** This starts a second workflow run, which rebuilds and redeploys.
+10. Verify that run: it succeeds for R with every step; all hosted files match the verified build by SHA-256; the stage A profile and a new isolated profile open with no console error or request to another origin. **If any file differs, nothing is tagged:** the difference is examined and the new build verified in full first, or the owner is asked.
+11. Create the annotated tag `v0.1.1` on R and `git push origin v0.1.1`. The workflow runs only for pushes to `main` and by hand, so the tag starts no run.
+12. `gh release create v0.1.1 --verify-tag --prerelease --title "Rhapsode v0.1.1 — Public Preview" --notes-file <body>`, the body being the notes from their first paragraph of text, without the draft header and title.
+13. Verify: the tag and `main` name R; R's run is the latest Pages deployment and no further run started; the release is marked pre-release and its links and the README's resolve.
+14. Record the publication locally and **do not push it by itself**, since that would deploy a commit after the tag. It goes with the next real change.
+
+Between steps 9 and 12 the README on `main` names a release that does not exist yet. No force push, and a published tag is never moved or reused.
+
+## 15. Stage A record: deployment and hosted verification
+
+**Authorized by the owner**, who first exported a fresh full schema 8 backup from the hosted v0.1.0 application (**Reported**). The owner's browser storage was not accessed. Every profile below was new, kept in a temporary folder, and held fictional data. Run on 2026-12-03, about 23:55 local time (2026-12-04 04:55 UTC).
+
+| Step | Result (**Executed**) |
+| --- | --- |
+| Before the push | A profile on the hosted v0.1.0 (`main-C0aCzzo7.js`) restored a fictional schema 8 workspace built with the v0.1.0 source, held a singer, copied the announcement, and exported a backup, a session link and a session file |
+| Push | `git push origin main`: `70af0f8..89339bd`, a fast-forward carrying `7de75ea` and `89339bd`. No tag |
+| Workflow | [Run 47270090278](https://github.com/soulthebard/Rhapsode/actions/runs/47270090278), "Deploy Rhapsode", success, with lint, type-check, unit tests, build and deploy. The only run for the commit |
+| **Verified build** | All **27 files** of a local `--base=/Rhapsode/` build of `89339bd` match the hosted files by SHA-256, among them `main-vttdIK6K.js`, `main-YEUBJArs.css`, `wheel-D6MsMRch.js`, `wheel-DJQwgbH5.js` and `wheel-DJMrzY0K.css`. Digest of the sorted `hash  path` list: `dcca4942c87a7ff8` |
+| Upgrade of the prepared profile | Opening 0.1.1 changed nothing stored, and the queue read as before. The first Advance stored snapshot 9 and session 3, with directory, catalog, templates and settings unchanged and the performed songs kept. "Rotate all" was selected with no saved preference, and the Return from hold preference and the omitted wheel link were kept |
+| Rotation, Holding, Undo | All participants moved to the end in order; the held participant stayed held with Bottom selected on Return; one Undo restored the session; "rotate only the current singer" moved only them. Rotated state and preference survived a reload |
+| Announcement | The saved custom template listed preferred names, left out the `@` before them, and Advance & Copy copied the rotated order |
+| Backups and sharing | The v0.1.0 backup restored with the same data, and the v0.1.0 link and file opened a review. A new link and file (version 3) imported into empty profiles with the order and mark, and a schema 9 backup restored with identical data |
+| Altered link | The new message and "Your saved data is unchanged.", with nothing saved changed |
+| Layout, wheel, files | Import review names kept their width at 2560 and 960 px (15 rows); the public wheel spun to a result that copied and left saved data alone; the license files and social images are served |
+| Errors and requests | No page error, console error or request to another origin |
+| v0.1.0 against 0.1.1 files | With the source of the `v0.1.0` tag, run locally: the version 3 session file and the schema 9 backup are refused as unsupported, and the same session without the mark, as version 2, opens |
+
+The first run of the checks gave 32 of 34. Both failures were mistakes in the check script (the button an empty profile shows, and the license files' paths); the corrected sections then passed, 6 of 6. No application change was made.
+
+**Not verified:** the owner's real data (the owner's check), the system clipboard (a stand-in recorded what was copied), Discord, physical devices, other browsers and screen readers. GitHub Pages caches pages for ten minutes, so a tab opened just before a deployment may need a reload.
+
+## 16. Owner-verified continuity on real data (2026-12-04)
+
+**Reported by the owner**, on the hosted 0.1.1 with their own saved data, dated December 4, 2026. All nine passed. Nothing here was observed by the project.
+
+| Check | Result |
+| --- | --- |
+| Singer directory, aliases and preferred names intact | Pass |
+| Queue order and Holding intact | Pass |
+| Saved announcement templates intact | Pass |
+| Song catalog and performance history intact | Pass |
+| Appearance and existing preferences intact | Pass |
+| Group rotation defaults to all participants | Pass |
+| Copied announcements use preferred names | Pass |
+| A small saved change survives reloading | Pass |
+| A fresh schema 9 backup exported | Pass |
+
+The owner then formally authorized stage B: the final documentation commit, push, deployment verification, the annotated `v0.1.1` tag and the GitHub pre-release, with the closing record kept local so that it starts no deployment. A pasted announcement with preferred names in Discord was not among these checks.

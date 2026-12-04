@@ -15,10 +15,12 @@ The application is under a feature freeze. The open checks below are grouped by 
 
 ## Phase 9.1 open items
 
-From the [Phase 9.1 record](phase-9.1.md) (formally accepted by the owner on 2026-12-03; the v0.1.1 candidate is committed locally, not pushed or released).
+From the [Phase 9.1 record](phase-9.1.md) (formally accepted by the owner on 2026-12-03; version 0.1.1 is deployed, verified, and authorized for release).
 
 - [x] **Owner's local review (2026-12-03):** group rotation in both settings, Holding, Undo, preferred names, and the import review on the physical 4K monitor passed. The altered-link message was not tested by hand, and its automated verification is accepted ([record](phase-9.1.md#13-owner-acceptance-2026-12-03)).
-- [ ] **Owner checks around any deployment:** a fresh full backup from the hosted app first (v0.1.0 cannot open schema 9 data, and recovery stays fix forward), then the schema 8 to 9 continuity check, including real data; a pasted announcement with preferred names in Discord ([proposed procedure](phase-9.1.md#14-proposed-publication-procedure-not-authorized)).
+- [x] **Backup before deployment (owner, 2026-12-03)** and the **hosted schema 8 to 9 continuity check on fictional data** ([Stage A record](phase-9.1.md#15-stage-a-record-deployment-and-hosted-verification)).
+- [x] **Continuity on the owner's real data (2026-12-04):** nine checks passed on the hosted app, and a fresh schema 9 backup was exported ([record](phase-9.1.md#16-owner-verified-continuity-on-real-data-2026-12-04)). Recovery stays fix forward.
+- [ ] **A pasted announcement with preferred names in Discord.**
 - [x] **Clearer message for an altered session link (approved and implemented, 2026-12-03).** A retained link that failed was the application's own output plus one inserted apostrophe ([findings](phase-9.1.md#6-session-link-that-failed-to-open)). What inserted it is not established. A link holding a character Rhapsode never writes now says so. Nothing is repaired, and no format changed.
 - [ ] **File handoff in Discord (usability concern, not a confirmed defect). `.rhapsode` deferred by the owner (2026-12-03).** A recipient found downloading a JSON session attachment unclear. The owner may try Discord's attachment behavior independently before deciding whether an extension is worthwhile. Mobile file pickers would need checking before any change ([investigation](phase-9.1.md#7-session-file-handoff-in-discord-usability-concern)).
 - [ ] **`.singer-hint--username` is overridden in the production build** by `.singer-hint` in `dashboard.css`, from the same stylesheet order that broke the import review rows (Inspected, not reproduced as a visible defect). A check that production order matches source order would cover the class of fault.

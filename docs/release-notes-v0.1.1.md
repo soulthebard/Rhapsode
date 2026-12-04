@@ -1,6 +1,6 @@
-# Release notes: v0.1.1, Public Preview (draft)
+# Release notes: v0.1.1, Public Preview
 
-**Draft, not published. Version 0.1.1 has not been tagged or released.** At publication this paragraph is replaced, and the links into the repository below are pinned from `blob/main/` to `blob/v0.1.1/` ([procedure](phase-9.1.md#14-proposed-publication-procedure-not-authorized)).
+This is the text of the v0.1.1 release page. Its links into the repository are pinned to the `v0.1.1` tag, so it describes the documents as released ([procedure](phase-9.1.md#14-publication-procedure)).
 
 ---
 
@@ -8,10 +8,10 @@
 
 A correction release, mainly for group songs. Rhapsode is a local-first singing queue manager for Discord voice channels. It runs in your browser and does not connect to or automate Discord.
 
-### Before the update reaches you
+### Updating from 0.1.0
 
-- **Export a backup first**, from **Settings → Data & storage → Export saved backup**, and keep the file somewhere safe.
-- **Your saved data moves to a newer format** the first time 0.1.1 saves. Version 0.1.0 cannot open it. If something misbehaves, the fix is a corrected newer version, so do not clear your browser's site data. The [user guide](https://github.com/soulthebard/Rhapsode/blob/main/docs/user-guide.md#if-an-update-ever-misbehaves) has the steps.
+- **The hosted app already runs 0.1.1.** Export a backup from **Settings → Data & storage → Export saved backup**, and keep the file somewhere safe.
+- **Your saved data moves to a newer format** the first time 0.1.1 saves. Version 0.1.0 cannot open it. If something misbehaves, the fix is a corrected newer version, so do not clear your browser's site data. The [user guide](https://github.com/soulthebard/Rhapsode/blob/v0.1.1/docs/user-guide.md#if-an-update-ever-misbehaves) has the steps.
 - Backups made by earlier versions still restore.
 
 ### Changed
@@ -32,7 +32,8 @@ A shared session needs 0.1.1 only when a held singer is due to return to the end
 
 ### Tested and not tested
 
-- **Checked by the project** in current Chromium (the engine of Chrome and Edge) on Windows, which is the only engine its own tests run.
+- **Checked by the project** in current Chromium (the engine of Chrome and Edge) on Windows, which is the only engine its own tests run, including the hosted app and an upgrade from 0.1.0 with fictional data.
+- **Checked by the owner on the hosted app with their own saved data:** singers, queue, Holding, templates, songs, history, appearance and preferences came through the upgrade intact, copied announcements use preferred names, and a saved change survived a reload.
 - **Checked by the owner on a local build of this version:** group rotation in both settings, Holding, Undo, preferred names, and the shared session review on a 4K monitor.
 - **Reported by the owner for version 0.1.0, not for this version:** thirteen manager workflows in Floorp 12.21.4 on Windows 11, among them running real singing sessions, both wheel modes with sound and native fullscreen, copying announcements, session links, full backup and restore, and the readiness timer; and use of Chrome Mobile and Quetta on physical phones.
 - **Not tested:** Firefox itself, Safari, tablets, other desktop operating systems and screen readers.

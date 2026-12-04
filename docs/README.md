@@ -51,7 +51,7 @@ The [project README](../README.md) is the front door. This is the index to every
 - [Development guide](development.md): running, testing, building and deploying.
 - [Browser regression tests](../tests/browser/README.md).
 - [v0.1.0 release notes](release-notes-v0.1.0.md): the text of the release page.
-- [Draft v0.1.1 release notes](release-notes-v0.1.1.md): not published.
+- [v0.1.1 release notes](release-notes-v0.1.1.md): the text of the release page.
 
 ## Guiding principles
 

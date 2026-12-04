@@ -76,7 +76,7 @@ Open <https://soulthebard.github.io/Rhapsode/> in a current desktop browser. The
 
 ## Status
 
-Rhapsode is a public preview. [Version 0.1.0 (Public Preview)](https://github.com/soulthebard/Rhapsode/releases/tag/v0.1.0) is the first tagged release. The hosted app is rebuilt whenever `main` changes, so it can be newer than that release and than the last recorded verification pass. What was verified and what was not is in the [documentation](docs/README.md) and the [backlog](docs/backlog.md).
+Rhapsode is a public preview. [Version 0.1.1 (Public Preview)](https://github.com/soulthebard/Rhapsode/releases/tag/v0.1.1) is the latest tagged release. The hosted app is rebuilt whenever `main` changes, so it can be newer than that release and than the last recorded verification pass. What was verified and what was not is in the [documentation](docs/README.md) and the [backlog](docs/backlog.md).
 
 ## Development
 
