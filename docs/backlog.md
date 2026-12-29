@@ -2,7 +2,7 @@
 
 **Observation-first maintenance (owner, 2026-12-04):** after version 0.1.1, the outstanding items here are deferred until field feedback supports them or the owner explicitly authorizes them. Being listed is not authorization.
 
-**Version 0.1.2 (owner, 2026-12-28):** concerns from live sessions were authorized and implemented as a [maintenance candidate](maintenance-0.1.2.md). The owner accepted the first two changes and two further additions, configurable skipping of performed songs and a list of what is off the wheel, on 2026-12-29. Everything else in this file stays deferred. Nothing else in this file was authorized with them; the status of the version 0.1.1 items is in [that record](maintenance-0.1.2.md#backlog-status).
+**Version 0.1.2 (owner, 2026-12-28):** concerns from live sessions were authorized and implemented as a [maintenance candidate](maintenance-0.1.2.md). The owner accepted the first two changes and two further additions, configurable skipping of performed songs and a list of what is off the wheel, on 2026-12-29, and then the current singer's parts in the casting dialog, the same day. Everything else in this file stays deferred. Nothing else in this file was authorized with them; the status of the version 0.1.1 items is in [that record](maintenance-0.1.2.md#backlog-status).
 
 These checks and refinements can be scheduled independently of phase work. The [roadmap](roadmap.md) tracks approved phase scope.
 

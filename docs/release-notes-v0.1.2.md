@@ -22,6 +22,7 @@ A small maintenance release from real karaoke sessions. Rhapsode is a local-firs
 
 ### Added
 
+- **Check off the current singer's parts first.** The casting dialog now begins with the person now playing and a box for each role. Check any number, or none, then cast the others below as before.
 - **See what is off the wheel, and why.** A button beside the dashboard wheel's song count lists the songs left out, such as ones performed recently or unchecked.
 - **Reset performance counts**, in the Queue header's **⋯** menu. It sets the songs performed this session back to zero without touching the queue, the cast or anything else, keeps the completed songs in your saved data, and can be undone. **Clear queue** still keeps the count.
 
@@ -32,7 +33,7 @@ The session link and file formats did not change. After a reset, a shared sessio
 ### Tested and not tested
 
 - **Checked by the project** in current Chromium (the engine of Chrome and Edge) on Windows, which is the only engine its own tests run.
-- **Checked by the owner** in a local build with invented data: added songs on the wheel, the performance count reset, the choices for skipping performed songs and the list of what is off the wheel.
+- **Checked by the owner** in a local build with invented data: added songs on the wheel, the performance count reset, the choices for skipping performed songs, the list of what is off the wheel and the current singer's parts in the casting dialog.
 - **Not yet checked:** the hosted app, and an upgrade from 0.1.1 of real saved data.
 - **Not tested:** Firefox itself, Safari, tablets, other desktop operating systems and screen readers.
 

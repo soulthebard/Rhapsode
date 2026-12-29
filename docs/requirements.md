@@ -159,6 +159,7 @@ Solo means the current singer performs all parts. Group enables character castin
 
 - Populate available characters from the selected song.
 - Allow multiple characters to be assigned to one singer.
+- Offer the current singer's parts first (version 0.1.2, [record](maintenance-0.1.2.md#the-current-singers-parts)): the casting dialog opens with one checkbox for each role of this performance, any number of which may be checked, without searching for the singer. It is optional, assigns nothing by itself, and edits the same cast as the role list below, which keeps everything it could do before.
 - Allow characters to remain unassigned.
 - Allow guest performers who are not currently queued.
 - Support custom characters, both permanent ones added in the catalog editor and roles added for a single performance, which are cleared with the cast and never change the catalog.

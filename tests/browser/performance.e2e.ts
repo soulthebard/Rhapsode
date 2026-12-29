@@ -180,8 +180,8 @@ test("a custom song from the catalog can be chosen, and a bundled song's roles c
   await chooseSong(page, "fan song", "My Fan Song");
   await panel(page).getByRole("button", { name: "Group" }).click();
   const dialog = page.getByRole("dialog", { name: "Cast “My Fan Song”" });
-  await expect(dialog.getByText("Hero", { exact: true })).toBeVisible();
-  await expect(dialog.getByText("Odysseus", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("list", { name: "Roles" }).getByText("Hero", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("list", { name: "Roles" }).getByText("Odysseus", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
@@ -490,6 +490,76 @@ test("Group opens the casting dialog every time, and saving an unchanged cast co
   expect((await clipboardAttempts(page)).at(-1)).toMatchObject({ succeeded: true, text: attempts[0]?.text });
 });
 
+test("the current singer's parts can be checked first, several at once, and stay one draft with the role list", async ({ page }) => {
+  await openSeededApp(page);
+  await chooseSong(page, "full speed", "Full Speed Ahead");
+  await panel(page).getByRole("button", { name: "Group" }).click();
+  const dialog = page.getByRole("dialog", { name: "Cast “Full Speed Ahead”" });
+  const mine = dialog.getByRole("group", { name: /^Parts for marrow\.lark/ });
+  const part = (name: string) => mine.getByRole("checkbox", { name, exact: true });
+  const singersIn = (role: string) => dialog.getByRole("list", { name: `Singers in ${role}`, exact: true });
+
+  // One box for each role, none checked for anyone, and the keyboard starts on the first.
+  await expect(mine.getByRole("checkbox")).toHaveCount(4);
+  await expect(mine.getByRole("checkbox", { checked: true })).toHaveCount(0);
+  await expect(part("Odysseus")).toBeFocused();
+  // Enter on a box does not save: only Save does.
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+  expect(await clipboardAttempts(page)).toHaveLength(0);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Space");
+  await expect(singersIn("Odysseus")).toContainText("marrow.lark");
+  await expect(singersIn("Eurylochus")).toContainText("marrow.lark");
+
+  // The role list and the boxes are the same draft, in both directions, and others in a role are left alone.
+  await cast(page, "Eurylochus", "tidewright");
+  await dialog.getByRole("button", { name: "Remove marrow.lark from Odysseus" }).click();
+  await expect(part("Odysseus")).not.toBeChecked();
+  await cast(page, "Polites", "marrow.lark");
+  await expect(part("Polites")).toBeChecked();
+  await part("Eurylochus").uncheck();
+  await expect(singersIn("Eurylochus")).toContainText("tidewright");
+  await expect(singersIn("Eurylochus")).not.toContainText("marrow.lark");
+  await dialog.getByRole("button", { name: "Add custom role" }).click();
+  await dialog.getByLabel("New role for this performance").fill("Narrator");
+  await dialog.getByRole("button", { name: "Add role" }).click();
+  await part("Narrator").check();
+  await expect(singersIn("Narrator")).toContainText("marrow.lark");
+
+  // Cancel saves none of it.
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await panel(page).getByRole("button", { name: "Group" }).click();
+  await expect(mine.getByRole("checkbox")).toHaveCount(4);
+  await expect(mine.getByRole("checkbox", { checked: true })).toHaveCount(0);
+
+  await part("Odysseus").check();
+  await part("Eurylochus").check();
+  await cast(page, "Eurylochus", "tidewright");
+  await dialog.getByRole("button", { name: "Save and copy cast" }).click();
+  await expectMode(panel(page), "Group");
+  await expect(panel(page).getByLabel("Cast")).toContainText("marrow.lark, tidewright");
+
+  // A saved part can be removed here later.
+  await panel(page).getByRole("button", { name: "Group" }).click();
+  await expect(mine.getByRole("checkbox", { checked: true })).toHaveCount(2);
+  await part("Odysseus").uncheck();
+  await dialog.getByRole("button", { name: "Save and copy cast" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // A part checked this way rotates and undoes like any other.
+  await page.getByRole("button", { name: "Advance", exact: true }).click();
+  await expectQueue(page, {
+    current: "quill_ember", waiting: ["novaharp", "brinecaller", "marrow.lark", "tidewright"], held: ["harbor.hymn"],
+  });
+  await page.getByRole("group", { name: "Primary actions" }).getByRole("button", { name: "Undo" }).click();
+  await expectMode(panel(page), "Group");
+  await panel(page).getByRole("button", { name: "Group" }).click();
+  await expect(part("Eurylochus")).toBeChecked();
+  await expect(part("Odysseus")).not.toBeChecked();
+});
+
 test.describe("on a touch screen", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -514,5 +584,8 @@ test.describe("on a touch screen", () => {
     for (const name of ["Change song", "Clear song", "Solo", "Group"]) {
       expect(await size(panel(page).getByRole("button", { name, exact: true })), name).toBeGreaterThanOrEqual(44);
     }
+    await panel(page).getByRole("button", { name: "Group" }).click();
+    // Each of the current singer's role boxes is pressed through its whole label.
+    expect(await size(page.locator(".cast-mine__part").first())).toBeGreaterThanOrEqual(44);
   });
 });

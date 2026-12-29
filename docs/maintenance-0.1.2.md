@@ -1,10 +1,12 @@
 # Version 0.1.2 maintenance (2026-12-28 to 2026-12-29)
 
-A small release for concerns the owner met in live karaoke sessions after version 0.1.1. **Status: accepted by the owner and committed locally. Not pushed, deployed, tagged or published.** The [release notes](release-notes-v0.1.2.md) are a draft. The next step is [stage A](#publication-procedure), which awaits authorization.
+A small release for concerns the owner met in live karaoke sessions after version 0.1.1. **Status: all five improvements are accepted by the owner and committed locally. Nothing is pushed, deployed, tagged or published.** The [release notes](release-notes-v0.1.2.md) are a draft. The next step is [stage A](#publication-procedure), which is prepared and awaits authorization.
 
 **Owner acceptance (2026-12-29).** The owner accepted all items on the first local acceptance checklist: added songs off the wheel, checking them per turn, existing wheel preferences, the count reset with the queue and records untouched, the next performance counting, Undo, and persistence across reloads. The owner then authorized two additions, below ([performed songs](#skipping-performed-songs) and [what is off the wheel](#what-is-off-the-wheel)).
 
 **Final acceptance (2026-12-29, Reported by the owner).** The owner accepted the supplementary checklist and all four functional improvements in the candidate, and authorized a local commit, without pushing, deploying, tagging or publishing. The [judgment calls](#judgment-calls) were reported to the owner with that checklist.
+
+**Acceptance of the casting addition (2026-12-29, Reported by the owner).** The owner accepted [the current singer's parts](#the-current-singers-parts) as implemented, recorded that all five functional improvements are accepted with no further implementation requested, and authorized a local commit and the preparation of stage A, without pushing, deploying, tagging or publishing.
 
 ## Added songs and the wheel
 
@@ -40,6 +42,16 @@ A button beside the dashboard wheel's song count, shown when anything is off, op
 
 The wheel has no separate musical or saga selection: those are checkboxes over songs. "Outside the current selection" is therefore shown as *Its whole section is unchecked* or *Its whole musical is unchecked*.
 
+## The current singer's parts
+
+**Request (2026-12-29).** A convenient way to say which characters the current singer performs before casting the others: none, one or several, optional, editable, and changing no casting rule. To be built only if it was a small interface change.
+
+**Finding (Inspected).** The casting dialog holds one draft, a list of singer IDs for each role, and saves it as one cast. Any singer could already take several roles, but only by typing their name in each.
+
+**Change.** The dialog now begins with **Parts for** the singer in Now Playing: one checkbox for each of the song's roles and each role added for this performance. A box is checked when that singer is in that role, and checking or unchecking it adds or removes only them. It is a second view of the same draft, so it follows the role list and the role list follows it. Cancel discards it and Save commits it as before. The change is in [cast-dialog.tsx](../src/cast-dialog.tsx) and its stylesheet. Saved data, formats, casting rules, eligibility, rotation, Holding and Undo are unchanged, and no domain code changed.
+
+**Verification.** A browser test in [performance.e2e.ts](../tests/browser/performance.e2e.ts) covers several boxes by keyboard, agreement in both directions, others sharing a role, a role added for the performance, Cancel, a saved part removed later, rotation and Undo, and another checks the touch target. Two older assertions there now look inside the role list, because a role's name appears twice in the dialog.
+
 ## Judgment calls
 
 - The performed-song choice now holds across turns and reloads. The old checkbox lasted one turn. This follows the requirement to save the preference.
@@ -48,6 +60,9 @@ The wheel has no separate musical or saga selection: those are checkboxes over s
 - The recent number is kept while another choice is selected, so switching back does not lose it.
 - **Restore the default songs**, offered on an empty wheel, now appears only when a checkbox was changed, because it cannot help when the performed-song rule is the cause. The wheel says how many songs that rule alone is holding back.
 - If the choice cannot be saved, the wheel steps aside so the failure and **Retry save** are visible, and returns afterwards.
+- The current singer's parts are a section of the casting dialog, not a separate step: nothing extra to close, and a manager who does not need it scrolls or tabs past.
+- When it is shown, the dialog's keyboard focus starts on its first box and no longer on the first role's name field.
+- Enter on one of its boxes does nothing, so that it cannot save and copy a cast still being made. Space checks a box.
 
 ## Compatibility
 
@@ -83,7 +98,9 @@ The version 0.1.1 open items, and one observed here, none implemented or changed
 
 ## Verification
 
-Final run on the candidate with both additions, 2026-12-29 (Windows, Chromium):
+With the [casting addition](#the-current-singers-parts), 2026-12-29 (Windows, Chromium): lint, strict type-check, unit tests (1,391 passed, 1 skipped), both builds and documentation links clean, and 268 of 268 browser tests in one full run. Its review checklist, apart from how it looks, was walked by script against the built candidate.
+
+Earlier run on the candidate with both additions, before the casting addition:
 
 - Lint and strict type-check clean; unit tests 1,391 passed and 1 skipped; default and GitHub Pages builds succeeded; documentation links had no problems.
 - Browser tests: the first full run had **266 passed and 1 failed**, a palette test (*a manager's mid-tone accent keeps readable text on the filled button*). The page at failure showed the **Fixed** choice clicked but not taken, while the palette save before it was still running. The test then passed 20 times out of 20 by itself, and a second full run passed 267 of 267. No assertion was changed for it. It is an existing behaviour, not part of this release ([below](#backlog-status)).
@@ -100,15 +117,16 @@ The staged procedure used for [0.1.1](phase-9.1.md#14-publication-procedure): **
 ### Stage A: deploy and verify (not yet authorized)
 
 1. **The owner exports a fresh full backup of the schema 9 data from the hosted application** (Settings → Data & storage → Export saved backup) and keeps it. Not during a live session. The owner also notes the "N this session" count shown in the wheel's filters.
-2. Before the push, prepare an isolated profile on the hosted v0.1.1 with fictional data: singers with preferred names, a queue, Holding, a saved group cast, completed performances, a song added in the catalog, changed preferences, and an exported backup, session link and session file. It is the "before" of the continuity check.
+2. Before the push, prepare an isolated profile on the hosted v0.1.1 with fictional data: singers with preferred names, a queue, Holding, a saved group cast, completed performances, a song added in the catalog, changed preferences, and an exported backup, session link and session file. It is the "before" of the continuity check. **Prepared 2026-12-29 (Executed):** a new profile on the hosted 0.1.1 (`main-vttdIK6K.js`) restored a fictional schema 9 workspace, saved two preferences, one completed group performance and a new group cast itself, and exported a backup, a session link and a session file. It holds 7 queued and 2 held singers, 4 performed songs and an added song, with no error or request to another origin. The profile and exports are kept in `review.local/v0.1.2/stage-a/`, outside the repository. If 0.1.1 is no longer what is hosted when stage A runs, this step is done.
 3. Confirm the working tree is clean and `origin/main` is still `8597ddc`.
-4. `git push origin main`: one fast-forward carrying `c3fd388` (the v0.1.1 closing record, documentation only) and the candidate commit. **This deploys the hosted application.** The workflow runs lint, type-check, unit tests and the build, not the browser tests, on Node 22.
+4. `git push origin main`: one fast-forward carrying `c3fd388` (the v0.1.1 closing record, documentation only), `f3af914` (the first four improvements) and the commit after it, which adds the current singer's parts, records the acceptance and is the candidate. **This deploys the hosted application.** The workflow runs lint, type-check, unit tests and the build, not the browser tests, on Node 22.
 5. Verify:
    - The workflow run succeeds for the pushed commit, and every hosted file matches a local `--base=/Rhapsode/` build of it by SHA-256.
    - The prepared profile opens with nothing rewritten, and the queue reads as before.
    - The first saved change stores snapshot 10 and session 4, with the earlier-performances list empty, every completed song still counted, and the directory, catalog, templates and settings unchanged.
    - The added song is off the wheel and **Skip performed songs** reads Off.
    - The three skip choices, the off-the-wheel list, a count reset and its Undo work, and survive a reload.
+   - The current singer's parts can be checked in the casting dialog, saved and removed.
    - The v0.1.1 backup restores, and the v0.1.1 link and file open a review. A new link and file import, and a schema 10 backup restores.
    - With the `v0.1.1` source run locally, the schema 10 backup is refused as unsupported and a 0.1.2 session file opens.
    - No console error and no request to another origin.

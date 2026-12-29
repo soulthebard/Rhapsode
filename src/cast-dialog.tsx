@@ -1,6 +1,7 @@
 /**
  * Casting a Group performance. Roles come from the song, in the song's order, and the manager may add roles for
  * this performance alone. Any singer can fill any role, many singers can share a role, and a role can stay empty.
+ * The current singer's parts can also be checked off first, above the roles: an optional shortcut to the same cast.
  * Nothing is saved until Save; Cancel leaves the committed cast as it was.
  */
 import { useId, useState } from "react";
@@ -22,7 +23,7 @@ type Assignment = { readonly singerIds: readonly string[] };
 /** Chips for the assigned singers, and a field to add another. */
 function SingerField({ roleName, singerIds, lookup, directory, add, remove, first }: {
   roleName: string;
-  /** The first field takes focus when the dialog opens. */
+  /** The first field takes focus when the dialog opens, if there is no current singer to start with. */
   first?: boolean;
   singerIds: readonly string[];
   lookup: (id: string) => Singer | undefined;
@@ -162,6 +163,22 @@ export function CastDialog({ snapshot, catalog, songId, committed, save, onClose
     return undefined;
   }
 
+  // Whoever is Now Playing, so the manager need not look for them. Their boxes and the role list are one draft.
+  const entry = snapshot.session.queue.active[0];
+  const current = entry ? lookup(entry.singerId) : undefined;
+  const parts = [
+    ...roles.map(({ id, name }) => ({ key: id, name, target: { builtIn: id }, singerIds: assigned[id]?.singerIds ?? [] })),
+    ...custom.map(({ id, name, singerIds }) => ({ key: id, name: name || "Role without a name", target: { custom: id }, singerIds })),
+  ];
+
+  /** Puts the current singer in one role, or takes them out of it. Everyone else in the role stays. */
+  function setPart(target: Parameters<typeof assign>[1], singerId: string, performs: boolean) {
+    assign((ids) => {
+      const others = ids.filter((id) => id !== singerId);
+      return performs ? [...others, singerId] : others;
+    }, target);
+  }
+
   function addCustomRole() {
     const name = newName.replace(/\s+/g, " ").trim();
     if (!name) return setProblem("Enter a name for the role.");
@@ -196,10 +213,23 @@ export function CastDialog({ snapshot, catalog, songId, committed, save, onClose
     <button type="submit" form={formId} className="button button--primary">Save and copy cast</button>
   </>}>
     <form id={formId} onSubmit={(event) => { event.preventDefault(); submit(); }}>
+      {current && <fieldset className="cast-mine">
+        <legend>Parts for {displayName(current)}{current.displayAlias && <small> @{current.username}</small>}</legend>
+        <p className="muted">Now playing. Check any characters they sing, or skip this. The roles below follow.</p>
+        <div className="cast-mine__parts">
+          {parts.map(({ key, name, target, singerIds }, index) => <label key={key} className="cast-mine__part">
+            <input type="checkbox" data-autofocus={index === 0 ? true : undefined} checked={singerIds.includes(current.id)}
+              // Enter in a form saves it: on a box, that would save and copy a cast still being made.
+              onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
+              onChange={(event) => setPart(target, current.id, event.target.checked)} />
+            <span>{name}</span>
+          </label>)}
+        </div>
+      </fieldset>}
       <ul className="cast-roles" aria-label="Roles">
         {roles.map(({ id, name }, index) => <li key={id} className="cast-role">
           <p className="cast-role__name">{name}</p>
-          <SingerField roleName={name} singerIds={assigned[id]?.singerIds ?? []} lookup={lookup} directory={everyone} first={index === 0}
+          <SingerField roleName={name} singerIds={assigned[id]?.singerIds ?? []} lookup={lookup} directory={everyone} first={!current && index === 0}
             add={(text, singerId) => addSinger({ builtIn: id }, assigned[id]?.singerIds ?? [], text, singerId)}
             remove={(singerId) => assign((ids) => ids.filter((other) => other !== singerId), { builtIn: id })} />
         </li>)}
