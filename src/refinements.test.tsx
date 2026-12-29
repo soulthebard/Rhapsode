@@ -42,8 +42,8 @@ const dashboard = (snapshot: Snapshot) => {
   const view = readinessView({ kind: "inactive" }, 0, 120_000, snapshot.session.queue.active.length > 0);
   return render(<Dashboard snapshot={snapshot} run={() => undefined} feedback={null} openAdd={nothing} addDraftCount={0}
     readiness={<ReadinessPanel control={{ view, run: nothing, soundFailed: false, announcement: "" }} />}
-    openDirectory={nothing} suppressSurfaces={false} holdingOpen setHoldingOpen={nothing} importQueue={nothing} clearQueue={nothing} clearUnavailable={false}
-    editSinger={() => undefined} performance={{ catalog: effectiveCatalog(), disabled: false, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing }} />);
+    openDirectory={nothing} suppressSurfaces={false} holdingOpen setHoldingOpen={nothing} importQueue={nothing} clearQueue={nothing} clearUnavailable={false} resetCounts={nothing} resetUnavailable={false}
+    editSinger={() => undefined} performance={{ catalog: effectiveCatalog(), disabled: false, locked: false, saveWheelSkip: nothing, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing }} />);
 };
 
 describe("dashboard geometry", () => {

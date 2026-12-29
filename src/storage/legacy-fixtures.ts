@@ -8,6 +8,12 @@ export function legacySettings<T extends { readonly theme: ThemeSettings }>(sett
   return { ...settings, theme: theme.mode === "fixed" ? { mode: "fixed", themeId: theme.themeId } : { mode: theme.mode } };
 }
 
+/** A session as versions before 10 wrote it, without the songs set aside by a count reset. The caller sets its version. */
+export function legacySession<T extends { readonly earlierPerformedSongIds: readonly string[] }>(session: T) {
+  const { earlierPerformedSongIds: _earlier, ...older } = session;
+  return older;
+}
+
 /**
  * What migrating such a theme produces. Saved data keeps the dark appearance it was always shown in, and every
  * other choice takes its default.

@@ -183,6 +183,7 @@ Solo means the current singer performs all parts. Group enables character castin
 - Support custom songs and additional musicals.
 - Keep catalog data independent from application logic.
 - Track performed songs only for the active session.
+- **Reset performance counts** (version 0.1.2, [record](maintenance-0.1.2.md)) sets the songs-performed count of the active session back to zero, after a confirmation. It is one atomic, undoable change. The queue, Holding, the selected song and cast, the directory, catalog, templates and settings are unchanged. The completed songs are set aside and not deleted. Later completions count from zero, and the wheel's skip of performed songs uses the same count. Clear Queue does not reset it.
 
 ## 9. Randomized song wheel
 
@@ -195,8 +196,9 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Color-code song slices by section.
 - Let users shuffle the physical order of wheel entries and restore the original order.
 - Filter by musical, section, and character.
-- Optionally exclude songs already performed in the current session.
-- Support inclusion and exclusion of custom songs.
+- Optionally exclude performed songs (version 0.1.2 made this three choices): **Off**, the default; **Entire session**, every song performed and still counted this session; or **Recent performances**, the songs of the last N counted performances, with N from 1 to 999 set by the manager. N counts performances, not different songs. The choice is saved with the manager's settings and applies to every turn until changed. A song outside the window returns by itself unless something else excludes it. No exclusion is lifted to fill an empty wheel, and choosing a song by hand is never restricted. The public wheel has no session and does not offer it.
+- On the dashboard wheel, list what is off the wheel and why, on request (version 0.1.2): performed, unchecked, its whole section or musical unchecked, or unchecked by default because it was added or is unofficial, with every reason that applies. The list comes from the same rules as the wheel and works by keyboard and touch.
+- Support inclusion and exclusion of custom songs. A song the manager adds is excluded from the wheel until they include it (version 0.1.2); a bundled song they edit keeps its default. The choice lasts for the turn, like every wheel filter, and choosing a song by hand does not depend on it.
 - Support optional sound effects.
 - Provide expanded or fullscreen display for screen sharing.
 - Require explicit confirmation before assigning the winning song to the current performance.
@@ -227,6 +229,7 @@ Provide an animated spinning wheel in the dashboard and a standalone public Rhap
 - Preview before importing, explain that the active local session will be replaced, and require confirmation. Apply the directory identity rules, preserve unrelated durable data, and commit atomically. An imported readiness timer is inactive.
 - Session snapshot version 2 (Phase 5) carries Holding return positions, the selected song and mode, the cast and performance-specific roles, completed songs, and only the custom or edited catalog records the session uses. It excludes settings, including the Holding return preference. Version 1 snapshots still import.
 - Session snapshot version 3 (Phase 9.1) adds the mark on held singers who are to return to the end. It is written only when a held singer has that mark, so other sessions stay version 2. The group rotation preference is not shared.
+- After a performance count reset, a snapshot carries only the completed songs still counted (version 0.1.2). The format is unchanged.
 
 ## 12. Discord template and queue importer
 

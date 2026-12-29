@@ -9,10 +9,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Catalog } from "../domain/catalog";
-import type { Song } from "../domain/model";
-import type { RandomInt, SpinPlan, WheelHistory, WheelPool } from "../domain/wheel";
+import { DEFAULT_WHEEL_SKIP, type Song, type WheelSkip } from "../domain/model";
+import type { ExcludedSong, RandomInt, SpinPlan, WheelHistory, WheelPool } from "../domain/wheel";
 import {
-  addResult, DEFAULT_POOL, drawDistinct, drawIndex, eligibleSongs, EMPTY_HISTORY, openBatch, PICK_COUNT,
+  addResult, DEFAULT_POOL, drawDistinct, drawIndex, eligibleSongs, EMPTY_HISTORY, excludedSongs, openBatch, PICK_COUNT,
   planSpin, platformRandom, restoreOrder, rotationAt, shuffle,
 } from "../domain/wheel";
 import type { Landing, PickMotion, PickMotionChoice, PickProfile, PickSpeed } from "../domain/wheel-darts";
@@ -57,6 +57,8 @@ export interface Wheel {
   readonly pool: WheelPool;
   /** Every eligible song, in the wheel's order. The disc always shows all of them. */
   readonly entries: readonly Song[];
+  /** Every song that is not on the wheel, with the reasons. */
+  readonly excluded: readonly ExcludedSong[];
   readonly history: WheelHistory;
   readonly busy: boolean;
   /** Which draw is playing, and for Pick 3 how many darts have landed. */
@@ -98,9 +100,11 @@ export interface Wheel {
   readonly close: () => void;
 }
 
-export function useWheel({ catalog, performed, random = platformRandom, initialPool = DEFAULT_POOL }: {
+export function useWheel({ catalog, performed, skip = DEFAULT_WHEEL_SKIP, random = platformRandom, initialPool = DEFAULT_POOL }: {
   catalog: Catalog;
   performed?: readonly string[];
+  /** Which of the performed songs to leave off. */
+  skip?: WheelSkip;
   /** For tests. The default is the platform's cryptographic generator. */
   random?: RandomInt;
   /** The songs on the wheel when it first opens, such as the selection in a link. */
@@ -134,7 +138,8 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
   motionNow.current = motion.value;
   const finishRef = useRef<(finished: Run) => void>(() => undefined);
 
-  const entries = useMemo(() => eligibleSongs(catalog, pool, performed), [catalog, pool, performed]);
+  const entries = useMemo(() => eligibleSongs(catalog, pool, performed, skip), [catalog, pool, performed, skip]);
+  const excluded = useMemo(() => excludedSongs(catalog, pool, performed, skip), [catalog, pool, performed, skip]);
   const playing = scene?.playing === true;
   const busy = run !== null || playing;
 
@@ -319,7 +324,7 @@ export function useWheel({ catalog, performed, random = platformRandom, initialP
 
   const idle = !busy;
   return {
-    pool, entries, history, busy, landedIds, darts: scene,
+    pool, entries, excluded, history, busy, landedIds, darts: scene,
     progress: run ? { kind: "spin", landed: 0, of: 1 } : playing && scene ? { kind: "pick", landed: scene.landed, of: PICK_COUNT } : null,
     landings, status, secondsLeft, muted, soundNote,
     canSpin: idle && entries.length >= 1,

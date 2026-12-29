@@ -8,6 +8,7 @@ import { displayName } from "../domain/directory";
 import { emptySnapshot } from "../domain/model";
 import type { Singer, Snapshot } from "../domain/model";
 import { addToSession } from "../domain/session-actions";
+import { legacySession } from "./legacy-fixtures";
 import { decodeBackup, decodeSnapshot, encodeBackup } from "./snapshot";
 import { commitWorkspace, loadWorkspace } from "./workspace";
 
@@ -69,10 +70,10 @@ describe("reading data saved with a separate nickname", () => {
   });
 
   test("earlier schema versions that had a nickname fold the same way", () => {
-    const v7 = JSON.parse(JSON.stringify(legacy())) as { version: number; session: { version: number; performance?: unknown }; durable: Record<string, unknown> };
+    const v7 = JSON.parse(JSON.stringify(legacy())) as { version: number; session: { version: number; performance?: unknown; earlierPerformedSongIds: string[] }; durable: Record<string, unknown> };
     // Version 5 had neither a performance nor a preferred name.
     const directory = (v7.durable.directory as Singer[]).map(({ displayAlias: _shown, ...record }) => record);
-    const v5 = { ...v7, version: 5, session: { ...v7.session, version: 1, performance: { mode: "unspecified" } },
+    const v5 = { ...v7, version: 5, session: { ...legacySession(v7.session), version: 1, performance: { mode: "unspecified" } },
       durable: { ...v7.durable, version: 5, directory, catalog: [], settings: { readinessDurationMs: 120_000, wheelSound: false, theme: { mode: "adaptive" }, discordExport: {} } } };
     const read = directoryOf(decodeSnapshot(v5));
     expect(read.s1).toEqual({ id: "s1", username: "athena_fan", aliases: ["Athena"] });

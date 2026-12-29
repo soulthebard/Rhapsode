@@ -32,8 +32,11 @@ function update(
   let session: Session = { ...before, queue: state.queue };
   let history = state.history;
   // Undoing a step that replaced the song brings it back, even when Now Playing did not change.
-  const undone = command?.type === "undo" ? previous.at(-1)?.performance : undefined;
-  if (undone) session = { ...session, performance: undone.performance, performedSongIds: undone.performedSongIds };
+  const step = command?.type === "undo" ? previous.at(-1) : undefined;
+  const undone = step?.performance;
+  // Undoing a count reset puts the counts back and nothing else, so a song or cast chosen since then stays.
+  if (step?.counts) session = { ...session, ...step.counts };
+  else if (undone) session = { ...session, performance: undone.performance, performedSongIds: undone.performedSongIds };
   // Completing a turn records the song even when the same singer stays, which is a marked singer who is kept.
   // Clearing the queue leaves no one to perform, so the song and cast go too, even if no one was Now Playing.
   else if (command?.type === "advance" || command?.type === "clear-queue" || currentEntryId(before) !== currentEntryId(session)) {
@@ -211,6 +214,22 @@ export function commitCast(
   };
 }
 
+/**
+ * Starts the songs-performed count again at zero. The songs counted so far join the earlier ones, so none is deleted,
+ * and the queue, the song and cast, and everything durable stay as they are. It is one undo step.
+ */
+export function resetPerformanceCounts(snapshot: Snapshot, history: readonly UndoEntry[]): SessionResult {
+  const { session } = snapshot;
+  const { performedSongIds, earlierPerformedSongIds } = session;
+  if (performedSongIds.length === 0) return { message: "No performances are counted yet." };
+  const entry: UndoEntry = { queue: session.queue, counts: { performedSongIds, earlierPerformedSongIds } };
+  const reset = { ...session, performedSongIds: [], earlierPerformedSongIds: [...earlierPerformedSongIds, ...performedSongIds] };
+  return {
+    message: "Performance counts reset to zero. The queue is unchanged.",
+    change: { snapshot: { ...snapshot, session: reset }, history: withUndoEntry(history, entry) },
+  };
+}
+
 /** Edits to the catalog. A song that was removed or lost a role leaves the performance and the cast. */
 export function updateCatalog(snapshot: Snapshot, history: readonly UndoEntry[], command: CatalogCommand): SessionResult {
   const result = changeCatalog(snapshot.durable.catalog, command);
@@ -219,7 +238,11 @@ export function updateCatalog(snapshot: Snapshot, history: readonly UndoEntry[],
   const catalog = effectiveCatalog(result.catalog);
   let session = reconcilePerformance(snapshot.session, catalog);
   if (command.type === "delete" && command.kind === "song") {
-    session = { ...session, performedSongIds: session.performedSongIds.filter((id) => id !== command.id) };
+    const others = (ids: readonly string[]) => ids.filter((id) => id !== command.id);
+    session = {
+      ...session, performedSongIds: others(session.performedSongIds),
+      earlierPerformedSongIds: others(session.earlierPerformedSongIds),
+    };
   }
   return { message: result.message, change: { snapshot: { ...snapshot, session, durable }, history } };
 }

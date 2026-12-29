@@ -37,7 +37,7 @@ function Grip({ entry, singer, onEnd }: { entry: QueueEntry; singer: Singer; onE
 }
 
 export function QueuePanel({
-  snapshot, feedback, holdingOpen, setHoldingOpen, openAdd, addDraftCount, act, openSurface, drop, importQueue, clearQueue, clearUnavailable,
+  snapshot, feedback, holdingOpen, setHoldingOpen, openAdd, addDraftCount, act, openSurface, drop, importQueue, clearQueue, clearUnavailable, resetCounts, resetUnavailable,
 }: {
   snapshot: Snapshot;
   /** Offered only while the whole queue is empty. */
@@ -46,6 +46,9 @@ export function QueuePanel({
   clearQueue: () => void;
   /** Why the queue cannot be cleared now, or false. */
   clearUnavailable: string | false;
+  /** Asks to set the songs-performed count back to zero. The confirmation, and Undo, are the app's. */
+  resetCounts: () => void;
+  resetUnavailable: string | false;
   feedback: ReactNode;
   holdingOpen: boolean;
   setHoldingOpen: (open: boolean) => void;
@@ -60,6 +63,7 @@ export function QueuePanel({
   const { directory } = snapshot.durable;
   const singers = new Map(directory.map((singer) => [singer.id, singer]));
   const waiting = active.slice(1);
+  const counted = snapshot.session.performedSongIds.length;
   /** `null` while nothing is over the list; otherwise the insertion point, where "" means the end. */
   const [insertion, setInsertion] = useState<string | null>(null);
   const queue = useRef<HTMLElement>(null);
@@ -126,7 +130,9 @@ export function QueuePanel({
         </button>
         <Menu label="Queue options" className="button button--quiet button--icon queue__more" focusId="queue-options" items={[
           { label: "Clear queue…", danger: true, onSelect: clearQueue, unavailable: clearUnavailable,
-            note: "Removes Now Playing, everyone waiting and everyone on hold." },
+            note: "Removes Now Playing, everyone waiting and everyone on hold. Performance counts are kept." },
+          { label: "Reset performance counts…", onSelect: resetCounts, unavailable: resetUnavailable,
+            note: `${counted} ${counted === 1 ? "song" : "songs"} performed this session. Sets the count to zero and leaves the queue as it is.` },
         ]}><Icon name="ellipsis" /></Menu>
       </div>
     </div>

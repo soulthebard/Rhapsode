@@ -112,6 +112,7 @@ export function createHandoff(snapshot: Snapshot, createdAt: Date): SessionHando
     },
     guests: guestIds.map((id) => sharedSinger(find(id))),
     ...(sharedPerformance ? { performance: sharedPerformance } : {}),
+    // Only the songs still counted are shared, so the receiving manager sees the same count. Earlier ones stay here.
     performedSongIds: snapshot.session.performedSongIds,
     catalog: sharedCatalog(snapshot),
   };
@@ -119,7 +120,8 @@ export function createHandoff(snapshot: Snapshot, createdAt: Date): SessionHando
 
 /** Whether the session holds a song, a cast, or completed songs, which replacing the session discards. */
 export function hasPerformanceData(snapshot: Snapshot): boolean {
-  return snapshot.session.performance.mode !== "unspecified" || snapshot.session.performedSongIds.length > 0;
+  const { performance, performedSongIds, earlierPerformedSongIds } = snapshot.session;
+  return performance.mode !== "unspecified" || performedSongIds.length > 0 || earlierPerformedSongIds.length > 0;
 }
 
 /** Whether replacing this session would discard anything. */

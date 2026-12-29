@@ -4,8 +4,8 @@
  * rule can be tested with a fixed sequence, and the animation only plays out a result that was decided before it began.
  */
 import { EPIC_CATALOG } from "../catalog/epic";
-import type { Catalog } from "./catalog";
-import type { CatalogData, Song } from "./model";
+import { isBuiltIn, type Catalog } from "./catalog";
+import { DEFAULT_WHEEL_SKIP, type CatalogData, type Song, type WheelSkip } from "./model";
 
 /** Every actual spin lasts exactly this long, in every motion setting. */
 export const SPIN_DURATION_MS = 3000;
@@ -33,21 +33,23 @@ export const platformRandom: RandomInt = (limit) => {
 /**
  * Which songs are eligible and in what order. Only the manager's departures from the default are stored, so a song
  * added to the catalog later follows the default without anyone touching the pool, and "customized" is just "has an
- * override, a shuffle, or the performed-song rule".
+ * override or a shuffle". The pool lasts one turn. The rule for performed songs is a saved setting, so it is not here.
  */
 export interface WheelPool {
   /** Song ID to the choice made for it. A song with no entry follows the default. */
   readonly overrides: Readonly<Record<string, boolean>>;
   /** A permutation of song IDs, or null for the catalog's own order. */
   readonly order: readonly string[] | null;
-  /** Leave out songs already performed in this session. */
-  readonly skipPerformed: boolean;
 }
 
-export const DEFAULT_POOL: WheelPool = { overrides: {}, order: null, skipPerformed: false };
+export const DEFAULT_POOL: WheelPool = { overrides: {}, order: null };
 
-/** The released songs are eligible. A bundled section that is not official, such as the Cut Song Saga, starts unchecked. */
+/**
+ * The released songs are eligible. A song the manager added starts unchecked, and so does a bundled section that is not
+ * official, such as the Cut Song Saga. A bundled song the manager edited keeps its ID, so it is still a bundled song.
+ */
 export function isDefaultEligible(catalog: Catalog, song: Song, bundled: CatalogData = EPIC_CATALOG): boolean {
+  if (!isBuiltIn("songs", song.id, bundled)) return false;
   const bundledSaga = bundled.sagas.find(({ id }) => id === song.sagaId);
   return !(bundledSaga && !bundledSaga.official) && catalog.saga(song.sagaId) !== undefined;
 }
@@ -56,11 +58,70 @@ export function isIncluded(catalog: Catalog, pool: WheelPool, song: Song, bundle
   return pool.overrides[song.id] ?? isDefaultEligible(catalog, song, bundled);
 }
 
-/** The wheel's entries: every included song, minus performed ones if asked, in the pool's order. */
-export function eligibleSongs(catalog: Catalog, pool: WheelPool, performed: readonly string[] = [], bundled: CatalogData = EPIC_CATALOG): readonly Song[] {
-  const done = new Set(pool.skipPerformed ? performed : []);
-  const songs = catalog.songs.filter((song) => !done.has(song.id) && isIncluded(catalog, pool, song, bundled));
+/**
+ * The performed songs the rule leaves off, each with how many performances ago it was last sung, 1 being the latest.
+ * `performed` is the session's counted record, oldest first. A repeat takes a place in the window like any performance.
+ */
+function skippedPerformances(performed: readonly string[], skip: WheelSkip): ReadonlyMap<string, number> {
+  const skipped = new Map<string, number>();
+  const window = skip.mode === "off" ? 0 : skip.mode === "session" ? performed.length : Math.min(skip.recent, performed.length);
+  for (let ago = 1; ago <= window; ago += 1) {
+    const id = performed[performed.length - ago] as string;
+    if (!skipped.has(id)) skipped.set(id, ago);
+  }
+  return skipped;
+}
+
+/** The wheel's entries: every included song that the performed-song rule does not leave off, in the pool's order. */
+export function eligibleSongs(
+  catalog: Catalog, pool: WheelPool, performed: readonly string[] = [], skip: WheelSkip = DEFAULT_WHEEL_SKIP,
+  bundled: CatalogData = EPIC_CATALOG,
+): readonly Song[] {
+  const skipped = skippedPerformances(performed, skip);
+  const songs = catalog.songs.filter((song) => !skipped.has(song.id) && isIncluded(catalog, pool, song, bundled));
   return pool.order ? inOrder(songs, pool.order) : songs;
+}
+
+/**
+ * Why a song is not on the wheel. It was performed, or its box is not checked: because the song was added by the
+ * manager or belongs to an unofficial section and so starts unchecked, or because it, its whole section, or its whole
+ * musical has been unchecked.
+ */
+export type ExclusionReason = "performed" | "added" | "unofficial" | "unchecked" | "section" | "musical";
+
+export interface ExcludedSong {
+  readonly song: Song;
+  /** Every reason that applies. Removing only one of them does not bring the song back while another stands. */
+  readonly reasons: readonly ExclusionReason[];
+  /** Under a recent-performances rule, how many more performances until the song stops counting as recent. */
+  readonly returnsAfter?: number;
+}
+
+function uncheckedReason(catalog: Catalog, pool: WheelPool, song: Song, bundled: CatalogData): ExclusionReason {
+  // With no choice made for it, the song is off because that is how it starts.
+  if (pool.overrides[song.id] === undefined) {
+    if (!isBuiltIn("songs", song.id, bundled)) return "added";
+    if (bundled.sagas.some(({ id, official }) => id === song.sagaId && !official)) return "unofficial";
+  }
+  if (checkState(catalog, pool, { kind: "musical", id: song.musicalId }, bundled) === "none") return "musical";
+  return checkState(catalog, pool, { kind: "section", id: song.sagaId }, bundled) === "none" ? "section" : "unchecked";
+}
+
+/** Every song that is not on the wheel, and why: performed ones first, latest first, then the rest in catalog order. */
+export function excludedSongs(
+  catalog: Catalog, pool: WheelPool, performed: readonly string[] = [], skip: WheelSkip = DEFAULT_WHEEL_SKIP,
+  bundled: CatalogData = EPIC_CATALOG,
+): readonly ExcludedSong[] {
+  const skipped = skippedPerformances(performed, skip);
+  const excluded = catalog.songs.flatMap((song): ExcludedSong[] => {
+    const ago = skipped.get(song.id);
+    const reasons: ExclusionReason[] = ago === undefined ? [] : ["performed"];
+    if (!isIncluded(catalog, pool, song, bundled)) reasons.push(uncheckedReason(catalog, pool, song, bundled));
+    if (reasons.length === 0) return [];
+    return [{ song, reasons, ...(ago !== undefined && skip.mode === "recent" ? { returnsAfter: skip.recent - ago + 1 } : {}) }];
+  });
+  const rank = ({ song }: ExcludedSong) => skipped.get(song.id) ?? Number.MAX_SAFE_INTEGER;
+  return excluded.sort((a, b) => rank(a) - rank(b));
 }
 
 function inOrder(songs: readonly Song[], order: readonly string[]): readonly Song[] {
@@ -129,10 +190,8 @@ export const clearAll = (catalog: Catalog, pool: WheelPool, bundled: CatalogData
 export const setSongs = (catalog: Catalog, pool: WheelPool, songs: readonly Song[], on: boolean, bundled: CatalogData = EPIC_CATALOG) =>
   withOverrides(catalog, pool, songs, on, bundled);
 
-/** Every song back to its default, leaving the order and the performed-song rule as they are. */
+/** Every song back to its default, leaving the order as it is. */
 export const restoreDefaultSongs = (pool: WheelPool): WheelPool => ({ ...pool, overrides: {} });
-
-export const setSkipPerformed = (pool: WheelPool, skipPerformed: boolean): WheelPool => ({ ...pool, skipPerformed });
 
 /** Changes the order of the entries and nothing else: what is eligible does not change. */
 export function shuffle(catalog: Catalog, pool: WheelPool, random: RandomInt): WheelPool {
@@ -149,7 +208,7 @@ export const restoreOrder = (pool: WheelPool): WheelPool => ({ ...pool, order: n
 
 /** True when the pool differs from what a new turn starts with. */
 export const isCustomized = (pool: WheelPool): boolean =>
-  Object.keys(pool.overrides).length > 0 || pool.order !== null || pool.skipPerformed;
+  Object.keys(pool.overrides).length > 0 || pool.order !== null;
 
 /* ---------------------------------------------------------------------- drawing */
 

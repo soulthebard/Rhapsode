@@ -155,7 +155,9 @@ describe("selection links", () => {
       musicals: [], sagas: [], characters: [],
       songs: [{ id: "custom:1", musicalId: EPIC_CATALOG.musicals[0]!.id, sagaId: EPIC_CATALOG.sagas[0]!.id, title: "Mine", order: 99, characterIds: [] }],
     });
-    const { songIds, customLeftOut } = linkedSelection(custom, DEFAULT_POOL);
+    // It is off by default, so there is nothing to leave out until the manager checks it.
+    expect(linkedSelection(custom, DEFAULT_POOL).customLeftOut).toBe(0);
+    const { songIds, customLeftOut } = linkedSelection(custom, { ...DEFAULT_POOL, overrides: { "custom:1": true } });
     expect(customLeftOut).toBe(1);
     expect(songIds.has("custom:1")).toBe(false);
     expect(songIds.size).toBe(40);

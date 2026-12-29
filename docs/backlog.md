@@ -2,6 +2,8 @@
 
 **Observation-first maintenance (owner, 2026-12-04):** after version 0.1.1, the outstanding items here are deferred until field feedback supports them or the owner explicitly authorizes them. Being listed is not authorization.
 
+**Version 0.1.2 (owner, 2026-12-28):** concerns from live sessions were authorized and implemented as a [maintenance candidate](maintenance-0.1.2.md). The owner accepted the first two changes and two further additions, configurable skipping of performed songs and a list of what is off the wheel, on 2026-12-29. Everything else in this file stays deferred. Nothing else in this file was authorized with them; the status of the version 0.1.1 items is in [that record](maintenance-0.1.2.md#backlog-status).
+
 These checks and refinements can be scheduled independently of phase work. The [roadmap](roadmap.md) tracks approved phase scope.
 
 ## Release verification (organized in Phase 8A, 2026-12-02)
@@ -14,6 +16,13 @@ The application is under a feature freeze. The open checks below are grouped by 
 - **Done in 8A:** a same-origin upgrade from the live commit, backup export and restore, a transfer between origins, Pages-base paths, fragments and the wheel's independence against a local stand-in, a reproducible build, a clean audit, and no request that leaves the app's origin.
 - **Feature freeze, deferred after release:** randomized casting (no Phase 7.2), Discord voice-channel roster import, embedded karaoke playback, celebration effects, artwork-derived palettes, and the optional Phase 7 refinements. See [the candidates](#feature-candidates-and-decisions-recorded-2026-12-02-separate-from-phase-7).
 - **Owner decisions:** decided (trailers kept, evidence kept, EPIC titles kept, Settings link, review ZIP moved, GiraWheel not a prerequisite) and still open (author email, release naming and tagging, the reading of "nickname", existing singers keeping the username, the prototype cue finding, the possible `wheel.test.ts` timeout in the workflow, and Phase 8B itself) are in [section 11](phase-8a.md#11-decisions-and-what-remains-open).
+
+## Version 0.1.2 open items
+
+From the [version 0.1.2 record](maintenance-0.1.2.md). Deferred; none is authorized. The open items of Phase 9.1, below, are unchanged.
+
+- [ ] **A setting changed while another save is still running is dropped without a message.** Observed once in a browser test on 2026-12-29. Saves are brief, so a manager is unlikely to meet it, and the control shows the saved value. It may also explain the intermittent palette tests (not established). A correction would keep the last change and save it next, or disable the settings controls while saving.
+- [ ] **Stage A and stage B of publication** ([procedure](maintenance-0.1.2.md#publication-procedure)), each awaiting authorization.
 
 ## Phase 9.1 open items
 
@@ -158,6 +167,8 @@ None of these is implemented, and none is authorized for Phase 7 or Phase 7.1. E
   - **Blocked by permission, not by design.** An authorized, minimally privileged Discord bot or an approved RPC integration might be possible if permissions become available. A bot integration needs the cooperation of the server's staff, which the project owner cannot currently provide.
   - **Boundaries.** Rhapsode must keep working fully without it (local-first, manual username and optional ID entry stay supported). No personal-token automation, no self-bot, no Discord client scraping or automated client control, and no unauthorized API use. No credential belongs in frontend code, tests, fixtures, storage, backups, logs or the repository ([Discord safety boundary](../AGENTS.md#discord-safety-boundary), [feasibility record](discord-feasibility.md)).
   - **Revisit** after deployment and community adoption, when the staff relationship and the platform's available permissions are clearer.
+- [ ] **Standalone casting planner** (wishlist, priority: **extremely low, speculative**; recorded 2026-12-28, not designed, not prototyped, no release target). A page beside the manager and the public wheel where singers plan a group performance on their own: choose a song, enter or pick singers, assign them to roles, and copy the proposed cast to share in Discord; possibly submit it to a queue manager, who reviews and explicitly accepts it. The aim is to take work off the manager during a live session.
+  - **Boundaries.** It never changes a live queue on its own, grants no priority and reserves no performance. It must not get around the EPIC/ILIUM karaoke rules, in particular the restriction on casting a singer for more than one song at a time. A proposed cast is not a queue assignment. No Discord authentication, server or synchronization is introduced for it.
 - **Decided, not scheduled:**
   - **Embedded karaoke playback:** deferred indefinitely.
   - **Celebration effects:** excluded.

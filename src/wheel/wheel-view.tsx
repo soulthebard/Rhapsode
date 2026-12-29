@@ -11,7 +11,9 @@ import { resolvePickMotion } from "../domain/wheel-darts";
 import { Icon } from "../ui/icons";
 import { Note } from "../ui/feedback";
 import type { Wheel } from "./use-wheel";
+import { WheelExcluded } from "./wheel-excluded";
 import { eligibilitySummary, WheelFilters } from "./wheel-filters";
+import type { PerformedRule } from "./wheel-skip";
 import { WheelDisc } from "./wheel-disc";
 import { PickMenu } from "./pick-choice";
 import { TickMenu } from "./tick-choice";
@@ -38,12 +40,12 @@ function RegionHeading({ id, bodyId, name, summary, open, toggle }: {
   </h3>;
 }
 
-export function WheelView({ wheel, catalog, action, performedCount, onReset, spinFirst = false }: {
+export function WheelView({ wheel, catalog, action, performed, onReset, spinFirst = false }: {
   wheel: Wheel;
   catalog: Catalog;
   action: ChooseAction;
-  /** Songs performed in this session. Only the dashboard's wheel has a session. */
-  performedCount?: number | undefined;
+  /** The rule for performed songs. Only the dashboard's wheel has a session, and only it lists what is off the wheel. */
+  performed?: PerformedRule | undefined;
   /** Offered only by the public wheel, which has no turn to end. */
   onReset?: () => void;
   /** Starts with focus on Spin. The dashboard's modal does; a page that has just loaded does not. */
@@ -97,6 +99,8 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
   const finishedPick = !busy && latest?.kind === "pick" && !isOpenBatch(latest);
   const reason = noSongs ? "No songs are eligible, so there is nothing to spin." :
     entries.length < PICK_COUNT ? `Pick ${PICK_COUNT} needs at least ${PICK_COUNT} songs on the wheel.` : "";
+  // When the wheel is short of songs, say which of them only the performed-song rule is holding back. Nothing is let back in.
+  const heldBack = reason ? wheel.excluded.filter(({ reasons }) => reasons.length === 1 && reasons[0] === "performed").length : 0;
 
   return <div className="wheel" data-busy={busy ? "true" : undefined}>
     <div className="wheel__main" ref={wheelPart}>
@@ -129,12 +133,18 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
           <PickMenu speed={wheel.pickSpeed} motion={wheel.pickMotion} chooseSpeed={wheel.setPickSpeed} chooseMotion={wheel.setPickMotion} />
           {onReset && <button type="button" className="button button--compact" onClick={onReset}>Reset wheel</button>}
         </div>
-        <p className="wheel__count" aria-hidden={busy ? "true" : undefined}>
-          {busy ? (wheel.progress?.kind === "pick" ? "Throwing darts…" : wheel.secondsLeft !== null ? `Choosing. The result appears in ${wheel.secondsLeft} s.` : "Spinning…") :
-            `${entries.length} ${entries.length === 1 ? "song" : "songs"} on the wheel${wheel.pool.order ? ", shuffled" : ""}`}
-        </p>
+        <div className="wheel__tally">
+          <p className="wheel__count" aria-hidden={busy ? "true" : undefined}>
+            {busy ? (wheel.progress?.kind === "pick" ? "Throwing darts…" : wheel.secondsLeft !== null ? `Choosing. The result appears in ${wheel.secondsLeft} s.` : "Spinning…") :
+              `${entries.length} ${entries.length === 1 ? "song" : "songs"} on the wheel${wheel.pool.order ? ", shuffled" : ""}`}
+          </p>
+          {performed && <WheelExcluded excluded={wheel.excluded} onWheel={entries.length} />}
+        </div>
         {reason && <p className="muted wheel__reason">{reason}</p>}
-        {noSongs && <button type="button" className="button button--compact" onClick={() => wheel.change(restoreDefaultSongs)}>
+        {heldBack > 0 && <p className="muted wheel__reason">
+          {heldBack} {heldBack === 1 ? "song is" : "songs are"} off only because of earlier performances. To bring {heldBack === 1 ? "it" : "them"} back, change Skip performed songs under Filters.
+        </p>}
+        {noSongs && Object.keys(wheel.pool.overrides).length > 0 && <button type="button" className="button button--compact" onClick={() => wheel.change(restoreDefaultSongs)}>
           Restore the default songs
         </button>}
         {finishedPick && <button type="button" className="link-button wheel__go" onClick={() => {
@@ -151,7 +161,7 @@ export function WheelView({ wheel, catalog, action, performedCount, onReset, spi
         <RegionHeading id={ids.filters} bodyId={ids.filtersBody} name="Filters" open={open === "filters"}
           summary={eligibilitySummary(catalog, entries)} toggle={() => { revealPending.current = false; setOpen(open === "filters" ? "results" : "filters"); }} />
         <div id={ids.filtersBody} className="wheel-region__body" hidden={open !== "filters"}>
-          <WheelFilters catalog={catalog} pool={wheel.pool} disabled={busy} change={wheel.change} performedCount={performedCount} />
+          <WheelFilters catalog={catalog} pool={wheel.pool} disabled={busy} change={wheel.change} performed={performed} />
         </div>
       </section>
       <section className="wheel-region" data-open={open === "results"} aria-labelledby={ids.results}>

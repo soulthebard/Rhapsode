@@ -14,6 +14,7 @@ import type { GroupRotation, HoldReturn, Snapshot } from "./model";
 import { defaultReturnChoice } from "./queue";
 import type { FinalTurnDecision, QueueCommand, UndoEntry } from "./queue";
 import { describeQueueChange, rotationNote } from "./queue-feedback";
+import { legacySession } from "../storage/legacy-fixtures";
 import { addToSession, chooseSolo, chooseSong, commitCast, removeSong, turnForecast, updateQueue } from "./session-actions";
 import type { SessionResult } from "./session-actions";
 
@@ -259,14 +260,14 @@ describe("what the manager is told", () => {
 describe("saved data and backups", () => {
   /** The same state as schema 8 wrote it. */
   const asVersion8 = (snapshot: Snapshot) => ({
-    ...snapshot, version: 8, session: { ...snapshot.session, version: 2 }, durable: { ...snapshot.durable, version: 8 },
+    ...snapshot, version: 8, session: { ...legacySession(snapshot.session), version: 2 }, durable: { ...snapshot.durable, version: 8 },
   });
 
   test("schema 8 data migrates without a preference, so an existing installation rotates every participant", () => {
     const saved = group(session("ada", "bea", "cal"), ["ada"], ["bea"]);
     const migrated = decodeSnapshot(asVersion8(saved.snapshot));
-    expect(migrated.version).toBe(9);
-    expect(migrated.session.version).toBe(3);
+    expect(migrated.version).toBe(10);
+    expect(migrated.session.version).toBe(4);
     expect(migrated.durable.settings).not.toHaveProperty("groupRotation");
     expect(migrated.session.queue).toEqual(saved.snapshot.session.queue);
     expect(active(advance({ snapshot: migrated, history: [] }))).toEqual(["cal", "ada", "bea"]);

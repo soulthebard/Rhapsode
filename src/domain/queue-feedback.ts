@@ -1,7 +1,7 @@
 /** Wording and focus targets for committed queue changes. */
 import { displayName } from "./directory";
 import type { Snapshot } from "./model";
-import type { FinalTurnDecision, QueueCommand } from "./queue";
+import type { FinalTurnDecision, QueueCommand, UndoEntry } from "./queue";
 import { turnForecast } from "./session-actions";
 
 function entryName(snapshot: Snapshot, entryId: string | undefined) {
@@ -67,13 +67,13 @@ function describeTurn(before: Snapshot, after: Snapshot, decision: FinalTurnDeci
 }
 
 /** Names the affected singer and where they are now. */
-export function describeQueueChange(before: Snapshot, after: Snapshot, command: QueueCommand): string {
+export function describeQueueChange(before: Snapshot, after: Snapshot, command: QueueCommand, undone?: UndoEntry): string {
   const placeAt = (index: number) => index === 0 ? "to Now Playing" : `to queue position ${index}`;
   switch (command.type) {
     case "advance":
       return `${describeTurn(before, after, command.decision)}${describeCastRotation(before)}`;
     case "undo":
-      return "Last queue change undone.";
+      return undone?.counts ? "Performance count reset undone." : "Last queue change undone.";
     case "clear-queue": {
       const count = before.session.queue.active.length + before.session.queue.held.length;
       return `Queue cleared. ${count} ${count === 1 ? "singer was" : "singers were"} removed from this session. The singer directory is kept.`;

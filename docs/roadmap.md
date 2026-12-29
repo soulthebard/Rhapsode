@@ -318,6 +318,7 @@ Acceptance criteria:
 
 This phase follows the official deployment in Phase 8. Its first item, [Phase 9.1](phase-9.1.md), corrects group performance rotation (formally accepted on 2026-12-03, deployed and verified, checked by the owner on their own data on 2026-12-04, and released as version 0.1.1, Public Preview, on 2026-12-04; [closed](phase-9.1.md#17-publication-record-and-closeout-2026-12-04)).
 
+- [Version 0.1.2](maintenance-0.1.2.md), a maintenance release for concerns from live sessions (added songs off the wheel by default, and a performance count reset), was authorized on 2026-12-28. The owner accepted those on 2026-12-29 and authorized two additions: a saved choice of which performed songs the wheel skips, and a list of what is off the wheel. The owner accepted the additions too. It is committed locally and awaits authorization to deploy; it is not published.
 - An informal community trial is already reported (2026-12-02): the owner used Rhapsode in an actual singing session and participants and other queue managers responded positively. It is encouraging and not formal verification; it recorded no method or issues ([record](phase-7.1.md#final-approval-and-the-local-checkpoint-2026-12-02)).
 - Run representative singing VC sessions with managers using the deployed app. Include live queue changes, manager handoffs, Discord announcements, and timer use.
 - Record reproducible issues with browser, device, and workflow context. Prioritize regressions, data integrity, and friction in time-sensitive actions.

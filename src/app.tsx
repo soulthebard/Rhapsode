@@ -31,7 +31,7 @@ import type { AddSinger, FinalTurnDecision, QueueCommand, UndoEntry } from "./do
 import { describeAddition, describeQueueChange } from "./domain/queue-feedback";
 import { parseReadinessDuration, readinessOwner } from "./domain/readiness";
 import {
-  addToSession, chooseSolo, chooseSong, commitCast, removeSong, turnForecast, updateCatalog, updateQueue,
+  addToSession, chooseSolo, chooseSong, commitCast, removeSong, resetPerformanceCounts, turnForecast, updateCatalog, updateQueue,
 } from "./domain/session-actions";
 import type { SessionResult } from "./domain/session-actions";
 import { sessionPlace, sessionSummary } from "./domain/session-place";
@@ -359,7 +359,7 @@ export function App() {
     const finishedSong = command.type === "advance" &&
       snapshot.session.queue.active[0]?.id === ready.snapshot.session.queue.active[0]?.id;
     void save({
-      change: result.change, success: describeQueueChange(ready.snapshot, snapshot, command), copyAfterSave,
+      change: result.change, success: describeQueueChange(ready.snapshot, snapshot, command, ready.history.at(-1)), copyAfterSave,
       ...(finishedSong ? { resetTimer: true } : {}),
       undoable: command.type !== "undo", ...(focus ? { focus } : {}),
     });
@@ -426,7 +426,7 @@ export function App() {
     return undefined;
   }
 
-  function saveSettings(settings: Partial<Pick<Settings, "readinessDurationMs" | "theme" | "holdReturn" | "groupRotation">>, success: string) {
+  function saveSettings(settings: Partial<Pick<Settings, "readinessDurationMs" | "theme" | "holdReturn" | "groupRotation" | "wheelSkip">>, success: string) {
     if (!ready || blocked || busy.current) return;
     const { snapshot, history } = ready;
     const durable = { ...snapshot.durable, settings: { ...snapshot.durable.settings, ...settings } };
@@ -512,7 +512,8 @@ export function App() {
 
   const catalog = useMemo(() => effectiveCatalog(ready?.snapshot.durable.catalog), [ready?.snapshot.durable.catalog]);
   const performanceActions: PerformanceActions = {
-    catalog, disabled: blocked,
+    catalog, disabled: blocked, locked,
+    saveWheelSkip: (wheelSkip) => saveSettings({ wheelSkip }, "Wheel skip choice saved."),
     choose: (songId) => { if (ready) runSession(chooseSong(ready.snapshot, ready.history, songId), ["performance-title", "performance"]); },
     clearSong: () => { if (ready) runSession(removeSong(ready.snapshot, ready.history), ["performance-song", "performance"]); },
     selectSolo: () => { if (ready) runSession(chooseSolo(ready.snapshot, ready.history), ["performance-solo"]); },
@@ -564,6 +565,21 @@ export function App() {
         change: result.change, success: describeQueueChange(ready.snapshot, result.change.snapshot, { type: "clear-queue" }),
         undoable: true, resetTimer: true, focus: ["add-singer"],
       },
+    } });
+  }
+
+  /** Starts the songs-performed count again. Like Clear queue, what is confirmed is exactly what is saved. */
+  function resetCounts() {
+    if (!ready || blocked || busy.current) return;
+    const result = resetPerformanceCounts(ready.snapshot, ready.history);
+    if (!result.change) return;
+    const count = ready.snapshot.session.performedSongIds.length;
+    patch({ pending: {
+      title: "Reset performance counts?", button: "Reset counts",
+      text: `This sets the songs performed this session from ${count} back to 0, so the wheel no longer treats them as already performed. ` +
+        "The queue, Holding, the selected song and cast, your singer directory, catalog, templates, and settings are not changed. " +
+        "The completed songs stay in your saved data. You can undo this until the page is reloaded or closed, under the usual Undo rules.",
+      draft: { change: result.change, success: result.message, undoable: true, focus: ["queue-options"] },
     } });
   }
 
@@ -934,6 +950,8 @@ export function App() {
             suppressSurfaces={!dashboardShown || modalOpen} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
             importQueue={() => openImporter("queue")} clearQueue={clearQueue}
             clearUnavailable={locked ? "Saved data is not available." : ready.snapshot.session.queue.active.length + ready.snapshot.session.queue.held.length === 0 && "There are no singers to clear."}
+            resetCounts={resetCounts}
+            resetUnavailable={locked ? "Saved data is not available." : ready.snapshot.session.performedSongIds.length === 0 && "No performances are counted yet."}
             performance={performanceActions} editSinger={directoryCommand} />
           <ExportPanel message={announcement}
             previewMode={previewMode} setPreviewMode={setPreviewMode} notice={exportNotice} canRetry={copyRetry !== null}

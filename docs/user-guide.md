@@ -22,7 +22,8 @@ Rhapsode saves in your browser as you work. See [where your data lives](#where-y
 - Drag a singer to reorder, or use the menu on a row for the same change from the keyboard.
 - **Undo** reverses the last queue change. It lasts until the page is reloaded or closed.
 - The **readiness timer** counts down to a deadline you can start for Now playing. When it runs out it only tells you. It never removes anyone.
-- **Clear queue…** is in the Queue header's **⋯** menu (**Queue options**). It removes Now playing, everyone waiting and everyone on hold, after a confirmation that counts them. Your directory, history, templates, songs and settings stay, and **Undo** brings the whole queue back as one step. It is unavailable, and says why, when there is no one to clear. **New session…** is in the **Session** menu in the header, with its own confirmation.
+- **Clear queue…** is in the Queue header's **⋯** menu (**Queue options**). It removes Now playing, everyone waiting and everyone on hold, after a confirmation that counts them. Your directory, history, templates, songs and settings stay, and **Undo** brings the whole queue back as one step. It is unavailable, and says why, when there is no one to clear. **New session…** is in the **Session** menu in the header, with its own confirmation. Clear queue keeps the count of songs performed.
+- **Reset performance counts…** is in the same **⋯** menu and shows how many songs are counted for this session. After a confirmation it sets the count to zero, so the wheel's **Skip performed songs** starts over. It leaves the queue, Holding, the selected song and cast, and everything else as it is, keeps the completed songs in your saved data, and **Undo** puts the count back.
 
 ## Add and recognize singers
 
@@ -62,6 +63,9 @@ Open **Song wheel** from the bar at the bottom of the Song panel. It is a small 
 - **Spin** picks one song. Every spin lasts three seconds.
 - **Pick 3** draws three different songs, shown as three darts landing on the wheel and as a numbered list. Settings has a speed (Deliberate by default) and a motion choice (Follow system by default). Reduced motion and No animation show the result without the throwing.
 - **Filters** choose which songs are on the wheel. **Link to this selection** gives a link to the public wheel with those songs.
+- **Skip performed songs**, among the dashboard wheel's filters, leaves off songs by what has been sung. **Off** is the default. **Entire session** leaves off every song performed this session. **Recent performances** leaves off the songs of the last N performances, with the number you choose: repeats count, and a song comes back by itself once it is old enough. A performance is a completed turn that had a song selected. Unlike the checkboxes, this choice is saved and applies to every turn. You can still choose any song by hand.
+- **Off the wheel.** The button beside the song count, such as *12 songs off the wheel, 2 performed*, lists what is left out and why. If too few songs are left to spin, the wheel says so and does not put any back by itself.
+- **Songs you add** to the catalog start unchecked on the wheel. Check the ones you want in the filters. Like every wheel filter, the choice lasts until the turn changes. You can always choose an added song by hand in the Song panel.
 - A finished draw selects its song (Spin) or waits for you to select one of three (Pick 3). The action is in the selected result's own row, also for earlier results: **Choose** on the dashboard's wheel, which commits that song and closes the wheel, and **Copy** on the public wheel, which copies the title and says **Copied** for a moment. Selecting a result alone never chooses or copies anything. When the wheel and the results are stacked (a narrow window or large text), the latest results scroll into view when a draw ends, without moving focus.
 - The wheel's sound has a few tick styles and a mute button. Both are saved on this device.
 
@@ -71,7 +75,7 @@ The public wheel is a separate page. It never reads or shows your queue.
 
 The **Session** menu in the header has **Share session…**, then **Import session file…**, **Export session file** and **Import Discord announcement…**, then **New session…**. **Share session…** makes a link of the current session, so another manager can take over. **Copy session link** copies the link, and **Export session file** saves the session as a file. The other manager reviews the session before it replaces theirs, and **Import session file…** opens a file.
 
-A link holds the session in its address, so anyone who has the link can read the usernames and Discord IDs in it. The link opens at the address it was made on. It carries the session only, not your directory, templates or settings. For those, use a backup.
+A link holds the session in its address, so anyone who has the link can read the usernames and Discord IDs in it. The link opens at the address it was made on. It carries the session only, not your directory, templates or settings. For those, use a backup. After a performance count reset, it carries only the songs counted since.
 
 A link has to arrive exactly as copied. If someone is told it is damaged, or that it contains a character Rhapsode does not use, send a fresh copy without editing it, or send a session file. Autocorrect, a spell checker or a partial copy can change a link. A session in which a held singer is due to return to the end after a group song needs a Rhapsode version with group rotation: version 0.1.0 refuses it as unsupported.
 

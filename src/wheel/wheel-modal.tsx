@@ -15,13 +15,14 @@ import { PresentationContext } from "./section-colors";
 import { useFullscreen } from "./use-fullscreen";
 import type { Wheel } from "./use-wheel";
 import { WheelView } from "./wheel-view";
+import type { PerformedRule } from "./wheel-skip";
 import type { ChooseAction } from "./wheel-results";
 
-export function WheelModal({ wheel, catalog, action, performedCount, onClose }: {
+export function WheelModal({ wheel, catalog, action, performed, onClose }: {
   wheel: Wheel;
   catalog: Catalog;
   action: ChooseAction;
-  performedCount: number;
+  performed: PerformedRule;
   onClose: () => void;
 }) {
   const screenRef = useRef<HTMLDivElement | null>(null);
@@ -70,7 +71,7 @@ export function WheelModal({ wheel, catalog, action, performedCount, onClose }: 
       {screen.native && <button type="button" ref={exit} className="button button--compact wheel-screen__exit" onClick={() => void screen.toggle()}>
         <Icon name="minimize" />Exit fullscreen
       </button>}
-      <WheelView wheel={wheel} catalog={catalog} action={action} performedCount={performedCount} spinFirst />
+      <WheelView wheel={wheel} catalog={catalog} action={action} performed={performed} spinFirst />
     </div>
   </Dialog>;
 }

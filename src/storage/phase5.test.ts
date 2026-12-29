@@ -7,7 +7,7 @@ import type { Snapshot } from "../domain/model";
 import { addToSession, chooseSong, commitCast, updateCatalog, updateQueue } from "../domain/session-actions";
 import type { SessionResult } from "../domain/session-actions";
 import { readSnapshot, writeSnapshot } from "./indexed-db";
-import { legacySettings, migratedTheme } from "./legacy-fixtures";
+import { legacySession, legacySettings, migratedTheme } from "./legacy-fixtures";
 import { decodeSessionFile, decodeSessionFragment, encodeSessionFile, encodeSessionLink, sessionFragment } from "./session-handoff";
 import { decodeBackup, decodeSnapshot, encodeBackup } from "./snapshot";
 import { commitWorkspace, loadWorkspace } from "./workspace";
@@ -124,7 +124,7 @@ describe("earlier saved data", () => {
   test("a version 5 record opens with everything intact, adds no positions, and is not rewritten by reading", async () => {
     const old = version5();
     const migrated = decodeSnapshot(old);
-    expect(migrated.version).toBe(9);
+    expect(migrated.version).toBe(10);
     expect(migrated.session.queue.active).toEqual(old.session.queue.active);
     expect(migrated.session.queue.held).toEqual(old.session.queue.held);
     expect(migrated.session.queue.held[0]).not.toHaveProperty("heldFrom");
@@ -279,7 +279,7 @@ describe("scheduled removal marks", () => {
       active: snapshot.session.queue.active.map((entry) => ({ ...entry, finalTurn })) } } });
     expect(() => decodeSnapshot(bad(false))).toThrow(/malformed/);
     expect(() => decodeSnapshot(bad("yes"))).toThrow(/malformed/);
-    const old = { ...snapshot, version: 5, session: { ...snapshot.session, version: 1, performance: { mode: "unspecified" } }, durable: { ...snapshot.durable, version: 5, catalog: [], settings: legacySettings(snapshot.durable.settings) } };
+    const old = { ...snapshot, version: 5, session: { ...legacySession(snapshot.session), version: 1, performance: { mode: "unspecified" } }, durable: { ...snapshot.durable, version: 5, catalog: [], settings: legacySettings(snapshot.durable.settings) } };
     expect(() => decodeSnapshot(old)).toThrow(/malformed/);
   });
 
@@ -344,7 +344,7 @@ describe("the name shown on the dashboard", () => {
     expect(() => decodeSnapshot(withChoice("Somebody Else"))).toThrow(/invalid values/);
     expect(() => decodeSnapshot(withChoice("Captain Pancakes", []))).toThrow(/invalid values/);
     const { durable, session } = withChoice("Captain Pancakes");
-    const old = { version: 5, session: { ...session, version: 1, performedSongIds: [], queue: { active: [], held: [] }, performance: { mode: "unspecified" } },
+    const old = { version: 5, session: { ...legacySession(session), version: 1, performedSongIds: [], queue: { active: [], held: [] }, performance: { mode: "unspecified" } },
       durable: { ...durable, version: 5, catalog: [], settings: legacySettings(durable.settings) } };
     expect(() => decodeSnapshot(old)).toThrow(/invalid values/);
   });

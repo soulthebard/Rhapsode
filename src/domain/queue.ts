@@ -1,5 +1,5 @@
 import { identityKey, isDiscordUserId, matchIdentity, normalizeAlias, normalizeUsername } from "./identity";
-import type { HoldReturn, Performance, Queue, QueueEntry, Singer } from "./model";
+import type { HoldReturn, Performance, Queue, QueueEntry, Session, Singer } from "./model";
 
 /** The performance state a queue change replaced, so undoing the change brings the singer's song back. */
 export interface PerformanceMemory {
@@ -11,6 +11,8 @@ export interface UndoEntry {
   readonly queue: Queue;
   readonly correction?: { readonly singerId: string; readonly previousUsername: string };
   readonly performance?: PerformanceMemory;
+  /** A performance count reset: the completed songs as they stood, which is all that undoing it puts back. */
+  readonly counts?: Pick<Session, "performedSongIds" | "earlierPerformedSongIds">;
 }
 
 export interface QueueState {

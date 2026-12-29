@@ -586,16 +586,16 @@ test("songs already performed can be left out, and are counted", async ({ page }
   await page.getByRole("button", { name: "Advance", exact: true }).click();
   await openWheel(page);
   const wheel = dialog(page);
-  const skip = wheel.getByRole("checkbox", { name: /^Skip songs already performed/ });
+  const skip = wheel.getByRole("combobox", { name: "Skip performed songs" });
   await expect(wheel.getByText("1 this session")).toBeVisible();
-  await expect(skip).not.toBeChecked();
+  await expect(skip).toHaveValue("off");
   await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 40 songs");
-  await skip.check();
+  await skip.selectOption({ label: "Entire session" });
   await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 39 songs");
-  // The filters count what is on the wheel, so they follow, and unchecking brings the song back.
+  // The filters count what is on the wheel, so they follow, and turning the rule off brings the song back.
   await expect(wheel.getByRole("button", { name: /^Filters/ })).toContainText("39 of 50 songs on the wheel");
   await expect(wheel.getByRole("checkbox", { name: "EPIC: The Musical" })).toHaveJSProperty("indeterminate", true);
-  await skip.uncheck();
+  await skip.selectOption({ label: "Off" });
   await expect(wheelImage(wheel)).toHaveAccessibleName("Song wheel with 40 songs");
 });
 

@@ -1,11 +1,16 @@
 import { describe, expect, test, vi } from "vitest";
 import { CUT_SONG_SAGA_ID, EPIC_CATALOG, EPIC_MUSICAL_ID } from "../catalog/epic";
-import { effectiveCatalog } from "./catalog";
+import { decodeSessionFile, encodeSessionFile } from "../storage/session-handoff";
+import { decodeBackup, encodeBackup } from "../storage/snapshot";
+import { changeCatalog, effectiveCatalog } from "./catalog";
+import { applyHandoff, createHandoff } from "./handoff";
+import { emptySnapshot } from "./model";
+import { addToSession, chooseSong } from "./session-actions";
 import type { RandomInt } from "./wheel";
 import {
   addResult, checkState, clearAll, DEFAULT_POOL, drawDistinct, drawIndex, eligibleSongs, EMPTY_HISTORY,
   entryAtPointer, isCustomized, isOpenBatch, openBatch, planSpin, platformRandom, restingRotation, restoreOrder, rotationAt, selectAll,
-  setScope, setSkipPerformed, setSongs, shuffle, SPIN_DURATION_MS, songsIn, spinProgress,
+  restoreDefaultSongs, setScope, setSongs, shuffle, SPIN_DURATION_MS, songsIn, spinProgress,
 } from "./wheel";
 
 const catalog = effectiveCatalog();
@@ -44,14 +49,77 @@ describe("default eligibility", () => {
     expect(isCustomized(DEFAULT_POOL)).toBe(false);
   });
 
-  test("a song in a manager's own section is eligible, and a new song follows the default without any pool change", () => {
-    const stored = {
-      musicals: [], characters: [{ id: "c1", musicalId: EPIC_MUSICAL_ID, name: "Narrator" }],
-      sagas: [{ id: "mine", musicalId: EPIC_MUSICAL_ID, title: "Mine", order: 20, official: false }],
-      songs: [{ id: "mine:one", musicalId: EPIC_MUSICAL_ID, sagaId: "mine", title: "One", order: 0, characterIds: ["c1"] }],
-    };
-    const extended = effectiveCatalog(stored);
-    expect(eligibleSongs(extended, DEFAULT_POOL)).toHaveLength(41);
+});
+
+describe("songs the manager added", () => {
+  const stored = {
+    musicals: [], characters: [{ id: "c1", musicalId: EPIC_MUSICAL_ID, name: "Narrator" }],
+    sagas: [{ id: "mine", musicalId: EPIC_MUSICAL_ID, title: "Mine", order: 20, official: false }],
+    songs: [
+      { id: "mine:one", musicalId: EPIC_MUSICAL_ID, sagaId: "mine", title: "One", order: 0, characterIds: ["c1"] },
+      // Added inside a released section, which does not make it a released song.
+      { id: "mine:two", musicalId: EPIC_MUSICAL_ID, sagaId: "epic:saga:troy", title: "Two", order: 99, characterIds: ["c1"] },
+    ],
+  };
+  const extended = effectiveCatalog(stored);
+  const one = { kind: "song", id: "mine:one" } as const;
+
+  test("start unchecked, in their own section or in a released one", () => {
+    expect(ids(eligibleSongs(extended, DEFAULT_POOL))).toEqual(ids(eligibleSongs(catalog, DEFAULT_POOL)));
+    expect(checkState(extended, DEFAULT_POOL, one)).toBe("none");
+    expect(checkState(extended, DEFAULT_POOL, { kind: "section", id: "mine" })).toBe("none");
+    expect(checkState(extended, DEFAULT_POOL, { kind: "section", id: "epic:saga:troy" })).toBe("some");
+    expect(isCustomized(DEFAULT_POOL)).toBe(false);
+  });
+
+  test("join the wheel only when the manager checks them, and leave it when unchecked or restored", () => {
+    const on = setScope(extended, DEFAULT_POOL, one, true);
+    expect(ids(eligibleSongs(extended, on))).toContain("mine:one");
+    expect(ids(eligibleSongs(extended, on))).not.toContain("mine:two");
+    expect(setScope(extended, on, one, false).overrides).toEqual({});
+    expect(ids(eligibleSongs(extended, restoreDefaultSongs(on)))).not.toContain("mine:one");
+    expect(ids(eligibleSongs(extended, selectAll(extended, DEFAULT_POOL)))).toEqual(expect.arrayContaining(["mine:one", "mine:two"]));
+  });
+
+  test("keep the manager's choice when the song is edited", () => {
+    const on = setScope(extended, DEFAULT_POOL, one, true);
+    const edited = changeCatalog(stored, {
+      type: "save-song", id: "mine:one", sagaId: "mine", title: "One, renamed", roles: [{ id: "c1", name: "Narrator" }],
+    });
+    if (edited.kind !== "changed") throw new Error(edited.message);
+    expect(ids(eligibleSongs(effectiveCatalog(edited.catalog), on))).toContain("mine:one");
+    expect(ids(eligibleSongs(effectiveCatalog(edited.catalog), DEFAULT_POOL))).not.toContain("mine:one");
+  });
+
+  test("arrive unchecked from a restored backup and an imported session, which carry no wheel choice", () => {
+    const empty = { ...emptySnapshot(), durable: { ...emptySnapshot().durable, catalog: stored } };
+    const added = addToSession(empty, [], [{ entryId: "e1", newSingerId: "s1", username: "ada" }]);
+    if (!added.change) throw new Error(added.message);
+    const source = added.change.snapshot;
+    const restored = decodeBackup(encodeBackup(source));
+    const playing = chooseSong(source, [], "mine:one");
+    if (!playing.change) throw new Error(playing.message);
+    const file = decodeSessionFile(encodeSessionFile(createHandoff(playing.change.snapshot, new Date("2026-12-28T10:00:00.000Z"))));
+    const imported = applyHandoff(emptySnapshot(), file, {}, () => "imported");
+    if (imported.kind !== "ready") throw new Error(imported.kind);
+    for (const snapshot of [restored, imported.change.snapshot]) {
+      const received = effectiveCatalog(snapshot.durable.catalog);
+      expect(received.song("mine:one")).toBeDefined();
+      expect(ids(eligibleSongs(received, DEFAULT_POOL))).not.toContain("mine:one");
+    }
+  });
+
+  test("do not change the built-in songs, including one the manager has edited", () => {
+    const song = catalog.songs.find(({ sagaId }) => sagaId === "epic:saga:troy")!;
+    const edited = changeCatalog({ musicals: [], sagas: [], characters: [], songs: [] }, {
+      type: "save-song", id: song.id, sagaId: song.sagaId, title: "My own title",
+      roles: song.characterIds.map((id) => ({ id, name: catalog.character(id)!.name })),
+    });
+    if (edited.kind !== "changed") throw new Error(edited.message);
+    const changed = effectiveCatalog(edited.catalog);
+    expect(changed.song(song.id)!.title).toBe("My own title");
+    expect(eligibleSongs(changed, DEFAULT_POOL)).toHaveLength(40);
+    expect(checkState(changed, DEFAULT_POOL, { kind: "song", id: song.id })).toBe("all");
   });
 });
 
@@ -130,17 +198,6 @@ describe("character selection", () => {
     }
     expect(songsIn(catalog, { kind: "character", id: "missing" })).toEqual([]);
     expect(setScope(catalog, DEFAULT_POOL, { kind: "character", id: "missing" }, true)).toEqual(DEFAULT_POOL);
-  });
-});
-
-describe("performed songs", () => {
-  test("are left out only while the rule is on", () => {
-    const performed = [catalog.songs[0]!.id, catalog.songs[1]!.id];
-    expect(eligibleSongs(catalog, DEFAULT_POOL, performed)).toHaveLength(40);
-    const skipping = setSkipPerformed(DEFAULT_POOL, true);
-    expect(ids(eligibleSongs(catalog, skipping, performed))).not.toContain(performed[0]);
-    expect(eligibleSongs(catalog, skipping, performed)).toHaveLength(38);
-    expect(isCustomized(skipping)).toBe(true);
   });
 });
 

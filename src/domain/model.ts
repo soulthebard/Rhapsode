@@ -150,8 +150,24 @@ export type HoldReturn = "end" | "previous" | "next";
  */
 export type GroupRotation = "all" | "current";
 
+/**
+ * Which performed songs the wheel leaves off: none, every one still counted this session, or those sung in the last
+ * `recent` counted performances. `recent` is kept in every mode, so switching back does not lose the number.
+ */
+export interface WheelSkip {
+  readonly mode: "off" | "session" | "recent";
+  readonly recent: number;
+}
+
+/** The largest number of recent performances the rule can be set to. */
+export const WHEEL_SKIP_LIMIT = 999;
+
+export const DEFAULT_WHEEL_SKIP: WheelSkip = { mode: "off", recent: 5 };
+
 export interface Settings {
   readonly readinessDurationMs: number;
+  /** Absent means off, which is how every turn began before the choice was saved. */
+  readonly wheelSkip?: WheelSkip;
   /** Absent means the end of the queue, which is how every installation began. */
   readonly holdReturn?: HoldReturn;
   /** Absent means `all`, the default for new and existing installations. */
@@ -213,11 +229,16 @@ export function defaultTheme(): ThemeSettings {
 }
 
 export interface Session {
-  readonly version: 3;
+  readonly version: 4;
   readonly queue: Queue;
   readonly performance: Performance;
-  /** Songs completed this session, oldest first. A song sung twice appears twice. */
+  /**
+   * Songs completed this session and still counted, oldest first. A song sung twice appears twice. Its length is the
+   * performance count, and it is what "skip songs already performed" leaves out.
+   */
   readonly performedSongIds: readonly string[];
+  /** Songs completed before the manager last reset the count. They are kept as history and no longer counted. */
+  readonly earlierPerformedSongIds: readonly string[];
 }
 
 /**
@@ -238,13 +259,14 @@ export interface SettingsV3 extends Settings {
  * performance and its cast, completed-song history, and the catalog the manager has added to. Version 7
  * widened the theme setting (appearance, intensities, base, section palettes and custom palettes). Version 8 added the
  * choice to leave the wheel link out. Version 9 added the group rotation preference and the mark on held singers who
- * performed in a group song. Versions 1 to 8 migrate to it without losing anything.
+ * performed in a group song. Version 10 added the completed songs set aside by a performance count reset, and the
+ * saved choice of which performed songs the wheel skips. Versions 1 to 9 migrate to it without losing anything.
  */
 export interface Snapshot {
-  readonly version: 9;
+  readonly version: 10;
   readonly session: Session;
   readonly durable: {
-    readonly version: 9;
+    readonly version: 10;
     readonly directory: readonly Singer[];
     readonly catalog: CatalogData;
     readonly templates: readonly ExportTemplate[];
@@ -257,15 +279,18 @@ export function emptyCatalog(): CatalogData {
 }
 
 export function emptySession(): Session {
-  return { version: 3, queue: { active: [], held: [] }, performance: { mode: "unspecified" }, performedSongIds: [] };
+  return {
+    version: 4, queue: { active: [], held: [] }, performance: { mode: "unspecified" },
+    performedSongIds: [], earlierPerformedSongIds: [],
+  };
 }
 
 export function emptySnapshot(): Snapshot {
   return {
-    version: 9,
+    version: 10,
     session: emptySession(),
     durable: {
-      version: 9, directory: [], catalog: emptyCatalog(), templates: [],
+      version: 10, directory: [], catalog: emptyCatalog(), templates: [],
       settings: {
         readinessDurationMs: 120_000, wheelSound: false, theme: defaultTheme(),
         discordExport: {},

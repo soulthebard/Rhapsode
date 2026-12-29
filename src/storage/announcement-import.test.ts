@@ -8,7 +8,7 @@ import { emptySnapshot } from "../domain/model";
 import type { Snapshot } from "../domain/model";
 import { addToSession, updateQueue } from "../domain/session-actions";
 import { readSnapshot, StorageConflict, writeSnapshot } from "./indexed-db";
-import { legacySettings, withMigratedTheme } from "./legacy-fixtures";
+import { legacySession, legacySettings, withMigratedTheme } from "./legacy-fixtures";
 import { decodeBackup, decodeSnapshot, encodeBackup } from "./snapshot";
 import { commitWorkspace, loadWorkspace } from "./workspace";
 
@@ -26,7 +26,7 @@ function populated(): Snapshot {
 function asVersion(snapshot: Snapshot, version: 3 | 4, mode: "username" | "id" = "username") {
   const { discordExport } = snapshot.durable.settings;
   // Earlier versions had a first-generation session and an empty reserved catalog, and no held positions.
-  return { ...snapshot, version, session: { ...snapshot.session, version: 1, queue: withoutHeldFrom(snapshot) },
+  return { ...snapshot, version, session: { ...legacySession(snapshot.session), version: 1, queue: withoutHeldFrom(snapshot) },
     durable: { ...snapshot.durable, version, catalog: [],
       settings: { ...legacySettings(snapshot.durable.settings), discordExport: { ...discordExport, mode } } } };
 }
@@ -102,7 +102,7 @@ describe("snapshot version 5", () => {
         settings: { ...current.durable.settings, discordExport: { templateId: "mine" } } } };
       const old = asVersion(withTemplate, version, mode);
       const migrated = decodeSnapshot(old);
-      expect(migrated.version).toBe(9);
+      expect(migrated.version).toBe(10);
       expect(migrated.durable.settings.discordExport).toEqual({ templateId: "mine" });
       expect(migrated).toEqual(migratedFrom(withTemplate));
       expect(decodeBackup(JSON.stringify({ format: "rhapsode-backup", version: 1, snapshot: old }))).toEqual(migratedFrom(withTemplate));

@@ -46,8 +46,8 @@ const render = (markup: Parameters<typeof renderToStaticMarkup>[0]) => {
 
 const dashboard = (snapshot: Snapshot) => render(<Dashboard snapshot={snapshot} run={() => undefined} readiness={null}
   feedback={null} openAdd={nothing} addDraftCount={0} openDirectory={nothing} suppressSurfaces={false}
-  holdingOpen setHoldingOpen={nothing} importQueue={nothing} clearQueue={nothing} clearUnavailable={false}
-  editSinger={() => undefined} performance={{ catalog: effectiveCatalog(), disabled: false, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing }} />);
+  holdingOpen setHoldingOpen={nothing} importQueue={nothing} clearQueue={nothing} clearUnavailable={false} resetCounts={nothing} resetUnavailable={false}
+  editSinger={() => undefined} performance={{ catalog: effectiveCatalog(), disabled: false, locked: false, saveWheelSkip: nothing, choose: nothing, clearSong: nothing, selectSolo: nothing, openCast: nothing }} />);
 
 describe("dashboard", () => {
   test("shows the current singer, the next singer, and numbers the waiting list without repeating Now Playing", () => {

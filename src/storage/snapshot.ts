@@ -3,14 +3,14 @@ import { isTemplateLists } from "../domain/list-style";
 import { foldLegacyNicknames } from "../domain/legacy-nickname";
 import { isRetiredDefaultWheelUrl } from "../domain/wheel-url";
 import { catalogProblems, effectiveCatalog, searchKey } from "../domain/catalog";
-import { defaultTheme } from "../domain/model";
+import { defaultTheme, WHEEL_SKIP_LIMIT } from "../domain/model";
 import type {
   CastRole, CustomRole, CatalogData, Character, CustomPalette, ExportTemplate, Musical, PaletteColors, Performance, Queue, QueueEntry, Saga,
-  SettingsV3, Singer, Snapshot, Song, ThemeSettings,
+  SettingsV3, Singer, Snapshot, Song, ThemeSettings, WheelSkip,
 } from "../domain/model";
 import { CUSTOM_PREFIX, THEME_LIMITS } from "../domain/theme-settings";
 
-type Version = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+type Version = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export const BACKUP_LIMIT = 5 * 1024 * 1024;
 const FORMAT = "rhapsode-backup";
@@ -189,9 +189,15 @@ function theme(value: unknown, version: Version): ThemeSettings | undefined {
   return (mode === "adaptive" || mode === "neutral") && themeId === undefined ? { ...common, mode } : undefined;
 }
 
+function isWheelSkip(value: unknown): value is WheelSkip {
+  return isRecord(value, ["mode", "recent"]) && (value.mode === "off" || value.mode === "session" || value.mode === "recent") &&
+    typeof value.recent === "number" && Number.isInteger(value.recent) && value.recent >= 1 && value.recent <= WHEEL_SKIP_LIMIT;
+}
+
 function settings(value: unknown, version: Version): SettingsV3 | undefined {
-  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : []), ...(version >= 6 ? ["holdReturn"] : []), ...(version >= 8 ? ["wheelLinkOmitted"] : []), ...(version >= 9 ? ["groupRotation"] : [])])) return undefined;
-  const { readinessDurationMs, wheelSound, externalWheelUrl, holdReturn, wheelLinkOmitted, groupRotation } = value;
+  if (!isRecord(value, ["readinessDurationMs", "wheelSound", "externalWheelUrl", "theme", ...(version >= 3 ? ["discordExport"] : []), ...(version >= 6 ? ["holdReturn"] : []), ...(version >= 8 ? ["wheelLinkOmitted"] : []), ...(version >= 9 ? ["groupRotation"] : []), ...(version >= 10 ? ["wheelSkip"] : [])])) return undefined;
+  const { readinessDurationMs, wheelSound, externalWheelUrl, holdReturn, wheelLinkOmitted, groupRotation, wheelSkip } = value;
+  if (wheelSkip !== undefined && !isWheelSkip(wheelSkip)) return undefined;
   if (groupRotation !== undefined && groupRotation !== "all" && groupRotation !== "current") return undefined;
   // Leaving the link out is a choice of its own, so it cannot also name an address.
   if (wheelLinkOmitted !== undefined && (wheelLinkOmitted !== true || externalWheelUrl !== undefined)) return undefined;
@@ -218,6 +224,8 @@ function settings(value: unknown, version: Version): SettingsV3 | undefined {
     ...(wheelLinkOmitted ? { wheelLinkOmitted } : {}),
     // Data from before the preference existed has none, which means the default: every participant rotates.
     ...(groupRotation ? { groupRotation } : {}),
+    // Likewise, none means off.
+    ...(wheelSkip ? { wheelSkip } : {}),
     discordExport: exported.templateId ? { templateId: exported.templateId } : {},
   };
 }
@@ -276,16 +284,19 @@ function legacyPerformance(value: unknown, singerIds: ReadonlySet<string>): Perf
 export function decodeSnapshot(value: unknown): Snapshot {
   if (!isRecord(value) || !("version" in value)) throw new SnapshotError("The saved snapshot has an invalid structure.");
   const { version, session, durable } = value;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6 && version !== 7 && version !== 8 && version !== 9 && version !== 10) throw new SnapshotError("This snapshot schema version is unsupported. Open it with a compatible Rhapsode version.");
   if (!isRecord(value, ["version", "session", "durable"])) throw new SnapshotError("The saved snapshot has an invalid structure.");
-  if (!isRecord(session, ["version", "queue", "performance", "performedSongIds"]) ||
+  if (!isRecord(session, ["version", "queue", "performance", "performedSongIds", ...(version >= 10 ? ["earlierPerformedSongIds"] : [])]) ||
       !isRecord(durable, ["version", "directory", "catalog", "templates", "settings"])) {
     throw new SnapshotError("The snapshot is missing session or directory data.");
   }
-  if (session.version !== (version >= 9 ? 3 : version >= 6 ? 2 : 1) || durable.version !== version) throw new SnapshotError("The session or durable data schema version is unsupported.");
+  if (session.version !== (version >= 10 ? 4 : version >= 9 ? 3 : version >= 6 ? 2 : 1) || durable.version !== version) throw new SnapshotError("The session or durable data schema version is unsupported.");
   if (!queue(session.queue, version) || !list(session.performedSongIds, text) || (version >= 6 && !performance(session.performance))) {
     throw new SnapshotError("The queue or performance data is malformed.");
   }
+  // Before version 10 there was no count reset, so every completed song is still counted.
+  const earlierPerformed = version >= 10 ? session.earlierPerformedSongIds : [];
+  if (!list(earlierPerformed, text)) throw new SnapshotError("The queue or performance data is malformed.");
   const decodedSettings = settings(durable.settings, version);
   const decodedCatalog = version >= 6 ? catalogData(durable.catalog) :
     list(durable.catalog, legacyMusical) ? flattenLegacyCatalog(durable.catalog) : undefined;
@@ -343,9 +354,12 @@ export function decodeSnapshot(value: unknown): Snapshot {
   }
   if (!unique(durable.templates, (item) => item.id)) throw new SnapshotError("The templates contain duplicate IDs.");
   return {
-    version: 9,
-    session: { version: 3, queue: session.queue, performance: settled, performedSongIds: session.performedSongIds },
-    durable: { version: 9, directory: directory as readonly Singer[], catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
+    version: 10,
+    session: {
+      version: 4, queue: session.queue, performance: settled,
+      performedSongIds: session.performedSongIds, earlierPerformedSongIds: earlierPerformed,
+    },
+    durable: { version: 10, directory: directory as readonly Singer[], catalog: decodedCatalog, templates: durable.templates, settings: decodedSettings },
   };
 }
 

@@ -1,0 +1,130 @@
+# Version 0.1.2 maintenance (2026-12-28 to 2026-12-29)
+
+A small release for concerns the owner met in live karaoke sessions after version 0.1.1. **Status: accepted by the owner and committed locally. Not pushed, deployed, tagged or published.** The [release notes](release-notes-v0.1.2.md) are a draft. The next step is [stage A](#publication-procedure), which awaits authorization.
+
+**Owner acceptance (2026-12-29).** The owner accepted all items on the first local acceptance checklist: added songs off the wheel, checking them per turn, existing wheel preferences, the count reset with the queue and records untouched, the next performance counting, Undo, and persistence across reloads. The owner then authorized two additions, below ([performed songs](#skipping-performed-songs) and [what is off the wheel](#what-is-off-the-wheel)).
+
+**Final acceptance (2026-12-29, Reported by the owner).** The owner accepted the supplementary checklist and all four functional improvements in the candidate, and authorized a local commit, without pushing, deploying, tagging or publishing. The [judgment calls](#judgment-calls) were reported to the owner with that checklist.
+
+## Added songs and the wheel
+
+**Cause (Inspected).** Wheel eligibility had no saved state. A song was eligible by default unless it sat in a bundled unofficial section, so every song the manager added was on the wheel at once.
+
+**Change.** A song that is not part of the bundled catalog is off by default. A bundled song the manager edited keeps its ID and its default. The rule is one function, `isDefaultEligible` in [wheel.ts](../src/domain/wheel.ts), which Spin, Pick 3 and the filters already share. No data changed. The public wheel holds only the bundled catalog, so it is unaffected. The filters say that added songs start unchecked, once the catalog has one.
+
+**Decided by the owner (2026-12-28).** Wheel choices stay per turn: checking an added song lasts until the turn changes, as every wheel filter does ([Phase 6](phase-6.md)). Songs added before this version also start unchecked, because no choice about them was ever saved.
+
+**Import and restore.** No backup, session file or link carries a wheel choice, so restored and imported songs arrive unchecked. A link to a wheel selection carries bundled songs only.
+
+## Reset performance counts
+
+**Finding (Inspected).** There was one record: the session's `performedSongIds`, the completed songs in order. The only count shown ("N this session" beside **Skip songs already performed** on the dashboard wheel) was the length of that list. There are no per-singer counts, lifetime statistics or other history. A count could not return to zero without deleting the list, unless something new was saved.
+
+**Change (approved by the owner as schema 10, 2026-12-28).** The session gained `earlierPerformedSongIds`. A reset moves the counted songs to the end of it, so nothing is deleted. Everything that used the count keeps using `performedSongIds`: the label, the wheel's skip rule and what is shared. The action is **Queue options (⋯) → Reset performance counts…**, beside Clear queue, with a confirmation and one Undo step that restores only the two lists, so a song or cast chosen after the reset stays.
+
+**Alternatives rejected.** A marker kept in browser storage outside the snapshot would not be in backups and would be wrong after a restore. A marker written into the song list would be a hidden format change that version 0.1.1 would count as a song.
+
+## Skipping performed songs
+
+**Before.** A checkbox, **Skip songs already performed**, off at the start of every turn.
+
+**Change (authorized 2026-12-29).** **Skip performed songs**: Off (default), Entire session, or Recent performances with a number from 1 to 999, 5 until changed. It reads `performedSongIds`, the ordered record that already existed, so there is no second tracking system: a count reset empties it and Undo restores it with nothing else to update. The last N entries are the window, repeats included. The rule is in [wheel.ts](../src/domain/wheel.ts) with the rest of eligibility, so the disc, Spin, Pick 3 and the filters agree.
+
+**Saved.** The choice is `wheelSkip` in the settings, part of schema 10, so backups carry it and no further schema step was needed. Absent means Off, which is what every migrated installation gets. Session files and links never carry settings, so each manager keeps their own choice. The checkboxes and the shuffle remain per turn.
+
+**Public wheel.** It has no session and no record of performances, so it offers neither the rule nor the list. Nothing is shared between the pages to give it one.
+
+## What is off the wheel
+
+A button beside the dashboard wheel's song count, shown when anything is off, opens a popover: how many songs are on the wheel, how many are off because of performances, and each excluded song with every reason that applies. It takes no room until opened. The list is derived by `excludedSongs` from the same conditions as `eligibleSongs`, and a unit test holds that the two always divide the catalog between them.
+
+The wheel has no separate musical or saga selection: those are checkboxes over songs. "Outside the current selection" is therefore shown as *Its whole section is unchecked* or *Its whole musical is unchecked*.
+
+## Judgment calls
+
+- The performed-song choice now holds across turns and reloads. The old checkbox lasted one turn. This follows the requirement to save the preference.
+- A performance is a completed turn that had a song selected. A turn without one, a Skip or a Hold is not counted, so it does not move the window.
+- Deleting a song you added also removes it from the record of performances, so the window then reaches one performance further back.
+- The recent number is kept while another choice is selected, so switching back does not lose it.
+- **Restore the default songs**, offered on an empty wheel, now appears only when a checkbox was changed, because it cannot help when the performed-song rule is the cause. The wheel says how many songs that rule alone is holding back.
+- If the choice cannot be saved, the wheel steps aside so the failure and **Retry save** are visible, and returns afterwards.
+
+## Compatibility
+
+| | |
+| --- | --- |
+| Saved data and backups | **Schema 10, session version 4.** Schemas 1 to 9 migrate with every completed song still counted. Version 0.1.1 cannot open data saved by 0.1.2, with or without a reset |
+| Session files and links | Format unchanged (versions 2 and 3, encoding 2). After a reset only the counted songs are shared, so the receiving manager sees the same count and does not receive the earlier ones |
+| Settings | One new optional entry, `wheelSkip`. Absent means Off |
+| Device preferences, catalog, directory, templates | Unchanged |
+| Recovery | **Fix forward.** An older build is never deployed over newer data. Export a schema 9 backup before the update |
+
+## Premortem: schema 10
+
+| Failure | Cheapest check or guard | Accepted |
+| --- | --- | --- |
+| An older build is served over data already saved as schema 10, and the manager chooses to replace the "unreadable" data | The recovery screen keeps the data and offers a raw export; the [user guide](user-guide.md#if-an-update-ever-misbehaves) says not to reset | Yes, as for schema 9 |
+| A stale 0.1.1 tab writes over newer data | The revision check refuses a stale write, and the old tab cannot read schema 10 | Yes |
+| A handoff after a reset loses the earlier songs for the receiving manager | They stay in the sender's saved data and backups | Yes. Carrying them would change the link format |
+
+## Backlog status
+
+The version 0.1.1 open items, and one observed here, none implemented or changed:
+
+| Item | Status | Possible inexpensive correction |
+| --- | --- | --- |
+| Username hint overridden by stylesheet order | Open (Inspected): `.singer-hint` sets `flex: none` over `.singer-hint--username`, so a long username there may not be shortened | Yes: a more specific selector, with a browser check at a narrow width. Unrelated to this release's changes |
+| Intermittent palette-toggle and wheel-audio timing tests | Open, cause not established. This candidate's runs are recorded below | Investigate the two tests together; no assertion should be loosened |
+| Wheel labels on a phone with many songs | Deferred (`MIN_LABEL_PIXELS` threshold) | Added songs no longer enlarge the default wheel. The bundled 40 are unaffected |
+| Settings layout compaction | Deferred until live use shows a need (jump links) | None recommended now |
+| Discord announcement with preferred names, verified in Discord | Open, owner-side | A manual check in a private channel; no code |
+| `.rhapsode` file extension | Deferred by the owner (2026-12-03) | None |
+| A setting changed while another save is still running is dropped without a message | Observed in a browser test on 2026-12-29. Saves are brief, so a manager is unlikely to meet it, and the control shows the saved value. It may also explain the palette-toggle test (not established) | Yes: keep the last change and save it next, or disable settings controls while saving |
+
+## Verification
+
+Final run on the candidate with both additions, 2026-12-29 (Windows, Chromium):
+
+- Lint and strict type-check clean; unit tests 1,391 passed and 1 skipped; default and GitHub Pages builds succeeded; documentation links had no problems.
+- Browser tests: the first full run had **266 passed and 1 failed**, a palette test (*a manager's mid-tone accent keeps readable text on the filled button*). The page at failure showed the **Fixed** choice clicked but not taken, while the palette save before it was still running. The test then passed 20 times out of 20 by itself, and a second full run passed 267 of 267. No assertion was changed for it. It is an existing behaviour, not part of this release ([below](#backlog-status)).
+- The first candidate, without the additions, passed 264 of 264 in one full run on 2026-12-28, including the palette-toggle and wheel-audio timing tests that had failed intermittently before. Passing runs do not show that the intermittent failures are gone.
+
+Automated coverage: [wheel.test.ts](../src/domain/wheel.test.ts) (added songs), [performance-counts.test.ts](../src/domain/performance-counts.test.ts) (reset, Undo, migration, backup, file and link), [wheel-skip.test.ts](../src/domain/wheel-skip.test.ts) (the performed-song choices, the list of what is off, the saved setting) and [maintenance-0-1-2.e2e.ts](../tests/browser/maintenance-0-1-2.e2e.ts). Both review checklists were also walked by script against the built candidate, except the device preferences in the first, which this release does not change. The owner accepted both.
+
+## Publication procedure
+
+The staged procedure used for [0.1.1](phase-9.1.md#14-publication-procedure): **deploy and verify first, tag and release afterwards.** Each stage needs the owner's authorization. `package.json` and `package-lock.json` say 0.1.2.
+
+**Recovery is fix forward.** Version 0.1.1 cannot open schema 10 data, and an older build is never deployed over newer data. Data moves to schema 10 at the first change 0.1.2 saves, not when the page is opened.
+
+### Stage A: deploy and verify (not yet authorized)
+
+1. **The owner exports a fresh full backup of the schema 9 data from the hosted application** (Settings → Data & storage → Export saved backup) and keeps it. Not during a live session. The owner also notes the "N this session" count shown in the wheel's filters.
+2. Before the push, prepare an isolated profile on the hosted v0.1.1 with fictional data: singers with preferred names, a queue, Holding, a saved group cast, completed performances, a song added in the catalog, changed preferences, and an exported backup, session link and session file. It is the "before" of the continuity check.
+3. Confirm the working tree is clean and `origin/main` is still `8597ddc`.
+4. `git push origin main`: one fast-forward carrying `c3fd388` (the v0.1.1 closing record, documentation only) and the candidate commit. **This deploys the hosted application.** The workflow runs lint, type-check, unit tests and the build, not the browser tests, on Node 22.
+5. Verify:
+   - The workflow run succeeds for the pushed commit, and every hosted file matches a local `--base=/Rhapsode/` build of it by SHA-256.
+   - The prepared profile opens with nothing rewritten, and the queue reads as before.
+   - The first saved change stores snapshot 10 and session 4, with the earlier-performances list empty, every completed song still counted, and the directory, catalog, templates and settings unchanged.
+   - The added song is off the wheel and **Skip performed songs** reads Off.
+   - The three skip choices, the off-the-wheel list, a count reset and its Undo work, and survive a reload.
+   - The v0.1.1 backup restores, and the v0.1.1 link and file open a review. A new link and file import, and a schema 10 backup restores.
+   - With the `v0.1.1` source run locally, the schema 10 backup is refused as unsupported and a 0.1.2 session file opens.
+   - No console error and no request to another origin.
+6. The owner reloads any open Rhapsode tab and checks their own data against the backup: directory, queue and Holding, templates, catalog, the same "N this session" count, preferences, **Skip performed songs** at Off, added songs unchecked on the wheel, a small saved change that survives a reload, and a fresh schema 10 backup exported.
+
+If something is wrong, fix forward with a new commit and repeat stage A. Nothing is tagged yet. Do not choose a reset on the recovery screen.
+
+### Stage B: tag and release (not yet authorized)
+
+7. One documentation commit, **R**, on top of the candidate: remove the draft paragraph of the notes (their repository links are already pinned to `v0.1.2`), record what was checked, point the README status at v0.1.2, relabel the notes in the documentation index and include the stage A record. Configured author, no AI attribution, and the full message read back.
+8. Before pushing: only Markdown files differ between the candidate and R, and a `--base=/Rhapsode/` build of R matches the verified build file for file.
+9. `git push origin main`, **without the tag.** This rebuilds and redeploys.
+10. Verify that run: it succeeds for R; all hosted files match the verified build; the stage A profile and a new profile open with no console error or request to another origin. **If any file differs, nothing is tagged** until the difference is examined.
+11. Create the annotated tag `v0.1.2` on R and `git push origin v0.1.2`. The tag starts no workflow run.
+12. `gh release create v0.1.2 --verify-tag --prerelease --title "Rhapsode v0.1.2 — Public Preview" --notes-file <body>`, the body being the notes from their first paragraph of text.
+13. Verify: the tag and `main` name R; R's run is the latest Pages deployment; the release is marked pre-release and its links and the README's resolve.
+14. Record the publication locally and **do not push it by itself**. It goes with the next real change.
+
+Between steps 9 and 12 the README on `main` names a release that does not exist yet. No force push, and a published tag is never moved or reused.

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Catalog } from "./domain/catalog";
 import { displayName } from "./domain/directory";
 import type { DirectoryCommand } from "./domain/directory";
-import type { QueueEntry, Singer, Snapshot } from "./domain/model";
+import { DEFAULT_WHEEL_SKIP, type QueueEntry, type Singer, type Snapshot, type WheelSkip } from "./domain/model";
 import type { QueueCommand } from "./domain/queue";
 import { rotationNote, survivorAfterRemoval } from "./domain/queue-feedback";
 import { sessionPlace } from "./domain/session-place";
@@ -24,6 +24,9 @@ type Surface = { readonly entryId: string; readonly kind: SurfaceKind; readonly 
 
 /** What the song panel can do. Each saves on its own and reports back through the notice area. */
 export interface PerformanceActions {
+  /** Saved data could not be read or updated, and the app is asking the manager what to do. */
+  locked: boolean;
+  saveWheelSkip: (skip: WheelSkip) => void;
   readonly catalog: Catalog;
   readonly disabled: boolean;
   readonly choose: (songId: string) => void;
@@ -35,7 +38,7 @@ export interface PerformanceActions {
 const displayNameOf = (singer: Singer | undefined) => singer ? displayName(singer) : "Unknown singer";
 
 export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraftCount, openDirectory, suppressSurfaces,
-  holdingOpen, setHoldingOpen, importQueue, clearQueue, clearUnavailable, performance, editSinger }: {
+  holdingOpen, setHoldingOpen, importQueue, clearQueue, clearUnavailable, resetCounts, resetUnavailable, performance, editSinger }: {
   /** Saves edits to a singer's directory record. Returns why they were refused. */
   editSinger: (command: DirectoryCommand) => string | undefined;
   performance: PerformanceActions;
@@ -44,6 +47,8 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
   /** Clears the whole queue, after a confirmation, and why it cannot be now. */
   clearQueue: () => void;
   clearUnavailable: string | false;
+  resetCounts: () => void;
+  resetUnavailable: string | false;
   snapshot: Snapshot;
   run: RunQueue;
   readiness: ReactNode;
@@ -63,9 +68,11 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
   const [current, next] = active;
 
   // The wheel belongs to the turn. Its songs, order and results start over whenever the turn changes or a performance completes.
-  const wheel = useWheel({ catalog: performance.catalog, performed: snapshot.session.performedSongIds });
+  const skip = snapshot.durable.settings.wheelSkip ?? DEFAULT_WHEEL_SKIP;
+  const wheel = useWheel({ catalog: performance.catalog, performed: snapshot.session.performedSongIds, skip });
   const [wheelOpen, setWheelOpen] = useState(false);
-  const turn = `${current?.id ?? ""}:${snapshot.session.performedSongIds.length}`;
+  // Every completed song, counted or not, so that resetting the count does not look like a turn change.
+  const turn = `${current?.id ?? ""}:${snapshot.session.earlierPerformedSongIds.length + snapshot.session.performedSongIds.length}`;
   const lastTurn = useRef(turn);
   useEffect(() => {
     if (lastTurn.current === turn) return;
@@ -146,6 +153,7 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
           }} />
         <QueuePanel snapshot={snapshot} feedback={feedback} holdingOpen={holdingOpen} setHoldingOpen={setHoldingOpen}
           openAdd={openAdd} addDraftCount={addDraftCount} act={actOnRow} drop={drop} importQueue={importQueue} clearQueue={clearQueue} clearUnavailable={clearUnavailable}
+          resetCounts={resetCounts} resetUnavailable={resetUnavailable}
           openSurface={(entry, kind, anchor) => setSurface({ entryId: entry.id, kind, anchor })} />
       </div>
       <PerformancePanel catalog={performance.catalog} performance={snapshot.session.performance} directory={directory}
@@ -154,8 +162,9 @@ export function Dashboard({ snapshot, run, readiness, feedback, openAdd, addDraf
         clearSong={performance.clearSong} selectSolo={performance.selectSolo} openCast={performance.openCast} />
     </div>
 
-    {wheelOpen && !suppressSurfaces && <WheelModal wheel={wheel} catalog={performance.catalog}
-      performedCount={snapshot.session.performedSongIds.length} onClose={closeWheel}
+    {/* A change that could not be saved is reported behind the wheel, so the wheel steps aside until it is dealt with. */}
+    {wheelOpen && !suppressSurfaces && !performance.locked && <WheelModal wheel={wheel} catalog={performance.catalog}
+      performed={{ count: snapshot.session.performedSongIds.length, skip, save: performance.saveWheelSkip }} onClose={closeWheel}
       action={{
         verb: "Choose", currentSongId: committed?.songId,
         run: (songId) => { performance.choose(songId); closeWheel(); },

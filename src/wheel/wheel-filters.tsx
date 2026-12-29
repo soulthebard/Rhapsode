@@ -5,10 +5,12 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Catalog } from "../domain/catalog";
-import { filterSongs } from "../domain/catalog";
+import { filterSongs, isBuiltIn } from "../domain/catalog";
 import type { Song } from "../domain/model";
+import type { PerformedRule } from "./wheel-skip";
+import { WheelSkipControl } from "./wheel-skip";
 import type { CheckState, WheelPool, WheelScope } from "../domain/wheel";
-import { checkState, clearAll, selectAll, setScope, setSkipPerformed, setSongs, tally } from "../domain/wheel";
+import { checkState, clearAll, selectAll, setScope, setSongs, tally } from "../domain/wheel";
 import { useSectionColor } from "./section-colors";
 import { Icon } from "../ui/icons";
 import { WheelLinkRow } from "./wheel-link-row";
@@ -35,13 +37,13 @@ export function eligibilitySummary(catalog: Catalog, entries: readonly Song[]): 
   return `${entries.length} of ${total} ${total === 1 ? "song" : "songs"} on the wheel`;
 }
 
-export function WheelFilters({ catalog, pool, disabled, change, performedCount }: {
+export function WheelFilters({ catalog, pool, disabled, change, performed }: {
   catalog: Catalog;
   pool: WheelPool;
   disabled: boolean;
   change: (update: (pool: WheelPool) => WheelPool) => void;
-  /** Songs already performed this session, when there is a session. The skip option is offered only then. */
-  performedCount: number | undefined;
+  /** The rule for performed songs, when there is a session. The choice is offered only then. */
+  performed: PerformedRule | undefined;
 }) {
   const colorOf = useSectionColor();
   const [text, setText] = useState("");
@@ -57,6 +59,7 @@ export function WheelFilters({ catalog, pool, disabled, change, performedCount }
       && (!searching || name.toLowerCase().includes(text.trim().toLowerCase())))
     .sort((a, b) => a.name.localeCompare(b.name)), [catalog, searching, text]);
   const showCharacters = searching || charactersOpen;
+  const hasAddedSongs = catalog.songs.some(({ id }) => !isBuiltIn("songs", id));
   const toggleOpen = (id: string) => setOpen((previous) => {
     const next = new Set(previous);
     if (!next.delete(id)) next.add(id);
@@ -84,12 +87,8 @@ export function WheelFilters({ catalog, pool, disabled, change, performedCount }
             onClick={() => change((previous) => setSongs(catalog, previous, shown, false))}>Exclude shown</button>
         </>}
       </div>
-      {performedCount !== undefined && <label className="wheel-check wheel-filters__performed">
-        <input type="checkbox" checked={pool.skipPerformed} disabled={disabled}
-          onChange={(event) => change((previous) => setSkipPerformed(previous, event.target.checked))} />
-        <span className="wheel-check__label">Skip songs already performed</span>
-        <span className="wheel-check__detail">{performedCount} this session</span>
-      </label>}
+      {hasAddedSongs && <p className="muted">Songs you added start unchecked. Checking one lasts until the turn changes.</p>}
+      {performed && <WheelSkipControl rule={performed} disabled={disabled} />}
     </div>
     {searching && <p className="muted" role="status">
       {shown.length === 0 ? "No songs match. Nothing was changed." : `${shown.length} ${shown.length === 1 ? "song matches" : "songs match"}. Matching only changes what is listed.`}

@@ -58,8 +58,9 @@ describe("the owner's saved GiraWheel address", () => {
     old.version = 7;
     old.durable.version = 7;
     old.session.version = 2;
+    delete old.session.earlierPerformedSongIds;
     const read = decodeSnapshot(old);
-    expect(read.version).toBe(9);
+    expect(read.version).toBe(10);
     expect(read.durable.settings).not.toHaveProperty("externalWheelUrl");
     expect(line(read)).toBe(link(DEFAULT_WHEEL_URL));
   });
