@@ -1,6 +1,6 @@
 # Version 0.1.2 maintenance (2026-12-28 to 2026-12-29)
 
-A small release for concerns the owner met in live karaoke sessions after version 0.1.1. **Status: all five improvements are accepted by the owner and committed locally. Nothing is pushed, deployed, tagged or published.** The [release notes](release-notes-v0.1.2.md) are a draft. The next step is [stage A](#publication-procedure), which is prepared and awaits authorization.
+A small release for concerns the owner met in live karaoke sessions after version 0.1.1. **Status: deployed, verified on the hosted application ([stage A](#stage-a-record-deployment-and-hosted-verification)), [checked by the owner on their own data](#owner-verified-continuity-on-real-data) and authorized for release.** Version 0.1.2 (Public Preview) is released from this documentation commit once its own deployment is verified ([stage B](#publication-procedure), [release notes](release-notes-v0.1.2.md)).
 
 **Owner acceptance (2026-12-29).** The owner accepted all items on the first local acceptance checklist: added songs off the wheel, checking them per turn, existing wheel preferences, the count reset with the queue and records untouched, the next performance counting, Undo, and persistence across reloads. The owner then authorized two additions, below ([performed songs](#skipping-performed-songs) and [what is off the wheel](#what-is-off-the-wheel)).
 
@@ -114,7 +114,7 @@ The staged procedure used for [0.1.1](phase-9.1.md#14-publication-procedure): **
 
 **Recovery is fix forward.** Version 0.1.1 cannot open schema 10 data, and an older build is never deployed over newer data. Data moves to schema 10 at the first change 0.1.2 saves, not when the page is opened.
 
-### Stage A: deploy and verify (not yet authorized)
+### Stage A: deploy and verify (authorized and run)
 
 1. **The owner exports a fresh full backup of the schema 9 data from the hosted application** (Settings → Data & storage → Export saved backup) and keeps it. Not during a live session. The owner also notes the "N this session" count shown in the wheel's filters.
 2. Before the push, prepare an isolated profile on the hosted v0.1.1 with fictional data: singers with preferred names, a queue, Holding, a saved group cast, completed performances, a song added in the catalog, changed preferences, and an exported backup, session link and session file. It is the "before" of the continuity check. **Prepared 2026-12-29 (Executed):** a new profile on the hosted 0.1.1 (`main-vttdIK6K.js`) restored a fictional schema 9 workspace, saved two preferences, one completed group performance and a new group cast itself, and exported a backup, a session link and a session file. It holds 7 queued and 2 held singers, 4 performed songs and an added song, with no error or request to another origin. The profile and exports are kept in `review.local/v0.1.2/stage-a/`, outside the repository. If 0.1.1 is no longer what is hosted when stage A runs, this step is done.
@@ -134,7 +134,7 @@ The staged procedure used for [0.1.1](phase-9.1.md#14-publication-procedure): **
 
 If something is wrong, fix forward with a new commit and repeat stage A. Nothing is tagged yet. Do not choose a reset on the recovery screen.
 
-### Stage B: tag and release (not yet authorized)
+### Stage B: tag and release (authorized 2026-12-29)
 
 7. One documentation commit, **R**, on top of the candidate: remove the draft paragraph of the notes (their repository links are already pinned to `v0.1.2`), record what was checked, point the README status at v0.1.2, relabel the notes in the documentation index and include the stage A record. Configured author, no AI attribution, and the full message read back.
 8. Before pushing: only Markdown files differ between the candidate and R, and a `--base=/Rhapsode/` build of R matches the verified build file for file.
@@ -146,3 +146,32 @@ If something is wrong, fix forward with a new commit and repeat stage A. Nothing
 14. Record the publication locally and **do not push it by itself**. It goes with the next real change.
 
 Between steps 9 and 12 the README on `main` names a release that does not exist yet. No force push, and a published tag is never moved or reused.
+
+## Stage A record: deployment and hosted verification
+
+**Authorized by the owner**, who had exported and kept a fresh schema 9 backup and noted the current session's performance count (**Reported**). The owner's browser storage was not accessed. Every profile below was new and held fictional data. Run on 2026-12-29 from about 01:10 local time (06:10 UTC).
+
+| Step | Result (**Executed**) |
+| --- | --- |
+| Before the push | Clean tree, `origin/main` at `8597ddc`, no `v0.1.2` tag. The [prepared profile](#stage-a-deploy-and-verify-authorized-and-run) held 0.1.1 data |
+| Push | `git push origin main`: `8597ddc..4f1fe5f`, a fast-forward carrying `c3fd388`, `f3af914` and `4f1fe5f`. No tag |
+| Workflow | [Run 52462399121](https://github.com/soulthebard/Rhapsode/actions/runs/52462399121), "Deploy Rhapsode", success, every step of build and deploy. The only run for the commit |
+| **Verified build** | All **27 files** of a local `--base=/Rhapsode/` build of `4f1fe5f` match the hosted files by SHA-256, among them `main-DO6UW1mF.js`, `main-DW8dZIta.css`, `wheel-CFBYSK_5.js`, `wheel-DN4QBNv5.js` and `wheel-J2r-ym-Z.css`. Digest of the sorted `hash  path` list: `ee50400c13d86d19` |
+| Upgrade of the prepared profile | Opening 0.1.2 rewrote nothing over two loads, and the queue, song and cast read as before. The first Advance stored snapshot 10 and session 4, with the earlier-performances list empty, every completed song still counted, and directory, catalog, templates and settings unchanged. One Undo restored the performance |
+| Wheel | The added song was off and **Skip performed songs** read Off (40 songs). Entire session 37, last 1 39, last 3 38. The list of 13 songs off the wheel gave reasons, and the choice survived a reload |
+| Count reset | The queue was unchanged, one Undo restored the count, a second reset survived a reload, and the next performance counted from zero |
+| Current singer's parts | Two parts saved, shown again after a reload, and one removed |
+| Backups and sharing | The 0.1.1 backup restored with the same queue, cast, completed songs and durable data, and the 0.1.1 link and file imported. A new link and file imported with the counted songs only, and a schema 10 backup restored with identical data |
+| 0.1.1 against 0.1.2 files | With the source of the `v0.1.1` tag, built and run locally: the schema 10 backup is refused as an unsupported schema version and nothing is saved, and a 0.1.2 session file (version 2) and link open and import |
+| Public wheel | Opened and spun |
+| Errors and requests | No page error, console error or request to another origin |
+
+The first run of the upgrade checks gave 7 of 12. The failures were mistakes in the check script: it expected a username where the control names the singer by preferred name, and it expected different wording for one reason, which left a popover open over the following checks. The profile was restored from a copy taken before 0.1.2 first opened it, and all 12 checks then passed. No application change was made.
+
+**Not verified:** the owner's real data (the owner's check, below), the system clipboard (a stand-in received what was copied), Discord, physical devices, other browsers and screen readers. GitHub Pages caches pages for ten minutes, so a tab opened just before the deployment may need a reload.
+
+## Owner-verified continuity on real data
+
+**Reported by the owner (2026-12-29),** on the hosted 0.1.2 with their own saved data: all eleven hosted real-data verification checks passed, and both the schema 9 and the schema 10 backups are kept. Nothing here was observed by the project.
+
+The owner then authorized stage B: the release documentation commit, the push and its deployment verification, the annotated `v0.1.2` tag and the GitHub pre-release, with the closing record kept local so that it starts no deployment, and every deferred [backlog](backlog.md#version-012-open-items) item left open.

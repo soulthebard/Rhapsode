@@ -22,7 +22,8 @@ The application is under a feature freeze. The open checks below are grouped by 
 From the [version 0.1.2 record](maintenance-0.1.2.md). Deferred; none is authorized. The open items of Phase 9.1, below, are unchanged.
 
 - [ ] **A setting changed while another save is still running is dropped without a message.** Observed once in a browser test on 2026-12-29. Saves are brief, so a manager is unlikely to meet it, and the control shows the saved value. It may also explain the intermittent palette tests (not established). A correction would keep the last change and save it next, or disable the settings controls while saving.
-- [ ] **Stage A and stage B of publication** ([procedure](maintenance-0.1.2.md#publication-procedure)), each awaiting authorization.
+- [x] **The owner's checks on real data (2026-12-29):** eleven checks passed on the hosted app ([record](maintenance-0.1.2.md#owner-verified-continuity-on-real-data)). Recovery stays fix forward.
+- [ ] **Two README pictures predate 0.1.2:** the Cast dialog has no section for the current singer's parts, and the wheel has no button for what is off it. Retake them with the next real change.
 
 ## Phase 9.1 open items
 

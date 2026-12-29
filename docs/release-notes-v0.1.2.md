@@ -1,6 +1,6 @@
 # Release notes: v0.1.2, Public Preview
 
-**Draft. Version 0.1.2 is not published.** This is the proposed text of the release page. Its links into the repository are pinned to the `v0.1.2` tag, which does not exist yet ([procedure](maintenance-0.1.2.md#publication-procedure)). Update **Tested and not tested** before publishing.
+This is the text of the v0.1.2 release page. Its links into the repository are pinned to the `v0.1.2` tag, so it describes the documents as released ([procedure](maintenance-0.1.2.md#publication-procedure)).
 
 ---
 
@@ -10,7 +10,7 @@ A small maintenance release from real karaoke sessions. Rhapsode is a local-firs
 
 ### Updating from 0.1.1
 
-- **Export a backup from Settings → Data & storage → Export saved backup before or right after the update**, and keep the file somewhere safe.
+- **The hosted app already runs 0.1.2.** Export a backup from **Settings → Data & storage → Export saved backup**, and keep the file somewhere safe.
 - **Your saved data moves to a newer format** the first time 0.1.2 saves. Version 0.1.1 cannot open it. If something misbehaves, the fix is a corrected newer version, so do not clear your browser's site data. The [user guide](https://github.com/soulthebard/Rhapsode/blob/v0.1.2/docs/user-guide.md#if-an-update-ever-misbehaves) has the steps.
 - Backups made by earlier versions still restore.
 
@@ -32,9 +32,9 @@ The session link and file formats did not change. After a reset, a shared sessio
 
 ### Tested and not tested
 
-- **Checked by the project** in current Chromium (the engine of Chrome and Edge) on Windows, which is the only engine its own tests run.
+- **Checked by the project** in current Chromium (the engine of Chrome and Edge) on Windows, which is the only engine its own tests run, including the hosted app and an upgrade from 0.1.1 with fictional data.
+- **Checked by the owner on the hosted app with their own saved data:** all eleven checks after the upgrade passed.
 - **Checked by the owner** in a local build with invented data: added songs on the wheel, the performance count reset, the choices for skipping performed songs, the list of what is off the wheel and the current singer's parts in the casting dialog.
-- **Not yet checked:** the hosted app, and an upgrade from 0.1.1 of real saved data.
 - **Not tested:** Firefox itself, Safari, tablets, other desktop operating systems and screen readers.
 
 ### Known limitations

@@ -53,7 +53,7 @@ The [project README](../README.md) is the front door. This is the index to every
 - [Browser regression tests](../tests/browser/README.md).
 - [v0.1.0 release notes](release-notes-v0.1.0.md): the text of the release page.
 - [v0.1.1 release notes](release-notes-v0.1.1.md): the text of the release page.
-- [v0.1.2 release notes](release-notes-v0.1.2.md): draft, not published.
+- [v0.1.2 release notes](release-notes-v0.1.2.md): the text of the release page.
 
 ## Guiding principles
 
